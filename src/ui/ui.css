@@ -1,0 +1,51 @@
+/* ui.css -- menu, battle HUD, minimap, touch controls, result screen.
+   KYA KARTA HAI: sab UI DOM par hai (canvas par nahi) => Phaser render load nahi badhta, mobile par text sharp.
+   KAISE: classes .gk-* ; rang badalne ho to :root variables badlo. */
+:root { --gold:#e8c04a; --ink:#f3ead2; --panel:rgba(20,14,10,.78); --edge:#c9a227; }
+.gk-hide { display:none !important; }
+.gk-overlay { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; font-family:Georgia,'Times New Roman',serif; color:var(--ink); }
+#gk-menu { background:radial-gradient(ellipse at center,#2a3a22 0%,#0d140c 75%); overflow:auto; }
+.gk-card-wrap { max-width:1000px; width:100%; padding:16px; box-sizing:border-box; text-align:center; }
+.gk-title { font-size:clamp(26px,5vw,48px); color:var(--gold); letter-spacing:2px; text-shadow:2px 2px 0 #000; margin:4px 0; }
+.gk-sub { opacity:.8; margin-bottom:12px; font-size:14px; }
+.gk-civs { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin:10px 0; }
+.gk-civ { background:var(--panel); border:2px solid #4a3a22; border-radius:6px; padding:6px 4px; cursor:pointer; font-size:12px; }
+.gk-civ img { height:64px; image-rendering:pixelated; display:block; margin:0 auto 4px; }
+.gk-civ.sel { border-color:var(--gold); box-shadow:0 0 10px var(--gold); }
+.gk-civ small { display:block; opacity:.7; font-size:10px; line-height:1.2; }
+.gk-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:8px 0; align-items:center; font-size:14px; }
+.gk-btn { background:#6b1d1d; color:var(--ink); border:2px solid var(--edge); border-radius:6px; padding:10px 18px; font:bold 16px Georgia,serif; cursor:pointer; user-select:none; }
+.gk-btn:active { transform:translateY(1px); } .gk-btn.alt { background:#2c3a28; }
+.gk-sel { background:#1b150e; color:var(--ink); border:1px solid var(--edge); padding:6px; font:14px Georgia,serif; }
+#gk-hud { position:fixed; inset:0; z-index:20; pointer-events:none; font:13px/1.3 Consolas,monospace; color:var(--ink); text-shadow:1px 1px 0 #000; }
+#gk-teams { position:absolute; left:8px; top:8px; display:flex; flex-direction:column; gap:4px; }
+.gk-team { background:var(--panel); border:1px solid #4a3a22; border-left:5px solid var(--c,#fff); padding:3px 8px; min-width:150px; border-radius:3px; }
+.gk-team.dead { opacity:.4; text-decoration:line-through; }
+.gk-bar { height:4px; background:#000; margin-top:2px; } .gk-bar i { display:block; height:100%; background:var(--c,#fff); width:100%; }
+#gk-mini { position:absolute; right:8px; top:8px; background:var(--panel); border:2px solid var(--edge); border-radius:4px; width:176px; height:88px; }
+#gk-cmdhp { position:absolute; left:50%; top:8px; transform:translateX(-50%); width:200px; text-align:center; background:var(--panel); border:1px solid var(--edge); padding:3px 8px; border-radius:3px; }
+#gk-orders { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); display:flex; gap:8px; pointer-events:auto; }
+#gk-orders .gk-btn { padding:8px 12px; font-size:14px; opacity:.85; } #gk-orders .gk-btn.on { background:#8a6b12; opacity:1; }
+/* group select (Q/E/R/T) + formation rows: orders row ke upar stack. Touch (pointer:coarse) par tap target >= 44 px. */
+#gk-groups, #gk-forms { position:absolute; left:50%; transform:translateX(-50%); display:flex; gap:6px; pointer-events:auto; }
+#gk-groups { bottom:58px; } #gk-forms { bottom:100px; }
+#gk-groups .gk-btn, #gk-forms .gk-btn { padding:6px 10px; font-size:13px; opacity:.85; white-space:nowrap; } #gk-groups .gk-btn.on, #gk-forms .gk-btn.on { background:#8a6b12; opacity:1; }
+@media (pointer:coarse){ #gk-groups .gk-btn, #gk-forms .gk-btn, #gk-orders .gk-btn { min-height:44px; min-width:44px; } #gk-groups { bottom:64px; } #gk-forms { bottom:114px; } }
+#gk-cmdhp { width:auto !important; min-width:200px; white-space:nowrap; }
+#gk-topbtns { position:absolute; right:8px; top:104px; display:flex; flex-direction:column; gap:6px; pointer-events:auto; }
+#gk-topbtns .gk-btn { padding:4px 10px; font-size:13px; }
+#gk-toast { position:absolute; left:50%; top:22%; transform:translateX(-50%); font:bold 20px Georgia,serif; color:var(--gold); text-align:center; opacity:0; transition:opacity .4s; }
+#gk-toast.show { opacity:1; }
+#gk-perf { position:absolute; left:8px; bottom:8px; background:rgba(0,0,0,.7); padding:4px 8px; white-space:pre; }
+#gk-joy { position:absolute; left:24px; bottom:24px; width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25); pointer-events:auto; touch-action:none; }
+#gk-joy i { position:absolute; left:42px; top:42px; width:46px; height:46px; border-radius:50%; background:rgba(232,192,74,.55); }
+#gk-run { position:absolute; right:24px; bottom:24px; width:70px; height:70px; border-radius:50%; pointer-events:auto; touch-action:none; background:rgba(107,29,29,.7); border:2px solid var(--edge); color:var(--ink); font:bold 13px Georgia,serif; display:flex; align-items:center; justify-content:center; }
+/* Open World chat bubbles (GameScene): 4 DOM elements, transform se position (layout nahi chhoota). */
+#gk-bubbles { position:fixed; inset:0; z-index:15; pointer-events:none; overflow:hidden; }
+.gk-bubble { position:absolute; left:0; top:0; max-width:170px; padding:3px 8px; background:#f6efd8; color:#2a1d12; border:2px solid #4a3622; border-radius:9px; font:12px/1.25 Georgia,'Times New Roman',serif; text-align:center; opacity:0; transition:opacity .25s; will-change:transform; box-shadow:0 2px 0 rgba(0,0,0,.35); }
+.gk-bubble::after { content:''; position:absolute; left:50%; bottom:-7px; margin-left:-5px; border:5px solid transparent; border-top-color:#4a3622; border-bottom:0; }
+.gk-bubble.on { opacity:1; }
+#gk-result { background:rgba(0,0,0,.72); flex-direction:column; text-align:center; }
+#gk-result h1 { font-size:clamp(34px,7vw,64px); margin:0 0 8px; text-shadow:3px 3px 0 #000; }
+#gk-pause { background:rgba(0,0,0,.6); flex-direction:column; gap:10px; }
+@media (max-width:700px){ #gk-teams{transform:scale(.85);transform-origin:top left;} #gk-mini{width:132px;height:66px;} #gk-orders{bottom:170px;} #gk-groups{bottom:220px;} #gk-forms{bottom:270px;} #gk-groups .gk-btn,#gk-forms .gk-btn{padding:4px 6px;font-size:12px;} #gk-cmdhp{font-size:11px;} }

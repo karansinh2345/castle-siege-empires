@@ -1,0 +1,41 @@
+# TASKS — next steps (priority order). Har item ke saath complexity note.
+
+## Open World (done v0.3)
+- [x] **Open World map** — 120x120, 6 gaon (civ-style houses), main route + branch roads, jungle/kheti border, stalls/well/haystack. Time: build ~20 ms (once). Space: ground+solid = 2x14.4 KB typed arrays, ~2150 objects (typed).
+- [x] **Chunk rendering** — 8x8 chunks, RT pool 6..16 (lazy, 2 MB each), object pool 500->2400, max 1 bake/frame. Time: O(chunks in view) per 6 frames. Space: ~22 MB RT + ~9 MB textures @720p desktop; phone ~16 + 9.
+- [x] **NPC system** — 80 pool, streaming spawn/despawn, LOD (full/4th-tick), behaviours: wander, shop (stall slots), work (fields), play (kids), vend, ride (horsemen), route travellers/couriers; DOM chat bubbles (4). Time: O(80) per tick (bench avg ~0.01 ms). Space: ~10 KB typed arrays.
+- [x] **Civilian sprites** — tools/units.py: farmer/merchant/child/rider x 3 variants (12 sheets 336x384 = 0.5 MB GPU each).
+- [ ] Open World follow-ups: quests (next prompt), touch joystick + minimap for Open World, NPC-vs-NPC soft separation, day/night + NPC schedules (market hours/home at night), trees/houses depth-sorted with chunk-static baking for far LOD, route-edge "gate" art, castle/keep ruin landmark, Pelayo ke liye NPC collision.
+
+## Next up
+- [ ] **Walls + trees as obstacles** — blocked-tile bitmap (Uint8Array N*N), units sliding collision; O(1) per unit. Space: N*N bytes.
+- [ ] **Audio** — Phaser sound, lazy-load, max 8 voices, throttle hits (1 sound / 80 ms / type). Space: OGG < 1 MB each.
+- [ ] **Hit feedback** — flash white 80 ms on damage (tint toggle only for visible units), dust puff pool (64). Time: O(visible).
+- [ ] **Death anim** — 1 extra frame "fallen" per role; corpse decal already pooled (128).
+- [x] **Formations** — Blob / Line / Shieldwall / Wedge (key F / HUD buttons), sirf Follow order mein, commander ke heading se rotate. Time: O(1) per unit (slot function) + 1 O(n) rank pass jo centroid loop mein merge hai. Space: rank Uint16Array(512) + roleN(16) = ~1 KB. (`_formSlot` in battle-sim.js)
+- [x] **Group select** — Q Infantry / E Archers / R Cavalry / T All; per-group orders `ordR[team*4+role]`; selected units ke neeche ring (pool 128 images, texture 20x10 = 800 B). Time: O(visible). Space: negligible.
+- [x] **Shieldwall ability** — infantry par ranged damage -40% (commander se 9 tiles ke andar). JSON `abilityCatalog.shieldwallFormation`; params sim mein mirror (`SHIELDWALL_*`) kyunki roster.js mein catalog nahi aata. TODO: `build_roster.py` se catalog params roster.js mein export karo taaki duplicate hat jaye.
+- [ ] Formations ke follow-ups: Charge order mein bhi formation (abhi blob), bot commanders formation use karein, rank id-order se hai (spawn order) -> geometry-sorted slots se crossing kam hogi.
+- [ ] **Relic of Dawn** capture point in the centre (aura buff, O(1) check per tick).
+
+## Units & abilities
+- [ ] Elephants (Indian/Persian), war chariot (Egyptian), camel (Indian/Arab): art in `tools/units.py` (ROLES + builders), 48x48 -> maybe 64x64 for elephant; stat from JSON.
+- [ ] Implement `abilityCatalog`: chargeBonus (done), fireDamage, testudo, trampleSplash (AoE via grid cells), swarm.
+- [ ] Army builder UI (budget points instead of fixed 40/70/100); cost from JSON `cost`.
+- [ ] Balance pass: English royal knight (190 hp) overpowered vs others; normalise via budget cost.
+
+## AI
+- [ ] Bot personalities (rusher/turtle/opportunist), retreat low-HP units, focus-fire.
+- [ ] Bot commanders use orders; alliances/diplomacy (2v2 mode).
+
+## Meta
+- [ ] Save/Load (localStorage): settings + campaign progress (compact JSON).
+- [ ] Settings screen (volume, quality, controls), pause menu polish.
+- [ ] PWA manifest + service worker (offline).
+- [ ] Campaign chapters (docs/STORY.md) + cutscene text.
+- [ ] Online lockstep (see ROADMAP v1.0): input buffer, state hash per second.
+
+## Perf watchlist
+- [ ] Texture atlas packing if sheets > 2048 px.
+- [ ] Profile on real 4 GB phone (Chrome remote debug): target 30 fps at 270 units + low quality.
+- [ ] WebGL context loss handling; battery saver (cap 30 fps option).

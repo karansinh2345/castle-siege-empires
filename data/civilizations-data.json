@@ -1,0 +1,463 @@
+{
+  "$schemaVersion": "1.0",
+  "resourceTypes": ["gold", "wood", "stone"],
+  "unitRoles": ["worker", "infantry", "ranged", "cavalry", "siege", "hybrid"],
+
+  "abilityCatalog": {
+    "fireDamage": { "name": "Fire Damage", "hook": "onAttack", "description": "Applies a burning damage-over-time effect on hit.", "params": { "dotDamage": 3, "dotDurationSec": 4 } },
+    "trampleSplash": { "name": "Trample", "hook": "onAttack", "description": "Deals a percentage of the hit as splash damage to adjacent enemies in the lane.", "params": { "splashPct": 0.4 } },
+    "shieldwallFormation": { "name": "Shieldwall Formation", "hook": "passive", "description": "While the army holds the Shieldwall formation, infantry within formationRadius tiles of the commander take reduced damage from ranged attacks (archers, keep and tower fire).", "params": { "rangedDamageReductionPct": 0.4, "formationRadius": 9 } },
+    "testudoFormation": { "name": "Testudo Formation", "hook": "onUpdate", "description": "While 3+ of this unit stand adjacent and stationary, each gains bonus armor.", "params": { "minGroupSize": 3, "bonusArmor": 4 } },
+    "chargeBonus": { "name": "Charge", "hook": "onAttack", "description": "The first attack after reaching a new target deals bonus damage.", "params": { "bonusDamagePct": 0.75 } },
+    "swarmBonus": { "name": "Swarm Tactics", "hook": "onUpdate", "description": "Gains an attack-speed bonus for each other allied unit of the same type in the lane (stacking, capped).", "params": { "bonusPerAlly": 0.05, "maxStacks": 6 } },
+    "hybridAttack": { "name": "Hybrid Attack", "hook": "passive", "description": "Can engage at range; switches to melee stats automatically once an enemy closes distance.", "params": {} },
+    "extremeRange": { "name": "Extreme Range", "hook": "passive", "description": "Engagement range far exceeds standard ranged units, allowing first-strike before enemies enter their own range.", "params": {} },
+    "instantReplace": { "name": "Instant Replace", "hook": "passive", "description": "Reduced gold cost and training time to reinforce this unit, representing an always-at-strength elite corps.", "params": { "costReductionPct": 0.25, "trainTimeReductionPct": 0.3 } },
+    "bushidoTraining": { "name": "Bushido Training", "hook": "onDeath", "description": "When this unit kills an enemy, it permanently gains a small attack bonus for the remainder of the battle.", "params": { "attackBonusPerKill": 1, "maxStacks": 5 } },
+    "conquistadorPlunder": { "name": "Plunder", "hook": "onDeath", "description": "Killing an enemy unit grants bonus gold directly to the player's economy.", "params": { "goldPerKill": 2 } }
+  },
+
+  "civilizations": {
+
+    "indian": {
+      "id": "indian",
+      "name": "Indian Empire",
+      "tagline": "Unbreakable walls, unstoppable elephants.",
+      "theme": {
+        "palette": ["#C9A227", "#8B1E3F", "#F2E9D8"],
+        "architectureStyle": "Sandstone forts, domed chhatris, ornate carved gates",
+        "motif": "lotus and elephant-tusk ornamentation"
+      },
+      "economy": {
+        "startingResources": { "gold": 150, "wood": 100, "stone": 80 },
+        "production": { "goldRate": 1.0, "woodRate": 1.0, "stoneRate": 1.15 },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "monsoonStockpile",
+          "description": "Stone production is boosted 15%; walls and towers cost 10% less stone to reflect deep quarrying traditions."
+        }
+      },
+      "wall": { "healthMultiplier": 1.5, "baseArmor": 3 },
+      "units": {
+        "tier1": [
+          { "id": "peasant_worker", "name": "Villager", "role": "worker", "hp": 30, "attack": 2, "armor": 0, "range": 1, "speed": 1.0, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "spear_militia", "name": "Spear Militia", "role": "infantry", "hp": 55, "attack": 7, "armor": 1, "range": 1, "speed": 1.0, "attackSpeed": 1.0, "cost": { "gold": 30, "wood": 10, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "dhanurdhar_archer", "name": "Dhanurdhar Archer", "role": "ranged", "hp": 40, "attack": 8, "armor": 0, "range": 4, "speed": 1.0, "attackSpeed": 0.9, "cost": { "gold": 35, "wood": 15, "stone": 0 }, "populationCost": 1, "abilities": [] }
+        ],
+        "tier2": [
+          { "id": "rajput_swordsman", "name": "Rajput Swordsman", "role": "infantry", "hp": 110, "attack": 16, "armor": 3, "range": 1, "speed": 1.05, "attackSpeed": 1.1, "cost": { "gold": 75, "wood": 10, "stone": 5 }, "populationCost": 2, "abilities": [] },
+          { "id": "camel_lancer", "name": "Camel Lancer", "role": "cavalry", "hp": 95, "attack": 18, "armor": 2, "range": 1, "speed": 1.7, "attackSpeed": 0.9, "cost": { "gold": 90, "wood": 5, "stone": 0 }, "populationCost": 2, "abilities": ["chargeBonus"] }
+        ],
+        "tier3": [
+          { "id": "war_elephant", "name": "War Elephant", "role": "infantry", "hp": 340, "attack": 32, "armor": 6, "range": 1, "speed": 0.55, "attackSpeed": 0.6, "cost": { "gold": 180, "wood": 40, "stone": 10 }, "populationCost": 5, "abilities": ["trampleSplash"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "raj_fort", "name": "Raj Fort", "category": "core", "hp": 2200, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "sandstone_wall", "name": "Sandstone Wall", "category": "core", "hp": 500, "cost": { "gold": 5, "wood": 0, "stone": 20 } },
+          { "id": "watch_minar", "name": "Watch Minar", "category": "core", "hp": 260, "cost": { "gold": 40, "wood": 10, "stone": 25 } }
+        ],
+        "economy": [
+          { "id": "grain_field", "name": "Grain Field", "category": "economy", "hp": 120, "producesResource": "gold", "productionRate": 1.2, "cost": { "gold": 50, "wood": 20, "stone": 0 } },
+          { "id": "timber_yard", "name": "Timber Yard", "category": "economy", "hp": 120, "producesResource": "wood", "productionRate": 1.2, "cost": { "gold": 40, "wood": 0, "stone": 10 } },
+          { "id": "stone_quarry", "name": "Stone Quarry", "category": "economy", "hp": 140, "producesResource": "stone", "productionRate": 1.3, "cost": { "gold": 60, "wood": 20, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "training_yard", "name": "Training Yard", "category": "military", "hp": 300, "trainableUnitIds": ["spear_militia", "dhanurdhar_archer", "rajput_swordsman"], "cost": { "gold": 80, "wood": 40, "stone": 10 } },
+          { "id": "gajashala", "name": "Gajashala (Elephant Stables)", "category": "military", "hp": 340, "trainableUnitIds": ["camel_lancer", "war_elephant"], "cost": { "gold": 160, "wood": 60, "stone": 30 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "monsoonStockpile", "name": "Monsoon Stockpile", "description": "+15% stone production, -10% wall/tower stone cost." },
+        { "id": "trampleSplash", "name": "Trample", "description": "War Elephants splash damage to adjacent lane enemies." }
+      ]
+    },
+
+    "arab": {
+      "id": "arab",
+      "name": "Arabian Caliphate",
+      "tagline": "Speed of the sands, fire of the desert.",
+      "theme": {
+        "palette": ["#1F6F5C", "#D4AF37", "#F4ECD8"],
+        "architectureStyle": "Mudbrick citadels, horseshoe arches, minarets",
+        "motif": "geometric tilework and crescent banners"
+      },
+      "economy": {
+        "startingResources": { "gold": 180, "wood": 80, "stone": 70 },
+        "production": { "goldRate": 1.2, "woodRate": 0.9, "stoneRate": 0.9 },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "desertCaravan",
+          "description": "Every 30s a caravan delivers a bonus gold trickle proportional to owned economy buildings, reflecting trade-route dominance."
+        }
+      },
+      "wall": { "healthMultiplier": 0.95, "baseArmor": 2 },
+      "units": {
+        "tier1": [
+          { "id": "bedouin_worker", "name": "Bedouin Worker", "role": "worker", "hp": 28, "attack": 2, "armor": 0, "range": 1, "speed": 1.05, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "desert_skirmisher", "name": "Desert Skirmisher", "role": "infantry", "hp": 45, "attack": 6, "armor": 0, "range": 1, "speed": 1.2, "attackSpeed": 1.0, "cost": { "gold": 28, "wood": 8, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "flame_archer", "name": "Flame Archer", "role": "ranged", "hp": 36, "attack": 7, "armor": 0, "range": 4, "speed": 1.0, "attackSpeed": 0.9, "cost": { "gold": 38, "wood": 15, "stone": 0 }, "populationCost": 1, "abilities": ["fireDamage"] }
+        ],
+        "tier2": [
+          { "id": "mamluk_raider", "name": "Mamluk Raider", "role": "cavalry", "hp": 90, "attack": 15, "armor": 2, "range": 1, "speed": 2.0, "attackSpeed": 1.2, "cost": { "gold": 85, "wood": 10, "stone": 0 }, "populationCost": 2, "abilities": ["chargeBonus"] },
+          { "id": "naphtha_thrower", "name": "Naphtha Thrower", "role": "ranged", "hp": 60, "attack": 14, "armor": 1, "range": 3, "speed": 1.0, "attackSpeed": 0.8, "cost": { "gold": 70, "wood": 15, "stone": 0 }, "populationCost": 2, "abilities": ["fireDamage"] }
+        ],
+        "tier3": [
+          { "id": "ghulam_cavalry", "name": "Ghulam Heavy Cavalry", "role": "cavalry", "hp": 170, "attack": 30, "armor": 4, "range": 1, "speed": 2.2, "attackSpeed": 1.1, "cost": { "gold": 190, "wood": 20, "stone": 10 }, "populationCost": 4, "abilities": ["chargeBonus"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "citadel", "name": "Citadel", "category": "core", "hp": 1900, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "mudbrick_wall", "name": "Mudbrick Wall", "category": "core", "hp": 380, "cost": { "gold": 5, "wood": 5, "stone": 15 } },
+          { "id": "minaret_tower", "name": "Minaret Tower", "category": "core", "hp": 220, "cost": { "gold": 45, "wood": 15, "stone": 20 } }
+        ],
+        "economy": [
+          { "id": "oasis_farm", "name": "Oasis Farm", "category": "economy", "hp": 110, "producesResource": "gold", "productionRate": 1.35, "cost": { "gold": 55, "wood": 15, "stone": 0 } },
+          { "id": "caravan_post", "name": "Caravan Post", "category": "economy", "hp": 130, "producesResource": "gold", "productionRate": 0.8, "cost": { "gold": 70, "wood": 25, "stone": 5 } },
+          { "id": "salt_mine", "name": "Salt & Stone Mine", "category": "economy", "hp": 120, "producesResource": "stone", "productionRate": 0.95, "cost": { "gold": 55, "wood": 15, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "garrison_hall", "name": "Garrison Hall", "category": "military", "hp": 280, "trainableUnitIds": ["desert_skirmisher", "flame_archer", "naphtha_thrower"], "cost": { "gold": 80, "wood": 35, "stone": 10 } },
+          { "id": "stables", "name": "Stables", "category": "military", "hp": 260, "trainableUnitIds": ["mamluk_raider", "ghulam_cavalry"], "cost": { "gold": 150, "wood": 45, "stone": 10 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "desertCaravan", "name": "Desert Caravan", "description": "Periodic bonus gold scaling with economy building count." },
+        { "id": "fireDamage", "name": "Fire Damage", "description": "Archers and throwers apply burning damage over time." }
+      ]
+    },
+
+    "japanese": {
+      "id": "japanese",
+      "name": "Japanese Shogunate",
+      "tagline": "One cut, one kill.",
+      "theme": {
+        "palette": ["#B3273B", "#1C1C1E", "#EDE6D6"],
+        "architectureStyle": "Wooden castles with curved tiled roofs, torii gates, stone bases",
+        "motif": "cherry blossoms and clan crests"
+      },
+      "economy": {
+        "startingResources": { "gold": 150, "wood": 110, "stone": 70 },
+        "production": { "goldRate": 1.0, "woodRate": 1.2, "stoneRate": 0.9 },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "bushidoDiscipline",
+          "description": "Units trained from a Dojo start with one free rank of Bushido Training stacking already applied."
+        }
+      },
+      "wall": { "healthMultiplier": 1.05, "baseArmor": 2 },
+      "units": {
+        "tier1": [
+          { "id": "peasant_worker", "name": "Peasant Worker", "role": "worker", "hp": 30, "attack": 2, "armor": 0, "range": 1, "speed": 1.0, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "ashigaru_spearman", "name": "Ashigaru Spearman", "role": "infantry", "hp": 48, "attack": 8, "armor": 1, "range": 1, "speed": 1.0, "attackSpeed": 1.0, "cost": { "gold": 28, "wood": 10, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "yumi_archer", "name": "Yumi Archer", "role": "ranged", "hp": 34, "attack": 8, "armor": 0, "range": 4, "speed": 1.0, "attackSpeed": 0.9, "cost": { "gold": 34, "wood": 16, "stone": 0 }, "populationCost": 1, "abilities": [] }
+        ],
+        "tier2": [
+          { "id": "ronin", "name": "Ronin", "role": "infantry", "hp": 95, "attack": 22, "armor": 2, "range": 1, "speed": 1.15, "attackSpeed": 1.3, "cost": { "gold": 80, "wood": 15, "stone": 0 }, "populationCost": 2, "abilities": ["bushidoTraining"] },
+          { "id": "yabusame_rider", "name": "Yabusame Horse Archer", "role": "cavalry", "hp": 80, "attack": 14, "armor": 1, "range": 3, "speed": 1.8, "attackSpeed": 1.0, "cost": { "gold": 90, "wood": 10, "stone": 0 }, "populationCost": 2, "abilities": [] }
+        ],
+        "tier3": [
+          { "id": "samurai_champion", "name": "Samurai Champion", "role": "infantry", "hp": 150, "attack": 42, "armor": 3, "range": 1, "speed": 1.2, "attackSpeed": 1.4, "cost": { "gold": 175, "wood": 25, "stone": 5 }, "populationCost": 4, "abilities": ["bushidoTraining"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "shirasu_castle", "name": "Shirasu Castle", "category": "core", "hp": 1950, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "wooden_palisade", "name": "Wooden Palisade", "category": "core", "hp": 360, "cost": { "gold": 5, "wood": 20, "stone": 5 } },
+          { "id": "yagura_tower", "name": "Yagura Watchtower", "category": "core", "hp": 240, "cost": { "gold": 40, "wood": 25, "stone": 15 } }
+        ],
+        "economy": [
+          { "id": "rice_paddy", "name": "Rice Paddy", "category": "economy", "hp": 110, "producesResource": "gold", "productionRate": 1.1, "cost": { "gold": 50, "wood": 15, "stone": 0 } },
+          { "id": "lumber_mill", "name": "Lumber Mill", "category": "economy", "hp": 120, "producesResource": "wood", "productionRate": 1.25, "cost": { "gold": 40, "wood": 10, "stone": 5 } },
+          { "id": "quarry", "name": "Quarry", "category": "economy", "hp": 120, "producesResource": "stone", "productionRate": 0.95, "cost": { "gold": 55, "wood": 15, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "barracks", "name": "Barracks", "category": "military", "hp": 280, "trainableUnitIds": ["ashigaru_spearman", "yumi_archer", "yabusame_rider"], "cost": { "gold": 80, "wood": 35, "stone": 10 } },
+          { "id": "dojo", "name": "Dojo", "category": "military", "hp": 260, "trainableUnitIds": ["ronin", "samurai_champion"], "cost": { "gold": 150, "wood": 60, "stone": 15 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "bushidoDiscipline", "name": "Bushido Discipline", "description": "Dojo-trained units start with a free rank of Bushido Training." },
+        { "id": "bushidoTraining", "name": "Bushido Training", "description": "Melee units gain permanent attack per kill, up to 5 stacks." }
+      ]
+    },
+
+    "roman": {
+      "id": "roman",
+      "name": "Roman Empire",
+      "tagline": "The wall holds. The line holds. Rome holds.",
+      "theme": {
+        "palette": ["#7A1F1F", "#D9C79E", "#3B3B3B"],
+        "architectureStyle": "Cut-stone fortresses, arches, aqueducts, paved courtyards",
+        "motif": "laurel wreaths and eagle standards"
+      },
+      "economy": {
+        "startingResources": { "gold": 150, "wood": 90, "stone": 110 },
+        "production": { "goldRate": 1.0, "woodRate": 0.95, "stoneRate": 1.1 },
+        "buildCostModifier": 0.85,
+        "uniqueMechanic": {
+          "id": "romanEngineering",
+          "description": "All core buildings (walls, towers, keep upgrades) cost 15% less and build 20% faster."
+        }
+      },
+      "wall": { "healthMultiplier": 1.25, "baseArmor": 4 },
+      "units": {
+        "tier1": [
+          { "id": "peasant_worker", "name": "Colonus Worker", "role": "worker", "hp": 30, "attack": 2, "armor": 0, "range": 1, "speed": 1.0, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "hastati", "name": "Hastati", "role": "infantry", "hp": 60, "attack": 8, "armor": 2, "range": 1, "speed": 0.95, "attackSpeed": 1.0, "cost": { "gold": 32, "wood": 8, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "velite_skirmisher", "name": "Velite Skirmisher", "role": "ranged", "hp": 38, "attack": 7, "armor": 1, "range": 3, "speed": 1.05, "attackSpeed": 0.9, "cost": { "gold": 32, "wood": 12, "stone": 0 }, "populationCost": 1, "abilities": [] }
+        ],
+        "tier2": [
+          { "id": "legionnaire", "name": "Legionnaire", "role": "infantry", "hp": 130, "attack": 17, "armor": 5, "range": 1, "speed": 0.95, "attackSpeed": 1.0, "cost": { "gold": 80, "wood": 10, "stone": 5 }, "populationCost": 2, "abilities": ["testudoFormation"] },
+          { "id": "equites_cavalry", "name": "Equites Cavalry", "role": "cavalry", "hp": 95, "attack": 16, "armor": 3, "range": 1, "speed": 1.6, "attackSpeed": 0.9, "cost": { "gold": 90, "wood": 10, "stone": 0 }, "populationCost": 2, "abilities": ["chargeBonus"] }
+        ],
+        "tier3": [
+          { "id": "praetorian_guard", "name": "Praetorian Guard", "role": "infantry", "hp": 220, "attack": 26, "armor": 8, "range": 1, "speed": 0.95, "attackSpeed": 1.1, "cost": { "gold": 190, "wood": 20, "stone": 15 }, "populationCost": 4, "abilities": ["testudoFormation"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "castrum", "name": "Castrum Fortress", "category": "core", "hp": 2100, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "stone_rampart", "name": "Stone Rampart", "category": "core", "hp": 520, "cost": { "gold": 5, "wood": 0, "stone": 22 } },
+          { "id": "signal_tower", "name": "Signal Tower", "category": "core", "hp": 270, "cost": { "gold": 40, "wood": 10, "stone": 28 } }
+        ],
+        "economy": [
+          { "id": "villa_farm", "name": "Villa Farm", "category": "economy", "hp": 120, "producesResource": "gold", "productionRate": 1.15, "cost": { "gold": 50, "wood": 20, "stone": 0 } },
+          { "id": "timber_camp", "name": "Timber Camp", "category": "economy", "hp": 115, "producesResource": "wood", "productionRate": 1.0, "cost": { "gold": 40, "wood": 0, "stone": 10 } },
+          { "id": "marble_quarry", "name": "Marble Quarry", "category": "economy", "hp": 140, "producesResource": "stone", "productionRate": 1.25, "cost": { "gold": 55, "wood": 15, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "training_ground", "name": "Training Ground", "category": "military", "hp": 300, "trainableUnitIds": ["hastati", "velite_skirmisher", "equites_cavalry"], "cost": { "gold": 80, "wood": 35, "stone": 10 } },
+          { "id": "legion_barracks", "name": "Legion Barracks", "category": "military", "hp": 320, "trainableUnitIds": ["legionnaire", "praetorian_guard"], "cost": { "gold": 160, "wood": 40, "stone": 25 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "romanEngineering", "name": "Roman Engineering", "description": "Core buildings cost 15% less and build 20% faster." },
+        { "id": "testudoFormation", "name": "Testudo Formation", "description": "Grouped, stationary legionnaires/praetorians gain bonus armor." }
+      ]
+    },
+
+    "english": {
+      "id": "english",
+      "name": "English Kingdom",
+      "tagline": "The keep never falls. The arrow always finds its mark.",
+      "theme": {
+        "palette": ["#2B4C7E", "#B08D57", "#EDEDED"],
+        "architectureStyle": "Grey-stone keeps, crenellated battlements, timber longhouses",
+        "motif": "heraldic banners and longbow motifs"
+      },
+      "economy": {
+        "startingResources": { "gold": 150, "wood": 100, "stone": 90 },
+        "production": { "goldRate": 0.95, "woodRate": 1.1, "stoneRate": 1.0 },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "woolTrade",
+          "description": "Economy buildings produce an extra small gold trickle representing wool trade income, on top of their base resource."
+        }
+      },
+      "wall": { "healthMultiplier": 1.3, "baseArmor": 3 },
+      "units": {
+        "tier1": [
+          { "id": "peasant_worker", "name": "Peasant Worker", "role": "worker", "hp": 30, "attack": 2, "armor": 0, "range": 1, "speed": 1.0, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "levy_spearman", "name": "Levy Spearman", "role": "infantry", "hp": 52, "attack": 7, "armor": 1, "range": 1, "speed": 0.95, "attackSpeed": 1.0, "cost": { "gold": 28, "wood": 10, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "yeoman_archer", "name": "Yeoman Archer", "role": "ranged", "hp": 36, "attack": 8, "armor": 0, "range": 5, "speed": 1.0, "attackSpeed": 0.85, "cost": { "gold": 34, "wood": 18, "stone": 0 }, "populationCost": 1, "abilities": [] }
+        ],
+        "tier2": [
+          { "id": "man_at_arms", "name": "Man-at-Arms", "role": "infantry", "hp": 105, "attack": 15, "armor": 4, "range": 1, "speed": 0.95, "attackSpeed": 1.0, "cost": { "gold": 78, "wood": 12, "stone": 5 }, "populationCost": 2, "abilities": [] },
+          { "id": "longbowman", "name": "Longbowman", "role": "ranged", "hp": 55, "attack": 16, "armor": 1, "range": 7, "speed": 1.0, "attackSpeed": 0.8, "cost": { "gold": 85, "wood": 30, "stone": 0 }, "populationCost": 2, "abilities": ["extremeRange"] }
+        ],
+        "tier3": [
+          { "id": "royal_knight", "name": "Royal Knight", "role": "cavalry", "hp": 190, "attack": 28, "armor": 6, "range": 1, "speed": 1.5, "attackSpeed": 1.0, "cost": { "gold": 185, "wood": 20, "stone": 10 }, "populationCost": 4, "abilities": ["chargeBonus"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "royal_keep", "name": "Royal Keep", "category": "core", "hp": 2300, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "curtain_wall", "name": "Curtain Wall", "category": "core", "hp": 540, "cost": { "gold": 5, "wood": 0, "stone": 24 } },
+          { "id": "battlement_tower", "name": "Battlement Tower", "category": "core", "hp": 280, "cost": { "gold": 45, "wood": 15, "stone": 25 } }
+        ],
+        "economy": [
+          { "id": "wheat_field", "name": "Wheat Field", "category": "economy", "hp": 115, "producesResource": "gold", "productionRate": 1.1, "cost": { "gold": 50, "wood": 20, "stone": 0 } },
+          { "id": "sawmill", "name": "Sawmill", "category": "economy", "hp": 120, "producesResource": "wood", "productionRate": 1.15, "cost": { "gold": 40, "wood": 5, "stone": 10 } },
+          { "id": "stone_quarry", "name": "Stone Quarry", "category": "economy", "hp": 130, "producesResource": "stone", "productionRate": 1.05, "cost": { "gold": 55, "wood": 15, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "guard_hall", "name": "Guard Hall", "category": "military", "hp": 300, "trainableUnitIds": ["levy_spearman", "yeoman_archer", "man_at_arms"], "cost": { "gold": 80, "wood": 35, "stone": 10 } },
+          { "id": "longbow_range", "name": "Longbow Range", "category": "military", "hp": 260, "trainableUnitIds": ["longbowman", "royal_knight"], "cost": { "gold": 155, "wood": 55, "stone": 15 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "woolTrade", "name": "Wool Trade", "description": "Economy buildings generate a small bonus gold trickle." },
+        { "id": "extremeRange", "name": "Extreme Range", "description": "Longbowmen outrange nearly every other unit in the game, firing first." }
+      ]
+    },
+
+    "spanish": {
+      "id": "spanish",
+      "name": "Spanish Crown",
+      "tagline": "Gold and steel, hand in hand.",
+      "theme": {
+        "palette": ["#A6192E", "#F1C40F", "#3D3D3D"],
+        "architectureStyle": "Whitewashed forts, red-tile roofs, wrought-iron balconies",
+        "motif": "sunburst crests and galleon sails"
+      },
+      "economy": {
+        "startingResources": { "gold": 200, "wood": 90, "stone": 80 },
+        "production": { "goldRate": 1.3, "woodRate": 0.9, "stoneRate": 0.9 },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "conquistadorPlunder",
+          "description": "Every enemy unit killed grants bonus gold directly to the treasury, on top of standard production."
+        }
+      },
+      "wall": { "healthMultiplier": 1.0, "baseArmor": 2 },
+      "units": {
+        "tier1": [
+          { "id": "peasant_worker", "name": "Colono Worker", "role": "worker", "hp": 30, "attack": 2, "armor": 0, "range": 1, "speed": 1.0, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "rodelero", "name": "Rodelero Swordsman", "role": "infantry", "hp": 58, "attack": 8, "armor": 2, "range": 1, "speed": 1.0, "attackSpeed": 1.05, "cost": { "gold": 30, "wood": 8, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "arquebusier", "name": "Arquebusier", "role": "ranged", "hp": 38, "attack": 9, "armor": 1, "range": 3, "speed": 1.0, "attackSpeed": 0.75, "cost": { "gold": 38, "wood": 15, "stone": 0 }, "populationCost": 1, "abilities": [] }
+        ],
+        "tier2": [
+          { "id": "tercio_pikeman", "name": "Tercio Pikeman", "role": "infantry", "hp": 115, "attack": 17, "armor": 3, "range": 1, "speed": 0.95, "attackSpeed": 1.0, "cost": { "gold": 80, "wood": 15, "stone": 0 }, "populationCost": 2, "abilities": [] },
+          { "id": "conquistador", "name": "Conquistador", "role": "hybrid", "hp": 100, "attack": 16, "armor": 3, "range": 2, "speed": 1.4, "attackSpeed": 1.0, "cost": { "gold": 95, "wood": 10, "stone": 0 }, "populationCost": 2, "abilities": ["hybridAttack", "conquistadorPlunder"] }
+        ],
+        "tier3": [
+          { "id": "royal_lancer", "name": "Royal Lancer", "role": "cavalry", "hp": 175, "attack": 27, "armor": 5, "range": 1, "speed": 1.6, "attackSpeed": 1.0, "cost": { "gold": 185, "wood": 20, "stone": 10 }, "populationCost": 4, "abilities": ["chargeBonus", "conquistadorPlunder"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "alcazar", "name": "Alcázar Fortress", "category": "core", "hp": 1900, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "whitewashed_wall", "name": "Whitewashed Wall", "category": "core", "hp": 400, "cost": { "gold": 5, "wood": 0, "stone": 18 } },
+          { "id": "watch_bastion", "name": "Watch Bastion", "category": "core", "hp": 230, "cost": { "gold": 40, "wood": 10, "stone": 20 } }
+        ],
+        "economy": [
+          { "id": "trade_office", "name": "Trade Office", "category": "economy", "hp": 130, "producesResource": "gold", "productionRate": 1.5, "cost": { "gold": 65, "wood": 20, "stone": 0 } },
+          { "id": "olive_grove", "name": "Olive Grove", "category": "economy", "hp": 110, "producesResource": "wood", "productionRate": 0.9, "cost": { "gold": 40, "wood": 0, "stone": 10 } },
+          { "id": "granite_quarry", "name": "Granite Quarry", "category": "economy", "hp": 120, "producesResource": "stone", "productionRate": 0.9, "cost": { "gold": 55, "wood": 15, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "armory", "name": "Armory", "category": "military", "hp": 290, "trainableUnitIds": ["rodelero", "arquebusier", "tercio_pikeman"], "cost": { "gold": 80, "wood": 35, "stone": 10 } },
+          { "id": "conquistador_hall", "name": "Conquistador Hall", "category": "military", "hp": 260, "trainableUnitIds": ["conquistador", "royal_lancer"], "cost": { "gold": 160, "wood": 40, "stone": 15 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "conquistadorPlunder", "name": "Plunder", "description": "Kills grant bonus gold directly to the treasury." },
+        { "id": "hybridAttack", "name": "Hybrid Attack", "description": "Conquistadors fight at range and switch seamlessly to melee." }
+      ]
+    },
+
+    "egyptian": {
+      "id": "egyptian",
+      "name": "Egyptian Kingdom",
+      "tagline": "The Nile provides. The swarm overwhelms.",
+      "theme": {
+        "palette": ["#C89B3C", "#1B4D3E", "#E8DCC0"],
+        "architectureStyle": "Limestone pylons, obelisks, papyrus-column halls",
+        "motif": "hieroglyphic reliefs and sun-disk emblems"
+      },
+      "economy": {
+        "startingResources": { "gold": 160, "wood": 70, "stone": 100 },
+        "production": { "goldRate": 1.05, "woodRate": 0.85, "stoneRate": 1.15 },
+        "buildCostModifier": 0.95,
+        "uniqueMechanic": {
+          "id": "nileFlood",
+          "description": "Periodically all resource production spikes for a short window, representing the Nile's flood season."
+        }
+      },
+      "wall": { "healthMultiplier": 1.1, "baseArmor": 3 },
+      "units": {
+        "tier1": [
+          { "id": "peasant_worker", "name": "Fellahin Worker", "role": "worker", "hp": 30, "attack": 2, "armor": 0, "range": 1, "speed": 1.0, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "nile_spearman", "name": "Nile Spearman", "role": "infantry", "hp": 38, "attack": 5, "armor": 0, "range": 1, "speed": 1.05, "attackSpeed": 1.0, "cost": { "gold": 18, "wood": 6, "stone": 0 }, "populationCost": 1, "abilities": ["swarmBonus"] },
+          { "id": "slinger", "name": "Slinger", "role": "ranged", "hp": 30, "attack": 6, "armor": 0, "range": 3, "speed": 1.05, "attackSpeed": 0.9, "cost": { "gold": 22, "wood": 8, "stone": 0 }, "populationCost": 1, "abilities": ["swarmBonus"] }
+        ],
+        "tier2": [
+          { "id": "khopesh_warrior", "name": "Khopesh Warrior", "role": "infantry", "hp": 95, "attack": 15, "armor": 2, "range": 1, "speed": 1.0, "attackSpeed": 1.1, "cost": { "gold": 70, "wood": 10, "stone": 0 }, "populationCost": 2, "abilities": [] },
+          { "id": "composite_archer", "name": "Composite Bow Archer", "role": "ranged", "hp": 55, "attack": 13, "armor": 0, "range": 4, "speed": 1.0, "attackSpeed": 0.95, "cost": { "gold": 65, "wood": 20, "stone": 0 }, "populationCost": 2, "abilities": [] }
+        ],
+        "tier3": [
+          { "id": "war_chariot", "name": "War Chariot", "role": "cavalry", "hp": 150, "attack": 26, "armor": 3, "range": 1, "speed": 1.9, "attackSpeed": 1.0, "cost": { "gold": 165, "wood": 35, "stone": 5 }, "populationCost": 3, "abilities": ["trampleSplash", "chargeBonus"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "pylon_fortress", "name": "Pylon Fortress", "category": "core", "hp": 2050, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "limestone_wall", "name": "Limestone Wall", "category": "core", "hp": 460, "cost": { "gold": 5, "wood": 0, "stone": 18 } },
+          { "id": "obelisk_watch", "name": "Obelisk Watchpost", "category": "core", "hp": 250, "cost": { "gold": 40, "wood": 10, "stone": 22 } }
+        ],
+        "economy": [
+          { "id": "nile_farm", "name": "Nile Farm", "category": "economy", "hp": 115, "producesResource": "gold", "productionRate": 1.2, "cost": { "gold": 50, "wood": 20, "stone": 0 } },
+          { "id": "reed_grove", "name": "Reed Grove", "category": "economy", "hp": 105, "producesResource": "wood", "productionRate": 0.85, "cost": { "gold": 40, "wood": 0, "stone": 10 } },
+          { "id": "limestone_quarry", "name": "Limestone Quarry", "category": "economy", "hp": 135, "producesResource": "stone", "productionRate": 1.3, "cost": { "gold": 55, "wood": 15, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "muster_yard", "name": "Muster Yard", "category": "military", "hp": 290, "trainableUnitIds": ["nile_spearman", "slinger", "khopesh_warrior", "composite_archer"], "cost": { "gold": 70, "wood": 30, "stone": 10 } },
+          { "id": "chariot_yard", "name": "Chariot Yard", "category": "military", "hp": 260, "trainableUnitIds": ["war_chariot"], "cost": { "gold": 150, "wood": 55, "stone": 15 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "nileFlood", "name": "Nile Flood", "description": "Periodic short-window boost to all resource production." },
+        { "id": "swarmBonus", "name": "Swarm Tactics", "description": "Cheap basic units gain attack speed for each ally of the same type nearby, stacking." }
+      ]
+    },
+
+    "persian": {
+      "id": "persian",
+      "name": "Persian Empire",
+      "tagline": "Ten thousand immortals, endless cavalry.",
+      "theme": {
+        "palette": ["#5B2A86", "#D4AF37", "#EDE7DA"],
+        "architectureStyle": "Glazed-brick palaces, tall columned halls, terraced gardens",
+        "motif": "winged sun and griffin reliefs"
+      },
+      "economy": {
+        "startingResources": { "gold": 170, "wood": 90, "stone": 90 },
+        "production": { "goldRate": 1.1, "woodRate": 1.0, "stoneRate": 1.0 },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "eternalReinforcement",
+          "description": "Population cap for the Immortal unit is effectively ignored: a fallen Immortal is replaced at reduced cost automatically, echoing the historical Ten Thousand."
+        }
+      },
+      "wall": { "healthMultiplier": 1.05, "baseArmor": 2 },
+      "units": {
+        "tier1": [
+          { "id": "peasant_worker", "name": "Peasant Worker", "role": "worker", "hp": 30, "attack": 2, "armor": 0, "range": 1, "speed": 1.0, "attackSpeed": 0.5, "cost": { "gold": 25, "wood": 0, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "sparabara_spearman", "name": "Sparabara Spearman", "role": "infantry", "hp": 50, "attack": 7, "armor": 1, "range": 1, "speed": 1.0, "attackSpeed": 1.0, "cost": { "gold": 28, "wood": 10, "stone": 0 }, "populationCost": 1, "abilities": [] },
+          { "id": "takabara_archer", "name": "Takabara Archer", "role": "ranged", "hp": 36, "attack": 8, "armor": 0, "range": 4, "speed": 1.0, "attackSpeed": 0.9, "cost": { "gold": 34, "wood": 16, "stone": 0 }, "populationCost": 1, "abilities": [] }
+        ],
+        "tier2": [
+          { "id": "median_cavalry", "name": "Median Cavalry", "role": "cavalry", "hp": 100, "attack": 17, "armor": 2, "range": 1, "speed": 1.7, "attackSpeed": 1.0, "cost": { "gold": 88, "wood": 10, "stone": 0 }, "populationCost": 2, "abilities": ["chargeBonus"] },
+          { "id": "immortal", "name": "Immortal", "role": "hybrid", "hp": 120, "attack": 18, "armor": 3, "range": 2, "speed": 1.05, "attackSpeed": 1.1, "cost": { "gold": 100, "wood": 15, "stone": 0 }, "populationCost": 2, "abilities": ["hybridAttack", "instantReplace"] }
+        ],
+        "tier3": [
+          { "id": "cataphract", "name": "Cataphract", "role": "cavalry", "hp": 210, "attack": 30, "armor": 7, "range": 1, "speed": 1.5, "attackSpeed": 1.0, "cost": { "gold": 195, "wood": 25, "stone": 10 }, "populationCost": 4, "abilities": ["chargeBonus"] }
+        ]
+      },
+      "buildings": {
+        "core": [
+          { "id": "apadana_palace", "name": "Apadana Palace-Fort", "category": "core", "hp": 2000, "cost": { "gold": 0, "wood": 0, "stone": 0 } },
+          { "id": "brick_wall", "name": "Glazed-Brick Wall", "category": "core", "hp": 420, "cost": { "gold": 5, "wood": 0, "stone": 20 } },
+          { "id": "column_tower", "name": "Columned Watchtower", "category": "core", "hp": 250, "cost": { "gold": 42, "wood": 12, "stone": 22 } }
+        ],
+        "economy": [
+          { "id": "royal_garden", "name": "Royal Garden Farm", "category": "economy", "hp": 115, "producesResource": "gold", "productionRate": 1.15, "cost": { "gold": 50, "wood": 20, "stone": 0 } },
+          { "id": "cedar_yard", "name": "Cedar Yard", "category": "economy", "hp": 115, "producesResource": "wood", "productionRate": 1.05, "cost": { "gold": 40, "wood": 0, "stone": 10 } },
+          { "id": "stone_works", "name": "Stone Works", "category": "economy", "hp": 125, "producesResource": "stone", "productionRate": 1.05, "cost": { "gold": 55, "wood": 15, "stone": 0 } }
+        ],
+        "military": [
+          { "id": "royal_barracks", "name": "Royal Barracks", "category": "military", "hp": 290, "trainableUnitIds": ["sparabara_spearman", "takabara_archer", "median_cavalry"], "cost": { "gold": 80, "wood": 35, "stone": 10 } },
+          { "id": "immortal_garrison", "name": "Immortal Garrison", "category": "military", "hp": 300, "trainableUnitIds": ["immortal", "cataphract"], "cost": { "gold": 165, "wood": 45, "stone": 20 } }
+        ]
+      },
+      "specialAbilities": [
+        { "id": "eternalReinforcement", "name": "Eternal Reinforcement", "description": "Fallen Immortals are replaced at reduced gold cost and train time." },
+        { "id": "hybridAttack", "name": "Hybrid Attack", "description": "Immortals fight at range and switch seamlessly to melee." }
+      ]
+    }
+
+  }
+}

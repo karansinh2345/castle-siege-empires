@@ -1,0 +1,8 @@
+﻿node_modules/
+__pycache__/
+*.pyc
+old-knox/
+build/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

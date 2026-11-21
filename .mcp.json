@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pixel-art": {
+      "command": "cmd",
+      "args": ["/c", "npx", "pxcli-mcp", "--export-dir", "./assets/sprites"]
+    }
+  }
+}
