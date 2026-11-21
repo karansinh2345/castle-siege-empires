@@ -128,8 +128,10 @@ class BattleScene extends Phaser.Scene {
     kb.on('keydown-PLUS', () => this._zoomBy(.25)); kb.on('keydown-MINUS', () => this._zoomBy(-.25));
     kb.on('keydown-NUMPAD_ADD', () => this._zoomBy(.25)); kb.on('keydown-NUMPAD_SUBTRACT', () => this._zoomBy(-.25));
     this.input.on('wheel', (p, o, dx, dy) => this._zoomBy(dy < 0 ? .25 : -.25));
+    GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));                   // MOBILE: do-ungli pinch, wheel jaisi 1..3 limit
   }
-  _zoomBy(d) { this.zoom = Math.max(1, Math.min(3, this.zoom + d)); this.cameras.main.setZoom(this.zoom); }
+  _setZoom(z) { this.zoom = Math.max(1, Math.min(3, z)); this.cameras.main.setZoom(this.zoom); }
+  _zoomBy(d) { this._setZoom(this.zoom + d); }
   _order(o) { this.sim.setOrder(0, o); GKUI.refreshControls(this); }              // order sirf selected group(s) ko jaata hai
   _selectGroup(mask) { this.sim.selectGroups(0, mask); GKUI.refreshControls(this); }
   _setForm(f) { this.sim.setFormation(0, f); GKUI.refreshControls(this); GKUI.toast('Formation: ' + GKUI.FORM_NAMES[f]); }   // UI buttons bhi yahi call karte hain
@@ -148,6 +150,7 @@ class BattleScene extends Phaser.Scene {
       if (n === 3) this.acc = 0;                           // bahut peeche = catch-up nahi (spiral of death se bachao)
       if (n) { const ms = performance.now() - t0; this.simMs = this.simMs * .9 + (ms / n) * .1; if (ms / n > this.simMax) this.simMax = ms / n; }
     }
+    const ck = sim.cmdId[0]; if (ck >= 0) { const h = sim.hp[ck]; if (this.lastCmdHp > h && this.lastCmdK === ck) GKMobile.vibrate(18); this.lastCmdHp = h; this.lastCmdK = ck; }   // HAPTIC: player commander ko damage lage (O(1))
     this._events(); this._render(this.paused || sim.over ? 1 : this.acc / SD, dtS);
     this._camera(dtS);
     // adaptive quality (auto mode): 2 s ka average fps
@@ -163,11 +166,11 @@ class BattleScene extends Phaser.Scene {
     const sim = this.sim, cap = this.lowQ ? 48 : 128;
     for (let e = 0; e < sim.evN; e++) {
       if (sim.evT[e] === 1) {
-        if (sim.evB[e] === BattleSim.C.ROLE_CMD && sim.evA[e] === 0) GKUI.toast('Commander fell! Respawning...');
+        if (sim.evB[e] === BattleSim.C.ROLE_CMD && sim.evA[e] === 0) { GKUI.toast('Commander fell! Respawning...'); GKMobile.vibrate([60, 40, 90]); }
         const c = this.corpses[this.corpseN++ % cap], p = this._scr(sim.evX[e], sim.evY[e]);
         c.setTexture('corpse' + sim.evA[e]).setPosition(p.x, p.y - 2).setVisible(true);
       } else if (sim.evT[e] === 2) {
-        const t = sim.evA[e]; this.keeps[t].setTint(0x444444); this.cameras.main.shake(250, 0.004);
+        const t = sim.evA[e]; if (t === 0) GKMobile.vibrate(200); this.keeps[t].setTint(0x444444); this.cameras.main.shake(250, 0.004);
         GKUI.toast(`${window.ROSTER[this.cfg.civs[t]].name} castle has fallen!`);
       }
     }

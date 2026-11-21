@@ -49,10 +49,22 @@ class GameScene extends Phaser.Scene {
     this._updateChunks(true);                                                                                   // shuruaat: aas-paas ke sab chunks turant bake (pehli frame khaali nahi)
     this.cameras.main.on('postrender', this._bubbles, this);
     this.input.keyboard.on('keydown-F2', () => { this.debug = !this.debug; });
+    // MOBILE: E / TALK button = paas ke NPC se baat, pinch + wheel zoom (1x..3x, battle jaisi limits), touch HUD bind
+    this.input.keyboard.on('keydown-E', () => this._interact());
+    this.input.on('wheel', (p, o, dx, dy) => this._zoomBy(dy < 0 ? .25 : -.25));
+    GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));
+    this.nearNpc = -1; GKUI.bindExplore(this);
     this.dbg = document.getElementById('dbg');
     this.input.keyboard.on('keydown-ESC', () => { document.getElementById('hud').style.display = 'none'; this.scene.start('MenuScene'); });   // Esc = menu
     this.events.once('shutdown', () => this._cleanup());
   }
+
+  /* zoom 1..3 (battle ke saath same limits). _setView = NPC view radius + RT pool dobara (ek baar ki ~0.5 ms ginti, sirf zoom badalne par). 0.05 se kam badlav ignore (pinch jitter). */
+  _setZoom(z) { z = Math.max(1, Math.min(3, z)); if (Math.abs(z - this.zoom) < 0.05) return; this.zoom = z; this.cameras.main.setZoom(z); this._setView(); }
+  _zoomBy(d) { this._setZoom(this.zoom + d); }
+  /* Interact: paas (<=2.2 tile) ka NPC bolta hai. Button visibility 4 Hz par (_updateInteract). */
+  _interact() { const i = this.sim && this.sim.nearestNpc(GameScene.TALK_R2); if (i >= 0) { this.sim.talkTo(i); GKMobile.vibrate(15); } }
+  _updateInteract() { const i = this.sim.nearestNpc(GameScene.TALK_R2); this.nearNpc = i; GKUI.setInteract(i >= 0 && this.npcOn[i] === 1); }
 
   _setView() {                                              // screen size + zoom -> ground tiles mein dikhne ka radius (NPC spawn/LOD isi se)
     const cam = this.cameras.main, hw = cam.width / (2 * this.zoom), hh = cam.height / (2 * this.zoom);
@@ -212,6 +224,7 @@ class GameScene extends Phaser.Scene {
     if (n) this.simMs = this.simMs * .9 + ((performance.now() - t0) / n) * .1;
     this.frameN++;
     if (this.pending || this.frameN % 6 === 0) this._updateChunks(false); else this._viewRect();
+    if (this.frameN % 15 === 0) this._updateInteract();
     this._renderNpcs(this.acc / SD);
     this.fpsAcc += delta; this.fpsN++;
     if (this.fpsAcc > 1000) { this.fps = this.fpsN * 1000 / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
@@ -228,10 +241,12 @@ class GameScene extends Phaser.Scene {
    * FIX: pehle yahan this.cameras.main.off(...) tha -- shutdown event par cameras manager pehle hi band ho chuka hota hai (undefined) -> TypeError, cleanup beech mein ruk
    * jaata tha (textures remove nahi hote, bubble DOM duplicate). Camera ke listeners camera ke saath khud hat jaate hain; sirf global scale listener manually hatana hai. */
   _cleanup() {
+    GKUI.unbindExplore();
     if (this.scale) this.scale.off('resize', this._setView, this);
     if (this.bubWrap && this.bubWrap.parentNode) this.bubWrap.parentNode.removeChild(this.bubWrap);
     (this.loadedKeys || []).forEach(k => { if (this.textures.exists(k)) this.textures.remove(k); });
     this.sim = null; this.bubEl = null; this.bubWrap = null;
   }
 }
+GameScene.TALK_R2 = 2.2 * 2.2;                                   // Interact range (tiles^2): yeh badlo to TALK button door se bhi dikhega
 // end of GameScene.js -- pool sizes (chunk RT dynamic 6..16 = _calcPool, objects 500 -> lazy 2400, 80 NPC, 4 bubbles) _buildPools mein; chunk size map.CH (16) WorldMap config mein; near/keep margins _updateChunks mein.

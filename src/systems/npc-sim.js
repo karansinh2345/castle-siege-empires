@@ -249,6 +249,17 @@
       }
     }
 
+    /* Interact (touch "TALK" button / E key): player ke sabse paas ka zinda NPC (ya vendor) r2 = max ground-dist^2 ke andar. O(hi<=80), sirf ~4 Hz / button press par, allocation nahi. */
+    nearestNpc(r2) {
+      let best = -1, bd = r2;
+      for (let i = 0; i < this.hi; i++) { if (!this.alive[i]) continue; const dx = this.x[i] - this.plx, dy = this.y[i] - this.ply, d = dx * dx + dy * dy; if (d <= bd) { bd = d; best = i; } }
+      return best;
+    }
+    talkTo(i) {                                                // us NPC ki chat line turant (apni seeded rng se -- determinism same)
+      if (i < 0 || !this.alive[i]) return;
+      this.chatLine[i] = (this.rng() * this.nLines[this.arch[i]]) | 0; this.chatT[i] = this.chatTime; this.chatCd[i] = this._rr(this.chatCdLo, this.chatCdHi); this.stat[5]++;
+    }
+
     _act(i, dt, d2) {
       const st = this.state[i], a = this.arch[i];
       // ---- chat bubble timers ----

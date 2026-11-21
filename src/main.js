@@ -9,6 +9,7 @@ window.game = new Phaser.Game({   // window.game = console se debug ke liye (gam
   roundPixels: true,
   scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
   scene: [MenuScene, GameScene, BattleScene],   // MenuScene pehle (DOM menu); GameScene = village, BattleScene = 4-castle
+  fps: GKMobile.bootFps(),                          // Battery saver ON ho to 30 fps limit (settings localStorage se)
   input: { activePointers: 3 }                    // multi-touch (joystick + button saath)
 });
 GKUI.init(window.game);                           // DOM menu/HUD banao

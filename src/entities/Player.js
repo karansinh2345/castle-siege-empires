@@ -44,6 +44,9 @@ class Player {
     const k = this.keys;
     let dx = (k.right.isDown || k.rArr.isDown ? 1 : 0) - (k.left.isDown || k.lArr.isDown ? 1 : 0);
     let dy = (k.down.isDown || k.dArr.isDown ? 1 : 0) - (k.up.isDown || k.uArr.isDown ? 1 : 0);
+    const J = (typeof GKUI !== 'undefined') ? GKUI.joy : null, joy = !!(J && J.active);       // MOBILE: touch joystick (screen-space x,y) keyboard ko override karta hai
+    if (joy) { dx = J.x; dy = J.y; }
+    const run = this.keys.shift.isDown || !!(J && J.run);
     const moving = dx !== 0 || dy !== 0;
     if (moving) {
       // direction row: angle 0=S, 90=E, 180=N, 270=W (sheet rows 45 degree steps)
@@ -51,7 +54,7 @@ class Player {
       this.dir = Math.round(ang / 45) % 8;
       // iso feel: vertical screen speed half (change 0.5 -> 1 to move equally fast up/down)
       const len = Math.hypot(dx, dy * 0.5);
-      const sp = GK.WALK_SPEED * (k.shift.isDown ? GK.RUN_MULT : 1) * dtMs / 1000;
+      const sp = GK.WALK_SPEED * (run ? GK.RUN_MULT : 1) * dtMs / 1000;
       const vx = dx / len * sp, vy = dy * 0.5 / len * sp;
       const s = this.sprite;
       // FIX: pehle screen-x/y par slide hota tha, to gate/tower ke corner par atak jaata tha.
@@ -65,7 +68,7 @@ class Player {
     }
     const key = (moving ? 'walk_' : 'idle_') + this.dir;
     if (this.sprite.anims.currentAnim.key !== key) this.sprite.play(key);
-    this.sprite.anims.timeScale = moving && this.keys.shift.isDown ? 1.5 : 1;
+    this.sprite.anims.timeScale = moving && run ? 1.5 : 1;
     this.sprite.setDepth(this.sprite.y + 0.5);                        // Y-sorting: jiska y bada, wo aage
   }
 }

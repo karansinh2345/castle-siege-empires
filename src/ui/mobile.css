@@ -1,0 +1,55 @@
+/* mobile.css -- phone/tablet layer (ui.css ke BAAD load hota hai, isliye override karta hai).
+   KYA KARTA HAI: notch safe-area, touch-action/user-select, 44px tap targets, landscape-short layout, "Rotate phone" hint, touch pad (joystick/RUN/TALK) ki position.
+   KAISE: env(safe-area-inset-*) CSS variables mein (--sl/--sr/--st/--sb); viewport-fit=cover index.html mein hai, warna env() 0 deta hai.
+   Naya HUD element jodo to left/right/top/bottom mein calc(Npx + var(--s?)) lagao. */
+:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { touch-action: none; display: block; }                         /* browser ka scroll/zoom/pull-to-refresh canvas par nahi: gesture game ko milta hai */
+#gk-hud, #gk-touch, #gk-pause, #gk-result, #gk-rotate { touch-action: none; }
+/* menu scrollable (pan-y) -- flex centering ka clip-bug: align flex-start + wrap margin:auto = chhoti screen par upar se scroll, badi par center */
+#gk-menu { touch-action: pan-y; align-items: flex-start; box-sizing: border-box; padding: var(--st) var(--sr) var(--sb) var(--sl); -webkit-overflow-scrolling: touch; }
+.gk-card-wrap { margin: auto; }
+.gk-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; cursor: pointer; }
+.gk-chk input { width: 22px; height: 22px; accent-color: #c9a227; }
+.gk-small { padding: 8px 14px; font-size: 14px; min-height: 44px; }
+/* safe-area: purane HUD positions ke upar */
+#gk-teams { left: calc(8px + var(--sl)); top: calc(8px + var(--st)); }
+#gk-mini { right: calc(8px + var(--sr)); top: calc(8px + var(--st)); }
+#gk-topbtns { right: calc(8px + var(--sr)); top: calc(104px + var(--st)); }
+#gk-perf { left: calc(8px + var(--sl)); bottom: calc(8px + var(--sb)); }
+#hud { left: calc(12px + var(--sl)) !important; top: calc(10px + var(--st)) !important; }
+#gk-bubbles { z-index: 15; }
+/* touch layer (battle + explore): pad = joystick + TALK + RUN */
+#gk-touch { position: fixed; inset: 0; z-index: 21; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; color: var(--ink); text-shadow: 1px 1px 0 #000; }
+#gk-joy { left: calc(24px + var(--sl)); bottom: calc(24px + var(--sb)); }
+#gk-run { right: calc(24px + var(--sr)); bottom: calc(24px + var(--sb)); width: 76px; height: 76px; }
+#gk-act { position: absolute; right: calc(24px + var(--sr)); bottom: calc(112px + var(--sb)); width: 76px; height: 76px; border-radius: 50%; pointer-events: auto; touch-action: none; background: rgba(138, 107, 18, .85); border: 2px solid var(--edge); font: bold 14px Georgia, serif; display: flex; align-items: center; justify-content: center; animation: gkpulse 1.2s ease-in-out infinite; }
+@keyframes gkpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 192, 74, .55); } 50% { box-shadow: 0 0 0 10px rgba(232, 192, 74, 0); } }
+#gk-xtop { position: absolute; right: calc(8px + var(--sr)); top: calc(8px + var(--st)); display: flex; gap: 6px; pointer-events: auto; }
+#gk-xtop .gk-btn { padding: 6px 14px; font-size: 14px; min-height: 36px; min-width: 36px; }
+/* rotate hint: sirf portrait + touch device par; "Play anyway" (.dismiss) se band */
+#gk-rotate { display: none; z-index: 95; background: rgba(8, 12, 8, .94); flex-direction: column; gap: 10px; text-align: center; }
+.gk-rotico { font-size: 72px; color: var(--gold); animation: gkrot 2.4s ease-in-out infinite; }
+@keyframes gkrot { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #gk-rotate:not(.dismiss) { display: flex; } }
+/* touch device: 44 px minimum tap target + keyboard help chhupao */
+@media (pointer: coarse) {
+  .gk-btn, .gk-sel { min-height: 44px; min-width: 44px; }
+  #gk-topbtns .gk-btn, #gk-xtop .gk-btn { min-height: 44px; min-width: 44px; }
+  .gk-keys { display: none; }
+  #hud .gk-kbd { display: none; }
+  #gk-civs .gk-civ, .gk-civ { min-height: 96px; }
+}
+/* chhoti landscape screen (phone 844x390 / 667x375): compact menu + HUD */
+@media (max-height: 480px) and (orientation: landscape) {
+  .gk-title { font-size: 24px; margin: 0; } .gk-sub { margin-bottom: 4px; font-size: 12px; }
+  .gk-civs { grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0; } .gk-civ img { height: 40px; } .gk-civ small { display: none; } .gk-civ { min-height: 0; padding: 4px 2px; font-size: 11px; }
+  .gk-row { margin: 4px 0; }
+  #gk-mini { width: 132px; height: 66px; } #gk-topbtns { top: calc(80px + var(--st)); } #gk-teams { transform: scale(.85); transform-origin: top left; }
+  #gk-joy { width: 112px; height: 112px; } #gk-joy i { left: 33px; top: 33px; }
+  #gk-run { width: 68px; height: 68px; } #gk-act { width: 68px; height: 68px; bottom: calc(100px + var(--sb)); }
+  #gk-cmdhp { font-size: 11px; }
+}
+/* portrait (hint ke baad "Play anyway" wale ke liye): commander bar team list ke neeche, overlap nahi */
+@media (max-width: 700px) { #gk-cmdhp { left: calc(8px + var(--sl)); transform: none; top: calc(150px + var(--st)); } }
+/* end of mobile.css */

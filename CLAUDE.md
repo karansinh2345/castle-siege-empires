@@ -25,6 +25,8 @@ src/systems/npc-sim.js      PURE logic: NPC sim (80 pool, streaming spawn, LOD, 
 src/data/npc-data.js        Open World DATA: gaon, NPC archetypes (quota/acts/dur), chat lines (naya gaon/NPC = yahin edit)
 src/scenes/GameScene.js     Open World render: chunk RenderTextures, object/NPC pools, DOM chat bubbles;  MenuScene.js = DOM menu only
 src/ui/ui.js, ui.css        Menu, HUD, minimap, touch joystick, pause/result (sab DOM)
+src/ui/mobile.js, mobile.css  GKMobile: haptics, fullscreen, pinch-zoom, battery saver (30 fps), PWA install/SW register; safe-area + touch layout
+tools/build_pwa.py          icons/ + manifest.webmanifest + sw.js generate (kuch bhi badlo -> dobara chalao, warna phone purana cache dikhayega)
 src/data/roster.js          AUTO-GENERATED from data/civilizations-data.json (haath se edit mat karo)
 src/core/manifest.js        AUTO-GENERATED asset manifest (tools/build_assets.py)
 tools/*.py                  Voxel -> pixel-art generators (knight.py, units.py [soldiers + civilian NPCs], world.py, world_open.py [farm/forest tiles, stalls, civ houses], vox.py)

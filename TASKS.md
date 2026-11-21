@@ -30,12 +30,14 @@
 
 ## Meta
 - [ ] Save/Load (localStorage): settings + campaign progress (compact JSON).
-- [ ] Settings screen (volume, quality, controls), pause menu polish.
-- [ ] PWA manifest + service worker (offline).
+- [ ] Settings screen (volume, quality, controls), pause menu polish. (v0.3.1: menu mein Haptics + Battery saver + Fullscreen + Install -- localStorage `gk-settings-v1`; volume baaki)
+- [x] PWA manifest + service worker (offline) -- `tools/build_pwa.py` (icons + manifest.webmanifest + sw.js; cache-first, versioned). Kuch bhi badlo -> `npm run pwa` dobara. SW sirf https ya `localhost/?pwa`.
 - [ ] Campaign chapters (docs/STORY.md) + cutscene text.
 - [ ] Online lockstep (see ROADMAP v1.0): input buffer, state hash per second.
 
 ## Perf watchlist
+- [x] Mobile pass v0.3.1: Explore touch (joystick/RUN/TALK), pinch-zoom 1..3 (battle+explore), safe-area, rotate hint, fullscreen, auto-pause (visibilitychange), haptics, battery saver 30 fps. Complexity: sab O(1) / event-driven; TALK nearest = O(80) @4 Hz; naya texture 0; SW cache ~3 MB disk (RAM nahi).
 - [ ] Texture atlas packing if sheets > 2048 px.
 - [ ] Profile on real 4 GB phone (Chrome remote debug): target 30 fps at 270 units + low quality.
-- [ ] WebGL context loss handling; battery saver (cap 30 fps option).
+- [ ] WebGL context loss handling. (battery saver 30 fps option = done v0.3.1)
+- [ ] Mobile follow-ups: battle HUD buttons landscape mein ~40% height lete hain (compact/collapsible panel), TALK ka asli kaam (quests), asli phone par haptic/fullscreen/PWA install check, iOS Safari (Fullscreen API iPhone par nahi).
