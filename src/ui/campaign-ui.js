@@ -5,9 +5,10 @@
  *   Data/logic = scene.camp (Campaign, src/systems/campaign.js) + scene.sim (WorldSim). Trade: price hint (green = sasta/achha, red = mehnga), trend arrow (kal se), best sell nearby.
  * Naya screen: TABS mein entry + render_<tab>() + act() mein actions. CSS = campaign.css. */
 const GKCamp = (function () {
-  const S = { sc: null, tab: 'trade', sid: -1, root: null, body: null, prevTs: 1, msg: '', open: false };
+  const S = { sc: null, tab: 'trade', sid: -1, root: null, body: null, prevTs: 1, msg: '', open: false, enc: null, hid: -1, defRes: null };
   const $ = id => document.getElementById(id);
-  const TABS = [['trade', 'Trade'], ['recruit', 'Recruit'], ['party', 'Party'], ['journal', 'Journal'], ['factions', 'Factions']];
+  const TABS = [['trade', 'Trade'], ['recruit', 'Recruit'], ['quests', 'Quests'], ['party', 'Party'], ['journal', 'Journal'], ['factions', 'Factions']];
+  const SPECIAL = { enc: 1, defend: 1, hideout: 1 };                            // modal screens bina tab bar ke
   const f0 = v => Math.round(v), f1 = v => (Math.round(v * 10) / 10).toFixed(1);
   const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
@@ -22,6 +23,7 @@ const GKCamp = (function () {
   /* tab: 'trade' | 'recruit' | 'party' ...; sid = settlement id (trade/recruit ke liye, warna -1) */
   function open(scene, tab, sid) {
     S.sc = scene; S.tab = tab; S.sid = sid === undefined ? -1 : sid; S.msg = ''; if (!S.open) { S.prevTs = scene.st.ts; scene.setSpeed(0); } S.open = true;
+    if (S.sid >= 0 && scene.camp.turnIn) { const n = scene.camp.turnIn(S.sid); if (n) S.msg = n + ' quest(s) completed!'; }                         // settlement par aate hi deliver/tools/animals turn-in
     S.root.classList.remove('gk-hide'); render(); S.body.scrollTop = 0; GKMobile.vibrate(8);
   }
   function close() { if (!S.open) return false; S.open = false; S.root.classList.add('gk-hide'); if (S.sc) S.sc.setSpeed(S.prevTs || 1); GKOW.refresh && GKOW.refresh(); return true; }
@@ -31,9 +33,10 @@ const GKCamp = (function () {
     const sc = S.sc, sim = sc.sim, camp = sc.camp, sid = S.sid, st = sid >= 0 ? sc.J.settlements[sid] : null, top = S.body.scrollTop;
     S.root.querySelector('.cp-title').textContent = st ? st.name : 'Party';
     S.root.querySelector('.cp-gold').textContent = f0(sim.pGold[0]) + ' g';
-    S.root.querySelector('.cp-tabs').innerHTML = TABS.filter(t => (t[0] === 'journal' || t[0] === 'factions') ? !!(window.GKCampX && GKCampX[t[0]]) : (st ? true : (t[0] !== 'trade' && t[0] !== 'recruit')))   /* Journal/Factions tab tabhi jab Phase 4/5 register karein */.map(t => `<button class="gk-btn alt${t[0] === S.tab ? ' on' : ''}" data-tab="${t[0]}">${t[1]}</button>`).join('');
+    S.root.querySelector('.cp-tabs').innerHTML = TABS.filter(t => (t[0] === 'journal' || t[0] === 'factions') ? !!(window.GKCampX && GKCampX[t[0]]) : (st ? true : (t[0] !== 'trade' && t[0] !== 'recruit' && t[0] !== 'quests')))   /* Journal/Factions tab tabhi jab Phase 4/5 register karein */.map(t => `<button class="gk-btn alt${t[0] === S.tab ? ' on' : ''}" data-tab="${t[0]}">${t[1]}</button>`).join('');
     S.root.querySelector('.cp-msg').textContent = S.msg;
-    const fn = { trade: tradeHtml, recruit: recruitHtml, party: partyHtml, journal: window.GKCampX && GKCampX.journal, factions: window.GKCampX && GKCampX.factions }[S.tab];
+    if (SPECIAL[S.tab]) S.root.querySelector('.cp-tabs').innerHTML = '';
+    const X = window.GKCampX || {}, fn = { trade: tradeHtml, recruit: recruitHtml, party: partyHtml, quests: X.quests, journal: X.journal, factions: X.factions, enc: X.enc, defend: X.defend, hideout: X.hideout }[S.tab];
     S.body.innerHTML = fn ? fn(sc, sim, camp, sid) : '<p class="cp-empty">Coming soon</p>'; S.body.scrollTop = top;
   }
 
@@ -73,6 +76,10 @@ const GKCamp = (function () {
     if (r) { S.msg = r.msg || ''; if (r.ok) GKMobile.vibrate(8); render(); }
   }
   /* external screens (Phase 4+) apne render/act register karte hain: GKCampX = {journal, factions, act} */
-  return { init, open, close, isOpen, render, refreshMsg(m) { S.msg = m; } };
+  /* special screens: encounter (party i), defend (village raid), hideout (h). Pehle se khula ho to replace. */
+  function openEncounter(scene, i) { S.enc = { i, res: null }; open(scene, 'enc', -1); }
+  function openDefend(scene) { S.defRes = null; open(scene, 'defend', -1); }
+  function openHideout(scene, h) { S.hid = h; open(scene, 'hideout', -1); }
+  return { init, open, close, isOpen, render, state() { return S; }, openEncounter, openDefend, openHideout, refreshMsg(m) { S.msg = m; } };
 })();
 // end of campaign-ui.js -- Trade/Recruit/Party. Journal/Factions: Phase 4/5 (window.GKCampX). Buttons: .gk-btn (>=44 px, campaign.css).

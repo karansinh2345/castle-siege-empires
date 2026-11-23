@@ -22,7 +22,7 @@ class OverworldScene extends Phaser.Scene {
 
   preload() {
     const t = this.add.text(20, 20, 'Loading Crown Basin...', { color: '#fff', fontSize: '18px' }); this.load.once('complete', () => t.destroy());
-    if (!OverworldScene.D) this.load.json('wm_camp', 'data/campaign.json');
+    if (!OverworldScene.D) { this.load.json('wm_camp', 'data/campaign.json'); this.load.json('wm_quests', 'data/quests.json'); }
     if (!OverworldScene.NAV) { this.load.json('wm_json', 'data/worldmap.json'); this.load.binary('wm_bin', 'data/worldmap.bin', Uint8Array); }        // data sirf pehli baar (static cache)
     this.load.image('wm_overview', 'assets/worldmap/overview.png');
   }
@@ -32,7 +32,7 @@ class OverworldScene extends Phaser.Scene {
       const J = this.cache.json.get('wm_json'); let b = this.cache.binary.get('wm_bin'); if (!(b instanceof Uint8Array)) b = new Uint8Array(b);
       OverworldScene.J = J; OverworldScene.NAV = WorldNav.create(J, b);
     }
-    if (!OverworldScene.D) OverworldScene.D = this.cache.json.get('wm_camp');
+    if (!OverworldScene.D) { OverworldScene.D = this.cache.json.get('wm_camp'); OverworldScene.D.quests = this.cache.json.get('wm_quests'); }
     const nav = this.nav = OverworldScene.NAV, J = this.J = OverworldScene.J, cam = this.cameras.main, S = J.settlements.length;
     if (!OverworldScene.SIM) OverworldScene.SIM = new WorldSim(J, nav, OverworldScene.D, 722);        // seed 722 (Phase 6: New Campaign random seed); static => Explore se wapas aane par sim wahin se
     const sim = this.sim = OverworldScene.SIM; this.camp = OverworldScene.CAMP || (OverworldScene.CAMP = new Campaign(sim, window.ROSTER));   // Campaign = player trade/recruit/party (static: Explore ke baad bhi)
@@ -60,6 +60,10 @@ class OverworldScene extends Phaser.Scene {
       this.setSpr.push(this.add.image(s.x * 16 + 8, s.y * 16 + 8, 'wm_icons', 'k' + row + '_' + col).setOrigin(0.5, 0.85).setDepth(10)); }
     for (let i = 0; i < C.NLBL; i++) this.lbl.push(this.add.text(0, 0, '', { fontFamily: 'system-ui, "Segoe UI", Arial, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(30).setResolution(2).setVisible(false));
     this.routeG = this.add.graphics().setDepth(6);
+    // hideout markers (6) + quest markers (6): pools, 2 Hz update (_markers)
+    this.hSpr = []; this.qSpr = []; this.qXY = { x: 0, y: 0 }; this.evOut = new Int32Array(4);
+    for (let i = 0; i < 6; i++) { this.hSpr.push(this.add.image(0, 0, 'wm_icons', 'hideout').setOrigin(0.5, 0.8).setDepth(12).setVisible(false)); this.qSpr.push(this.add.image(0, 0, 'wm_icons', 'qmark').setOrigin(0.5, 1).setDepth(25).setVisible(false)); }
+    OverworldScene.eventHook = sc => { if (GKCamp.isOpen()) return null; const i = sc.camp.findEncounter(); if (i < 0) return null; GKCamp.openEncounter(sc, i); return 'Encounter!'; };   // REAL encounters (bandits / hostile lords)
     // AI party icons (pool = MAXP-1 = 79; slot i = sim party i). frame sirf badalne par; hide/show change-only
     this.pSpr = []; this.pFrame = new Int16Array(WorldSim.C.MAXP).fill(-1); this.pOn = new Uint8Array(WorldSim.C.MAXP); this.pXY = { x: 0, y: 0 };
     for (let i = 0; i < WorldSim.C.MAXP; i++) this.pSpr.push(i === 0 ? null : this.add.image(0, 0, 'wm_icons', 'pb_0_0').setOrigin(0.5, 0.85).setDepth(15).setVisible(false));
@@ -97,7 +101,7 @@ class OverworldScene extends Phaser.Scene {
 
   /* ---------- procedural icons (CanvasTexture; ek baar) ---------- */
   _makeIcons(J) {
-    const C = OverworldScene.C, W = 10 * 32, H = (C.KINDS.length + 6) * 32, tex = this.textures.createCanvas('wm_icons', W, H), g = tex.context;
+    const C = OverworldScene.C, W = 10 * 32, H = (C.KINDS.length + 7) * 32, tex = this.textures.createCanvas('wm_icons', W, H), g = tex.context;
     const cols = J.civs.map(c => c.color).concat(['#e8e4d8']);                                  // 8 civ + neutral (index 8)
     const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16), r = Math.min(255, ((n >> 16) & 255) * f) | 0, gg = Math.min(255, ((n >> 8) & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return `rgb(${r},${gg},${b})`; };
     const poly = (pts, fill) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fillStyle = fill; g.fill(); g.stroke(); };
@@ -135,6 +139,11 @@ class OverworldScene extends Phaser.Scene {
       else { g.strokeStyle = '#ff5a4a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(12, 19); g.lineTo(24, 29); g.moveTo(24, 19); g.lineTo(12, 29); g.stroke(); }   // bandit: laal X
       g.restore(); tex.add('pb_' + ty + '_' + c, 0, ox, oy, 32, 32);
     }
+    // hideout (tent + laal jhanda) aur quest marker (sunehra '!')
+    { const oy = (C.KINDS.length + 6) * 32; g.save(); g.translate(0, oy); g.lineWidth = 1.5; g.strokeStyle = '#1a1410'; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(16, 28, 11, 3.2, 0, 0, 6.3); g.fill();
+      poly([5, 27, 16, 9, 27, 27], '#6b4a2e'); poly([12, 27, 16, 17, 20, 27], '#2a1a12'); g.beginPath(); g.moveTo(16, 9); g.lineTo(16, 2); g.stroke(); poly([16, 2, 25, 4.5, 16, 7], '#d63a2a'); g.restore(); tex.add('hideout', 0, 0, oy, 32, 32);
+      g.save(); g.translate(32, oy); g.lineWidth = 2; g.strokeStyle = '#3a2a00'; g.fillStyle = '#ffd34a'; g.beginPath(); g.moveTo(16, 1); g.lineTo(28, 14); g.lineTo(16, 27); g.lineTo(4, 14); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#3a2a00'; g.fillRect(14.5, 7, 3, 9); g.fillRect(14.5, 18.5, 3, 3); g.restore(); tex.add('qmark', 0, 32, oy, 32, 32); }
     tex.refresh(); tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
@@ -197,6 +206,7 @@ class OverworldScene extends Phaser.Scene {
     let best = -1; bd = (28 / z) * (28 / z);                                     // settlement hit radius = 28 screen px
     for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], dx = s.x * 16 + 8 - wx, dy = s.y * 16 + 4 - wy, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
     if (best >= 0) { this._openMenu(best); return; }
+    { const sm = this.sim; let hb = -1; bd = (26 / z) * (26 / z); for (let h = 0; h < sm.nH; h++) if (sm.hSeen[h] && sm.hAlive[h]) { const dx = sm.hX[h] * 16 - wx, dy = sm.hY[h] * 16 - 4 - wy, d = dx * dx + dy * dy; if (d < bd) { bd = d; hb = h; } } if (hb >= 0) { GKCamp.openHideout(this, hb); return; } }
     GKOW.closeMenu(); this._order(wx / 16, wy / 16, -1);
   }
   /* travel order: route nikalo (nav.route), waypoints set. targetNode>=0 = settlement par. Return true agar mila. */
@@ -208,7 +218,7 @@ class OverworldScene extends Phaser.Scene {
   _openMenu(id) {
     const st = this.st, s = this.J.settlements[id], civ = this.J.civs.find(c => c.id === s.civ), near = Math.hypot(this.nav.sx[id] - st.x, this.nav.sy[id] - st.y) < 2.2;
     let eta = 0; if (!near) { const n = this.nav.route(st.x, st.y, 0, 0, id, this.tmpRoute || (this.tmpRoute = new Float32Array(OverworldScene.C.MAXWP * 2))); eta = n >= 2 ? this.nav.lastCost / this._speed() / OverworldScene.C.DAY_SEC : -1; }
-    GKOW.showSettlement({ id, name: s.name, civ: civ ? civ.name : 'Neutral', kind: this.J.kindNames[s.kind], color: civ ? civ.color : '#e8e4d8', near, eta });
+    GKOW.showSettlement({ id, name: s.name, civ: civ ? civ.name : 'Neutral', kind: this.J.kindNames[s.kind], color: civ ? civ.color : '#e8e4d8', near, eta, offer: this.sim.oType[id] >= 0 });
   }
   /* menu actions (GKOW se). Trade/Recruit/Attack abhi stub (Phase 3/5). */
   action(act, id) {
@@ -239,7 +249,7 @@ class OverworldScene extends Phaser.Scene {
   }
   /* EVENT HOOK (stub): OverworldScene.eventHook = (scene) => reason | null. Phase 2/4/5 mein world-sim yahan party/bandit encounter dega; reason mila to
    * chalti party ruk jati hai aur speed 1x ho jaati hai. Abhi null (koi event nahi). ~6 Hz poll, sirf chalte waqt. */
-  _pollEvents() { const h = OverworldScene.eventHook; if (!h || !this.moving) return; const ev = h(this); if (ev) this._interrupt(ev); }
+  _pollEvents() { const h = OverworldScene.eventHook; if (!h) return; const ev = h(this); if (ev && this.moving) this._interrupt(ev); }   // hook ab hamesha poll hota hai (khade party par bhi encounter)
   /* region border: owner-map (bin) se; badla to 'Entering: <region>' toast 2 s (naam = worldmap.json regions). Sea (255) ignore. */
   _checkRegion() {
     const st = this.st, r = this.nav.ownerAt(st.x, st.y); if (r === st.region || r > 9) return;
@@ -271,7 +281,7 @@ class OverworldScene extends Phaser.Scene {
         if (id >= 0 && near === id) { this._enter(id); return; } this.pendingEnter = -1; if (this.goNode >= 0 && near === this.goNode) { this._openMenu(near); GKMobile.vibrate(15); } this.goNode = -1;   // sirf settlement-order par menu (khuli zameen par nahi)
       } else if (this.frameN % 6 === 0) this.dirtyRoute = true;
     }
-    if (this.frameN % 10 === 0) { this._pollEvents(); this._checkRegion(); }
+    if (this.frameN % 3 === 0) this._pollEvents(); if (this.frameN % 10 === 0) this._checkRegion();
     this.sim.setPlayer(st.x, st.y);
     this.party.setPosition(st.x * 16, st.y * 16).setFlipX(this.facing < 0).setDepth(20);
     if (this.follow) { const k = 1 - Math.exp(-dt * 7); cam.scrollX += (st.x * 16 - cam.width / 2 - cam.scrollX) * k; cam.scrollY += (st.y * 16 - cam.height / 2 - cam.scrollY) * k; this.dirtyChunks = true; }
@@ -282,6 +292,7 @@ class OverworldScene extends Phaser.Scene {
     this._icons(); this._parties();
     this.fpsAcc += delta; this.fpsN++; if (this.fpsAcc > 1000) { this.fps = this.fpsN * 1000 / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
     if (this.frameN % 15 === 0) GKOW.update(this);
+    if (this.frameN % 30 === 0) { this.camp.poll(); this._drainEvents(); this._markers(); }                                      // ~2 Hz: quest proximity, hideout discovery, events, markers
   }
 
   /* settlement icons + labels: off-screen hide; label rules (zoom): z<0.45 capital/free_town; <0.8 + town/castle/vale; baaki sab. Village icon z<0.3 par chhupa. */
@@ -311,6 +322,26 @@ class OverworldScene extends Phaser.Scene {
       spr.setPosition(px, py).setScale(sc); if (!this.pOn[i]) { spr.setVisible(true); this.pOn[i] = 1; } vis++;
     }
     this.partyVis = vis;
+  }
+
+  /* hideout + quest markers (pool): sim se position, off-screen hide. 2 Hz. */
+  _markers() {
+    const sim = this.sim, sc = this.iconSc, o = this.qXY;
+    for (let h = 0; h < 6; h++) { const on = h < sim.nH && sim.hSeen[h] && sim.hAlive[h], s = this.hSpr[h]; if (on) { s.setPosition(sim.hX[h] * 16, sim.hY[h] * 16).setScale(sc * 0.8); if (!s.visible) s.setVisible(true); } else if (s.visible) s.setVisible(false); }
+    for (let q = 0; q < 6; q++) { const s = this.qSpr[q], on = sim.qType[q] >= 0 && sim.questTarget(q, o); if (on) { s.setPosition(o.x * 16, o.y * 16 - 10 / this.zoom).setScale(sc * 0.75); if (!s.visible) s.setVisible(true); } else if (s.visible) s.setVisible(false); }
+  }
+  /* sim events (ring buffer) -> toasts / modals. Ek drain mein sirf aakhri toast dikhta hai. */
+  _drainEvents() {
+    const sim = this.sim, o = this.evOut, C = WorldSim.C; let msg = '';
+    while (sim.popEvent(o)) {
+      const t = o[0];
+      if (t === C.EV_WAR) msg = 'War: ' + sim.factionName(o[1]) + ' vs ' + sim.factionName(o[2]); else if (t === C.EV_PEACE) msg = 'Peace: ' + sim.factionName(o[1]) + ' and ' + sim.factionName(o[2]);
+      else if (t === C.EV_QUEST) msg = o[1] === 1 ? 'Quest complete! Reward paid.' : (o[1] === 2 ? 'Quest failed.' : 'Your renown grows: clan tier ' + (o[1] - 100) + ' (bigger party allowed)');
+      else if (t === C.EV_CLEAR) msg = 'Bandit hideout cleared!';
+      else if (t === C.EV_DEFEND) { if (!GKCamp.isOpen()) { GKCamp.openDefend(this); msg = 'Looters are raiding ' + this.J.settlements[o[1]].name + '!'; } }
+      else if (this._event5) { const m5 = this._event5(t, o); if (m5) msg = m5; }
+    }
+    if (msg) GKOW.toast(msg, 2600);
   }
 
   _cleanup() {

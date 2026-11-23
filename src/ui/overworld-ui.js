@@ -62,7 +62,7 @@ const GKOW = (function () {
   function showSettlement(info) {
     S.popId = info.id; const p = $('ow-pop'); p.classList.remove('gk-hide'); p.classList.remove('ow-info'); p.style.setProperty('--c', info.color);
     p.querySelector('.ow-t').textContent = info.name;
-    p.querySelector('.ow-s').textContent = info.civ + ' ' + info.kind + ' · ' + (info.near ? 'you are here' : info.eta < 0 ? 'no route' : info.eta < 0.1 ? 'right next to you' : info.eta.toFixed(1) + ' days away');
+    p.querySelector('.ow-s').textContent = info.civ + ' ' + info.kind + ' · ' + (info.near ? 'you are here' : info.eta < 0 ? 'no route' : info.eta < 0.1 ? 'right next to you' : info.eta.toFixed(1) + ' days away') + (info.offer ? ' \u00b7 quest available!' : '');
     p.querySelector('[data-act=enter]').textContent = info.near ? 'Enter' : 'Go & Enter'; p.querySelector('[data-act=go]').classList.toggle('gk-hide', info.near); p.querySelector('[data-act=auto]').classList.toggle('gk-hide', info.near);
     GKMobile.vibrate(10);
   }
@@ -78,6 +78,10 @@ const GKOW = (function () {
     // minimap
     const g = S.mctx, W = 160, J = scene.J; g.clearRect(0, 0, W, W); if (S.miniImg.complete && S.miniImg.naturalWidth) g.drawImage(S.miniImg, 0, 0, W, W); else { g.fillStyle = '#16304f'; g.fillRect(0, 0, W, W); }
     for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], ci = J.civs.findIndex(c => c.id === s.civ), big = s.kind !== 'village'; g.fillStyle = S.civCol[ci < 0 ? 8 : ci]; g.strokeStyle = '#000'; g.lineWidth = 1; const r = big ? 2.6 : 1.6; g.beginPath(); g.arc(s.x + .5, s.y + .5, r, 0, 6.3); g.fill(); g.stroke(); }
+    // party + hideout + quest markers (minimap): lords = faction dot, hideouts = laal x, quest target = sunehra diamond
+    const sm = scene.sim; for (let i = 1; i < 80; i++) if (sm.pAlive[i] && sm.pType[i] === 0) { g.fillStyle = S.civCol[sm.pFac[i]] || '#fff'; g.fillRect(sm.pX[i] - 1.2, sm.pY[i] - 1.2, 2.4, 2.4); }
+    g.strokeStyle = '#ff4030'; g.lineWidth = 1.4; for (let h = 0; h < sm.nH; h++) if (sm.hSeen[h] && sm.hAlive[h]) { g.beginPath(); g.moveTo(sm.hX[h] - 2, sm.hY[h] - 2); g.lineTo(sm.hX[h] + 2, sm.hY[h] + 2); g.moveTo(sm.hX[h] + 2, sm.hY[h] - 2); g.lineTo(sm.hX[h] - 2, sm.hY[h] + 2); g.stroke(); }
+    for (let q = 0; q < 6; q++) if (sm.qType[q] >= 0 && sm.questTarget(q, S.qxy || (S.qxy = { x: 0, y: 0 }))) { const x = S.qxy.x, y = S.qxy.y; g.fillStyle = '#ffd34a'; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - 3.5); g.lineTo(x + 3, y); g.lineTo(x, y + 3.5); g.lineTo(x - 3, y); g.closePath(); g.fill(); g.stroke(); }
     g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.strokeRect(scene.vx0 / 16, scene.vy0 / 16, (scene.vx1 - scene.vx0) / 16, (scene.vy1 - scene.vy0) / 16);
     g.fillStyle = '#ff4a3a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(st.x, st.y, 3.2, 0, 6.3); g.fill(); g.stroke();
     if (S.perfOn) {

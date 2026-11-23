@@ -39,6 +39,7 @@
   <script src="src/systems/world-map.js"></script>   <!-- pure logic: map generator (Node mein bhi chalta hai) -->
   <script src="src/systems/world-nav.js"></script>   <!-- pure logic: Overworld raasta/speed (Crown Basin road graph) -->
   <script src="src/systems/world-sim.js"></script>   <!-- pure logic: Campaign world sim (parties, economy, factions) -->
+  <script src="src/systems/world-sim-ext.js"></script>   <!-- WorldSim extension: hideouts, bandits, quests, auto-resolve (+ Phase 5 capture/favor) -->
   <script src="src/systems/campaign.js"></script>    <!-- pure logic: player trade/recruit/party actions (world-sim ke baad) -->
   <script src="src/systems/npc-sim.js"></script>     <!-- pure logic: NPC simulation (world-map ke baad) -->
   <script src="src/entities/Player.js"></script>
@@ -46,7 +47,8 @@
   <script src="src/ui/mobile.js"></script>   <!-- GKMobile: haptics, fullscreen, pinch, PWA (ui.js se pehle) -->
   <script src="src/ui/ui.js"></script>
   <script src="src/ui/overworld-ui.js"></script>   <!-- GKOW: overworld DOM HUD -->
-  <script src="src/ui/campaign-ui.js"></script>    <!-- GKCamp: Trade/Recruit/Party screens -->
+  <script src="src/ui/campaign-ui.js"></script>
+  <script src="src/ui/campaign-screens.js"></script>   <!-- GKCampX: quests/journal/encounter/defend/hideout (+factions...) -->    <!-- GKCamp: Trade/Recruit/Party screens -->
   <script src="src/scenes/MenuScene.js"></script>
   <script src="src/scenes/GameScene.js"></script>
   <script src="src/scenes/BattleScene.js"></script>

@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "maxActive": 6, "offerExpiry": 12, "offerChance": 0.03,
+  "templates": [
+    { "id": "deliver_goods",   "giver": "merchant",  "title": "Deliver {qty} {good} to {dest}",                 "base": 60,  "k": 300, "days": [8, 30] },
+    { "id": "village_tools",   "giver": "headman",   "title": "{village} needs {qty} tools",                    "base": 80,  "k": 200, "days": [10, 25], "cond": "hearth<200" },
+    { "id": "village_animals", "giver": "headman",   "title": "{village} needs {qty} livestock",                "base": 80,  "k": 200, "days": [10, 25], "cond": "hearth<200" },
+    { "id": "protect_village", "giver": "headman",   "title": "Protect {village} from looters",                 "base": 120, "k": 400, "days": [6, 14],  "cond": "hideout<30" },
+    { "id": "clear_hideout",   "giver": "landowner", "title": "Clear the bandit hideout near {village}",        "base": 150, "k": 500, "days": [15, 45], "cond": "hideout<55" },
+    { "id": "kill_bandits",    "giver": "merchant",  "title": "Rival gang: defeat {qty} bandit bands",          "base": 100, "k": 300, "days": [10, 30] },
+    { "id": "lord_message",    "giver": "lord",      "title": "Carry a message to {lord}",                      "base": 70,  "k": 200, "days": [10, 40] },
+    { "id": "escort_caravan",  "giver": "merchant",  "title": "Escort the caravan to {dest} (stay close!)",     "base": 110, "k": 350, "days": [10, 30] },
+    { "id": "train_troops",    "giver": "landowner", "title": "Train {qty} troops to tier 3 or better",         "base": 90,  "k": 250, "days": [20, 60] }
+  ]
+}

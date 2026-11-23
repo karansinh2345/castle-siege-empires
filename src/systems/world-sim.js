@@ -45,7 +45,7 @@
       this.pMode = new Uint8Array(MP); this.pTX = new Float32Array(MP); this.pTY = new Float32Array(MP);
       this.free = new Int16Array(MP); this.nFree = 0; this.nType = new Int16Array(8);
       // ---- player troop matrix: role(0 inf,1 archer,2 cav) x tier(1..5) ----
-      this.plTroops = new Uint16Array(120); this.plXp = new Float32Array(120);          // index = civ*15 + role*5 + (tier-1)  (8 civ x 3 role x 5 tier) this.plRenown = 0; this.plLevel = 1;
+      this.plTroops = new Uint16Array(120); this.plXp = new Float32Array(120); this.plRenown = 0; this.plLevel = 1;          // FIX: yeh dono pehle comment mein ghus gaye the. index = civ*15 + role*5 + (tier-1)  (8 civ x 3 role x 5 tier) this.plRenown = 0; this.plLevel = 1;
       // ---- events ring (UI drain) ----
       this.evq = new Int32Array(64 * 4); this.evHead = 0; this.evTail = 0;
       this.names = [];                                                  // lord names (party slot -> pName idx)

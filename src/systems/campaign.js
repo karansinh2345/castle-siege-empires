@@ -83,6 +83,33 @@
     }
     disband(idx, n) { const sim = this.sim; n = Math.min(n, sim.plTroops[idx]); if (n <= 0) return { ok: false, msg: 'None' }; const per = sim.plXp[idx] / sim.plTroops[idx]; sim.plTroops[idx] -= n; sim.plXp[idx] -= per * n; sim.syncPlayer(); return { ok: true, n, msg: 'Disbanded ' + n }; }
   }
+  /* ---------- Phase 4: quests / encounters / hideouts ---------- */
+  Campaign.prototype.offerAt = function (s) { const sim = this.sim; return sim.oType[s] < 0 ? null : { s, text: sim.offerText(s), reward: sim.offerReward(s), exp: sim.oExp[s] - sim.day, giver: ['merchant', 'headman', 'landowner', 'lord'][sim.questTemplate(sim.oType[s]).giver === 'merchant' ? 0 : (sim.questTemplate(sim.oType[s]).giver === 'headman' ? 1 : (sim.questTemplate(sim.oType[s]).giver === 'landowner' ? 2 : 3))] }; };
+  Campaign.prototype.journal = function () { const sim = this.sim, out = []; for (let q = 0; q < 6; q++) if (sim.qType[q] >= 0) out.push({ q, text: sim.questText(q), reward: sim.qRew[q], left: sim.qEnd[q] - sim.day, fac: sim.factionName(sim.qFac[q]) }); return out; };
+  /* settlement par turn-in (deliver/tools/animals) -- Return #completed */
+  Campaign.prototype.turnIn = function (s) { return this.sim.questTurnIn(s, this.inv); };
+  /* 2 Hz: lord-message proximity + hideout discovery (player <= 14 cell). Return nothing. */
+  Campaign.prototype.poll = function () { const sim = this.sim; sim.questProximity(); for (let h = 0; h < sim.nH; h++) if (!sim.hSeen[h] && sim.hAlive[h] && Math.hypot(sim.hX[h] - sim.pX[0], sim.hY[h] - sim.pY[0]) < 14) sim.hSeen[h] = 1; };
+  /* hostile party jo player ke 2.2 cell ke andar hai (bandits hamesha; lord/patrol tabhi jab relation <= -20). -1 = koi nahi */
+  Campaign.prototype.findEncounter = function () {
+    const sim = this.sim; if (sim.t < sim.encImmune || sim.size(0) <= 0) return -1; let b = -1, bd = 2.2 * 2.2;
+    for (let i = 1; i < WorldSimC().MAXP; i++) { if (!sim.pAlive[i]) continue; const ty = sim.pType[i]; if (!(ty === 4 || ((ty === 0 || ty === 3) && sim.plRel[sim.pFac[i]] <= -20))) continue;
+      const dx = sim.pX[i] - sim.pX[0], dy = sim.pY[i] - sim.pY[0], d = dx * dx + dy * dy; if (d < bd) { bd = d; b = i; } } return b;
+  };
+  function WorldSimC() { return root.WorldSim.C; }
+  Campaign.prototype.odds = function (i) { const r = this.sim.power(0) / Math.max(1, this.sim.power(i)); return r >= 1.5 ? 'Easy' : (r >= 0.9 ? 'Even' : (r >= 0.6 ? 'Risky' : 'Deadly')); };
+  /* encounter: Attack (auto-resolve) / Retreat (speed se chance) */
+  Campaign.prototype.encAttack = function (i) { const sim = this.sim; const r = sim.autoResolve(0, i, 0); sim.encImmune = sim.t + 20; if (!r.win) this.afterDefeat && this.afterDefeat(); else if (sim.pType[i] === 4 || true) { /* kill event */ } return r; };
+  Campaign.prototype.encRetreat = function (i) {
+    const sim = this.sim, s0 = sim._speed(0), si = sim._speed(i), p = Math.max(0.15, Math.min(0.9, 0.5 * s0 / si)); sim.encImmune = sim.t + 25;
+    if (sim.rng() < p) return { escaped: true }; sim.pMorale[0] = Math.max(0, sim.pMorale[0] - 10); return { escaped: false, result: this.encAttack(i) };
+  };
+  /* hideout assault: us hideout ki sab bandit parties se baari-baari auto-resolve; sab haare => clearHideout (cooldown 14 din) */
+  Campaign.prototype.assaultHideout = function (h) {
+    const sim = this.sim; let won = 0, lost = 0, loot = 0, lastWin = true;
+    for (let i = 1; i < WorldSimC().MAXP && lastWin; i++) if (sim.pAlive[i] && sim.pType[i] === 4 && sim.pHide[i] === h) { const r = sim.autoResolve(0, i, 0); if (r.win) { won++; loot += r.loot; sim.questEvent('kill', i); } else { lastWin = false; lost = r.lossA; } }
+    if (lastWin) sim.clearHideout(h); return { win: lastWin, parties: won, loot, lost };
+  };
   root.Campaign = Campaign;
   if (typeof module !== 'undefined') module.exports = { Campaign };
 })(typeof window !== 'undefined' ? window : globalThis);
