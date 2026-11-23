@@ -1,0 +1,253 @@
+/* OverworldScene.js -- CAMPAIGN OVERWORLD ("The Crown Basin" 160x160 cell = 2560x2560 px): ek party-icon, tap-to-move, settlements, day/night clock.
+ * KYA KARTA HAI: data/worldmap.json + .bin load karta hai (WorldNav = pure logic, src/systems/world-nav.js), baked ground chunks dikhata hai, settlement icons (civ banner) +
+ *   naam, road-graph par tap-to-move, camera follow / drag-pan / pinch+wheel zoom, minimap + HUD (DOM, GKOW), settlement tap -> menu (Enter / Go / Attack / Trade / Recruit).
+ *   "Enter" = existing Explore scene (GameScene) ka chhota parametrized variant us settlement ke civ-style mein; Esc/Exit se yahin wapas.
+ * KAISE KAAM KARTA HAI (performance -- CLAUDE.md rules):
+ *   - GROUND = 100 baked chunk PNG (256x256 px, 256 KB GPU each) lazy load (Phaser loader, max 6 in-flight); sirf dikhne wale chunks ek POOL (40 Image slots) mein; texture LRU cap 56 (~14 MB).
+ *     Dikhne wale chunk > 40 (bahut zoom-out) => chunk mode band, sirf OVERVIEW texture (640x640, 1.6 MB, 4 px/cell) -- overview hamesha chunks ke neeche bhi rehta hai (load hote waqt khaali nahi dikhta).
+ *   - ICONS: ek CanvasTexture (9 civ-colours x 6 kinds + party, 32x32 frames, ~230 KB), 50 settlement Images + 1 party Image (pool, kabhi destroy nahi), zoom badalne par hi scale update.
+ *   - LABELS: 22 Text objects ka pool, zoom + kind ke hisaab se (capital/town/castle/village), setText sirf assign badalne par. Off-screen icons/labels hide.
+ *   - Route line = ek Graphics, sirf route badalne / waypoint aage badhne / ~6 frame par redraw (movement ke dauran). Night overlay + HUD + minimap = DOM (~4 Hz, change-only).
+ *   - Movement: waypoint list (Float32Array 512 pairs, ek baar), speed = WorldNav.partySpeed / cell cost; clock 1 din = DAY_SEC real seconds. Koi per-frame allocation nahi.
+ * State (player position, time) OverworldScene.S mein static -- Explore se wapas aane par wahin se chalta hai. F3 = perf overlay, Esc = main menu, Space = recenter.
+ * Dev: index.html#campaign@x,y,debug = seedha overworld, us cell par, perf overlay on. */
+class OverworldScene extends Phaser.Scene {
+  constructor() { super('OverworldScene'); }
+
+  preload() {
+    const t = this.add.text(20, 20, 'Loading Crown Basin...', { color: '#fff', fontSize: '18px' }); this.load.once('complete', () => t.destroy());
+    if (!OverworldScene.NAV) { this.load.json('wm_json', 'data/worldmap.json'); this.load.binary('wm_bin', 'data/worldmap.bin', Uint8Array); }        // data sirf pehli baar (static cache)
+    this.load.image('wm_overview', 'assets/worldmap/overview.png');
+  }
+
+  create() {
+    const C = OverworldScene.C; if (!OverworldScene.NAV) {
+      const J = this.cache.json.get('wm_json'); let b = this.cache.binary.get('wm_bin'); if (!(b instanceof Uint8Array)) b = new Uint8Array(b);
+      OverworldScene.J = J; OverworldScene.NAV = WorldNav.create(J, b);
+    }
+    const nav = this.nav = OverworldScene.NAV, J = this.J = OverworldScene.J, cam = this.cameras.main, S = J.settlements.length;
+    if (!OverworldScene.S) {                                                    // pehli baar: Pelayo Asturia Regia (Spanish capital) se shuru
+      const st = J.settlements.find(s => s.name === 'Asturia Regia') || J.settlements[0];
+      OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0 };      // time = game-days (0.333 = 08:00)
+    }
+    const st = this.st = OverworldScene.S, hm = /#campaign(?:@(\d+),(\d+))?(,debug)?/.exec(location.hash);
+    if (hm && hm[1]) { st.x = +hm[1] + .5; st.y = +hm[2] + .5; } if (hm && hm[3]) this.perfOn = true;
+    this.frameN = 0; this.fps = 0; this.fpsAcc = 0; this.fpsN = 0; this.follow = true; this.pinching = false; this.pd = null; this.dragged = false; this.mode = 1;
+    // ---- movement state (preallocated) ----
+    this.route = new Float32Array(C.MAXWP * 2); this.rN = 0; this.rI = 0; this.pendingEnter = -1; this.moving = false; this.facing = 1; this.routeKind = 0; this.goNode = -1;
+    // ---- ground: overview (hamesha) + chunk pool ----
+    this.textures.get('wm_overview').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.add.image(0, 0, 'wm_overview').setOrigin(0, 0).setScale(C.WPX / 640).setDepth(-20);
+    const NC = J.chunks; this.NC = NC; this.chSpr = []; this.chState = new Uint8Array(NC * NC); this.chSlot = new Int16Array(NC * NC).fill(-1); this.chUse = new Uint32Array(NC * NC);
+    this.slotChunk = new Int16Array(C.POOL).fill(-1); this.freeSl = new Int16Array(C.POOL); this.nFree = 0; this.needBuf = new Int16Array(NC * NC); this.needD = new Float32Array(NC * NC);
+    for (let i = 0; i < C.POOL; i++) { this.chSpr.push(this.add.image(0, 0, 'wm_overview').setOrigin(0, 0).setDepth(-10).setVisible(false)); this.freeSl[this.nFree++] = C.POOL - 1 - i; }
+    this.inflight = 0; this.texReady = 0;
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, this._onFile, this); this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, this._onFileErr, this);
+    // ---- icons: canvas texture + pools ----
+    this._makeIcons(J);
+    this.setSpr = []; this.lblOf = new Int16Array(S).fill(-1); this.lblSet = new Int16Array(C.NLBL).fill(-1); this.lbl = [];
+    for (let i = 0; i < S; i++) { const s = J.settlements[i], civ = J.civs.findIndex(c => c.id === s.civ), col = civ < 0 ? 8 : civ, row = C.KINDS.indexOf(s.kind);
+      this.setSpr.push(this.add.image(s.x * 16 + 8, s.y * 16 + 8, 'wm_icons', 'k' + row + '_' + col).setOrigin(0.5, 0.85).setDepth(10)); }
+    for (let i = 0; i < C.NLBL; i++) this.lbl.push(this.add.text(0, 0, '', { fontFamily: 'system-ui, "Segoe UI", Arial, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(30).setResolution(2).setVisible(false));
+    this.routeG = this.add.graphics().setDepth(6);
+    this.party = this.add.image(st.x * 16, st.y * 16, 'wm_icons', 'party').setOrigin(0.5, 0.82).setDepth(20);
+    // ---- camera ----
+    const z0 = Math.min(window.innerWidth, window.innerHeight) < 600 ? 1.0 : 1.2; this.zoom = 0; cam.setBackgroundColor('#0b1626').setRoundPixels(true);
+    this._setZoom(z0, true); cam.centerOn(st.x * 16, st.y * 16); this._viewRect();
+    this.scale.on('resize', () => { this._viewRect(); this.dirtyChunks = true; });
+    // ---- input: drag-pan / tap / wheel / pinch ----
+    this.input.on('pointerdown', p => { if (this.pinching) return; this.pd = { x: p.x, y: p.y, t: performance.now() }; this.dragged = false; });
+    this.input.on('pointermove', p => {
+      if (!p.isDown) return; const i = this.input;
+      if (i.pointer1 && i.pointer2 && i.pointer1.isDown && i.pointer2.isDown) { this.pinching = true; this.pd = null; return; }   // 2 ungli = pinch (GKMobile.attachPinch), pan nahi
+      if (!this.pd) return; if (!this.dragged && Math.hypot(p.x - this.pd.x, p.y - this.pd.y) < 8) return;                       // 8 px se kam = tap maana jayega
+      this.dragged = true; this.follow = false; GKOW.setFollow(false);
+      cam.scrollX -= (p.x - p.prevPosition.x) / this.zoom; cam.scrollY -= (p.y - p.prevPosition.y) / this.zoom; this.dirtyChunks = true;
+    });
+    this.input.on('pointerup', p => {
+      if (this.pinching) { if (!(this.input.pointer1 && this.input.pointer1.isDown) && !(this.input.pointer2 && this.input.pointer2.isDown)) this.pinching = false; this.pd = null; return; }
+      if (this.pd && !this.dragged && performance.now() - this.pd.t < 700) this._tap(p.x, p.y); this.pd = null;
+    });
+    this.input.on('wheel', (p, o, dx, dy) => this._setZoom(this.zoom * (dy < 0 ? 1.15 : 1 / 1.15)));
+    GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));
+    this.input.keyboard.on('keydown-F3', e => { if (e && e.preventDefault) e.preventDefault(); this.perfOn = !this.perfOn; GKOW.setPerf(this.perfOn); });
+    this.input.keyboard.on('keydown-ESC', () => { if (GKOW.closeMenu()) return; GKUI.toMenu(); });
+    this.input.keyboard.on('keydown-SPACE', () => this._recenter());
+    GKMobile.onHidden(() => { this.pd = null; });
+    GKOW.bind(this); GKOW.setPerf(!!this.perfOn); this._drawRoute(); this._updateChunks(); this.frameN = 0;
+    GKOW.toast(OverworldScene.S.day0++ === 0 ? 'Tap the map to travel. Tap a town for options.' : 'Back on the map.');
+    this.events.once('shutdown', () => this._cleanup());
+  }
+
+  /* ---------- procedural icons (CanvasTexture; ek baar) ---------- */
+  _makeIcons(J) {
+    const C = OverworldScene.C, W = 9 * 32, H = (C.KINDS.length + 1) * 32, tex = this.textures.createCanvas('wm_icons', W, H), g = tex.context;
+    const cols = J.civs.map(c => c.color).concat(['#e8e4d8']);                                  // 8 civ + neutral (index 8)
+    const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16), r = Math.min(255, ((n >> 16) & 255) * f) | 0, gg = Math.min(255, ((n >> 8) & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return `rgb(${r},${gg},${b})`; };
+    const poly = (pts, fill) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fillStyle = fill; g.fill(); g.stroke(); };
+    const rect = (x, y, w, h, fill) => { g.fillStyle = fill; g.fillRect(x, y, w, h); g.strokeRect(x + .5, y + .5, w - 1, h - 1); };
+    const flag = (x, y, col) => { g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x, y); g.stroke(); poly([x, y, x + 8, y + 2.5, x, y + 5], col); };      // pole + pennant (civ banner)
+    g.lineWidth = 1.5; g.strokeStyle = '#1a1410'; g.lineJoin = 'round';
+    for (let k = 0; k < C.KINDS.length; k++) for (let c = 0; c < 9; c++) {
+      const ox = c * 32, oy = k * 32, col = cols[c], kind = C.KINDS[k]; g.save(); g.translate(ox, oy);
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(16, 28, 11, 3.2, 0, 0, 6.3); g.fill();
+      if (kind === 'village') { rect(9, 18, 13, 9, '#d9c9a2'); poly([7, 18, 24, 18, 15.5, 10], shade(col, 0.85)); rect(14, 22, 4, 5, '#5a3d24'); flag(23, 4, col); }
+      else if (kind === 'town') { rect(5, 18, 11, 9, '#d9c9a2'); poly([3, 18, 18, 18, 10.5, 11], shade(col, 0.85)); rect(15, 14, 12, 13, '#cdbd96'); poly([13, 14, 29, 14, 21, 6], col); rect(19, 21, 4, 6, '#5a3d24'); flag(21, 0, col); }
+      else if (kind === 'castle') { rect(8, 12, 16, 15, '#b9b4a8'); for (let i = 0; i < 3; i++) rect(8 + i * 6, 8, 4, 5, '#b9b4a8'); rect(14, 20, 5, 7, '#3a2a1c'); rect(9, 15, 3, 4, '#2a2a30'); flag(16, 0, col); }
+      else if (kind === 'capital') { rect(11, 11, 10, 16, '#c8c2b4'); rect(4, 15, 8, 12, '#b9b4a8'); rect(20, 15, 8, 12, '#b9b4a8'); for (const x of [4, 12, 20, 24]) rect(x, 11, 3, 4, '#b9b4a8'); rect(14, 20, 5, 7, '#3a2a1c');
+        poly([11, 11, 21, 11, 16, 5], col); flag(16, -2, '#ffd34a'); g.strokeStyle = '#ffd34a'; g.lineWidth = 2; g.beginPath(); g.arc(16, 18, 14, 0, 6.3); g.stroke(); g.lineWidth = 1.5; g.strokeStyle = '#1a1410'; }
+      else if (kind === 'free_town') { g.strokeStyle = '#ffd34a'; g.lineWidth = 2; g.beginPath(); g.arc(16, 18, 12, 0, 6.3); g.stroke(); g.lineWidth = 1.5; g.strokeStyle = '#1a1410';
+        rect(11, 16, 10, 10, '#d9c9a2'); poly([9, 16, 23, 16, 16, 8], '#8a8a96'); flag(23, 2, '#f2f2f2'); g.beginPath(); g.moveTo(16, 3); g.lineTo(16, 7); g.moveTo(16, 29); g.lineTo(16, 32); g.moveTo(2, 18); g.lineTo(5, 18); g.moveTo(27, 18); g.lineTo(30, 18); g.stroke(); }
+      else if (kind === 'vale') { g.fillStyle = 'rgba(120,70,190,.35)'; g.beginPath(); g.arc(16, 18, 13, 0, 6.3); g.fill(); g.strokeStyle = '#2a2030'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(16, 28); g.lineTo(16, 10); g.moveTo(16, 20); g.lineTo(9, 13); g.moveTo(16, 16); g.lineTo(23, 9); g.moveTo(16, 23); g.lineTo(22, 19); g.stroke(); g.lineWidth = 1.5; g.fillStyle = '#b48cff'; g.beginPath(); g.arc(9, 12, 2, 0, 6.3); g.arc(23, 8, 2, 0, 6.3); g.fill(); }
+      g.restore(); tex.add('k' + k + '_' + c, 0, ox, oy, 32, 32);
+    }
+    // party icon (Pelayo): laal dhaal + sunehra cross, safed kinara; row = KINDS.length
+    g.save(); g.translate(0, C.KINDS.length * 32); g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(16, 28, 11, 3.2, 0, 0, 6.3); g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#f4efe0'; poly([6, 6, 26, 6, 26, 17, 16, 28, 6, 17], '#b3262e'); g.strokeStyle = '#1a1410'; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#f1c40f'; g.fillRect(14.5, 8.5, 3, 14); g.fillRect(10, 12.5, 12, 3); g.restore(); tex.add('party', 0, 0, C.KINDS.length * 32, 32, 32);
+    tex.refresh(); tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+
+  /* ---------- zoom / view ---------- */
+  _setZoom(z, force) {
+    const C = OverworldScene.C; z = Math.max(C.ZMIN, Math.min(C.ZMAX, z)); if (!force && Math.abs(z - this.zoom) < 0.004) return;
+    this.zoom = z; this.cameras.main.setZoom(z); const sc = Math.max(0.5, Math.min(3.2, 0.95 / z));
+    for (let i = 0; i < this.setSpr.length; i++) this.setSpr[i].setScale(sc); this.party.setScale(sc * 1.05); this.iconSc = sc;
+    this.dirtyChunks = true; this.dirtyRoute = true; this._viewRect();
+  }
+  _viewRect() {                                                // camera ka dikhne wala hissa (world px) -- allocation nahi
+    const cam = this.cameras.main, hw = cam.width / (2 * this.zoom), hh = cam.height / (2 * this.zoom), cx = cam.scrollX + cam.width / 2, cy = cam.scrollY + cam.height / 2;
+    this.vx0 = cx - hw; this.vx1 = cx + hw; this.vy0 = cy - hh; this.vy1 = cy + hh; this.vcx = cx; this.vcy = cy;
+  }
+  _recenter() { this.follow = true; GKOW.setFollow(true); }
+  centerOnCell(x, y) { this.follow = false; GKOW.setFollow(false); this.cameras.main.centerOn(x * 16, y * 16); this.dirtyChunks = true; }   // minimap tap
+
+  /* ---------- chunk streaming ---------- */
+  _onFile(key) {
+    if (key.charCodeAt(0) !== 119 || !key.startsWith('wmc_')) return; const p = key.split('_'), c = (+p[2]) * this.NC + (+p[1]);
+    this.chState[c] = 2; this.inflight--; this.texReady++; this.dirtyChunks = true;
+  }
+  _onFileErr(file) { const key = file.key; if (!key || !key.startsWith('wmc_')) return; const p = key.split('_'), c = (+p[2]) * this.NC + (+p[1]); this.chState[c] = 3; this.inflight--; }   // 3 = fail (is session mein dobara nahi)
+  _loadChunk(c) {
+    const NC = this.NC, cx = c % NC, cy = (c / NC) | 0; this.chState[c] = 1; this.inflight++;
+    this.load.image('wmc_' + cx + '_' + cy, this.J.files.chunk.replace('{x}', cx).replace('{y}', cy)); if (!this.load.isLoading()) this.load.start();
+  }
+  _releaseSlot(slot) { const c = this.slotChunk[slot]; if (c < 0) return; this.chSpr[slot].setVisible(false); this.chSlot[c] = -1; this.slotChunk[slot] = -1; this.freeSl[this.nFree++] = slot; }
+  /* har ~4 frame (ya camera/zoom badle): dikhne wale chunks gino. > POOL => overview mode. Warna nazdeek-pehle: ready -> slot, nahi to load (max MAXLOAD in-flight). Texture LRU cap. */
+  _updateChunks() {
+    const C = OverworldScene.C, NC = this.NC, M = 32; this._viewRect(); this.dirtyChunks = false;
+    const x0 = Math.max(0, Math.floor((this.vx0 - M) / C.CHP)), x1 = Math.min(NC - 1, Math.floor((this.vx1 + M) / C.CHP)), y0 = Math.max(0, Math.floor((this.vy0 - M) / C.CHP)), y1 = Math.min(NC - 1, Math.floor((this.vy1 + M) / C.CHP));
+    const need = Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1); this.needN = need;
+    if (need > C.POOL) { this.mode = 0; for (let s = 0; s < C.POOL; s++) this._releaseSlot(s); return; }
+    this.mode = 1;
+    for (let s = 0; s < C.POOL; s++) { const c = this.slotChunk[s]; if (c < 0) continue; const cx = c % NC, cy = (c / NC) | 0; if (cx < x0 - 1 || cx > x1 + 1 || cy < y0 - 1 || cy > y1 + 1) this._releaseSlot(s); }
+    let n = 0;                                                                   // needBuf: nazdeek-pehle (insertion sort, <=40)
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+      const dx = cx * C.CHP + 128 - this.vcx, dy = cy * C.CHP + 128 - this.vcy, d = dx * dx + dy * dy; let p = n++;
+      while (p > 0 && this.needD[p - 1] > d) { this.needD[p] = this.needD[p - 1]; this.needBuf[p] = this.needBuf[p - 1]; p--; } this.needD[p] = d; this.needBuf[p] = cy * NC + cx;
+    }
+    for (let i = 0; i < n; i++) {
+      const c = this.needBuf[i]; this.chUse[c] = this.frameN; if (this.chSlot[c] >= 0) continue; const st = this.chState[c];
+      if (st === 2 && this.nFree > 0) { const s = this.freeSl[--this.nFree], cx = c % NC, cy = (c / NC) | 0; this.chSpr[s].setTexture('wmc_' + cx + '_' + cy).setPosition(cx * C.CHP, cy * C.CHP).setVisible(true); this.chSlot[c] = s; this.slotChunk[s] = c; }
+      else if (st === 0 && this.inflight < C.MAXLOAD) this._loadChunk(c);
+    }
+    while (this.texReady > C.TEXMAX) {                                           // LRU: slot-less sabse purana ready texture hatao
+      let b = -1, bu = 4294967295; for (let c = 0; c < NC * NC; c++) if (this.chState[c] === 2 && this.chSlot[c] < 0 && this.chUse[c] < bu) { bu = this.chUse[c]; b = c; }
+      if (b < 0) break; this.textures.remove('wmc_' + (b % NC) + '_' + ((b / NC) | 0)); this.chState[b] = 0; this.texReady--;
+    }
+  }
+
+  /* ---------- input: tap ---------- */
+  _tap(sx, sy) {
+    const cam = this.cameras.main, z = this.zoom, wx = this.vcx + (sx - cam.width / 2) / z, wy = this.vcy + (sy - cam.height / 2) / z, J = this.J;
+    let best = -1, bd = (28 / z) * (28 / z);                                     // settlement hit radius = 28 screen px
+    for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], dx = s.x * 16 + 8 - wx, dy = s.y * 16 + 4 - wy, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    if (best >= 0) { this._openMenu(best); return; }
+    GKOW.closeMenu(); this._order(wx / 16, wy / 16, -1);
+  }
+  /* travel order: route nikalo (nav.route), waypoints set. targetNode>=0 = settlement par. Return true agar mila. */
+  _order(tx, ty, node) {
+    const st = this.st, n = this.nav.route(st.x, st.y, tx, ty, node, this.route);
+    if (n < 2) { GKOW.toast(node >= 0 ? 'No route there' : 'Cannot travel there'); return false; }
+    this.rN = n; this.rI = 1; this.moving = true; this.goNode = node; this.routeKind = this.nav.lastKind; this.follow = true; GKOW.setFollow(true); this._drawRoute(); GKMobile.vibrate(10); return true;
+  }
+  _openMenu(id) {
+    const st = this.st, s = this.J.settlements[id], civ = this.J.civs.find(c => c.id === s.civ), near = Math.hypot(this.nav.sx[id] - st.x, this.nav.sy[id] - st.y) < 2.2;
+    let eta = 0; if (!near) { const n = this.nav.route(st.x, st.y, 0, 0, id, this.tmpRoute || (this.tmpRoute = new Float32Array(OverworldScene.C.MAXWP * 2))); eta = n >= 2 ? this.nav.lastCost / this._speed() / OverworldScene.C.DAY_SEC : -1; }
+    GKOW.showSettlement({ id, name: s.name, civ: civ ? civ.name : 'Neutral', kind: OverworldScene.C.KIND_LABEL[s.kind], color: civ ? civ.color : '#e8e4d8', near, eta });
+  }
+  /* menu actions (GKOW se). Trade/Recruit/Attack abhi stub (Phase 3/5). */
+  action(act, id) {
+    const s = this.J.settlements[id];
+    if (act === 'enter') { if (Math.hypot(this.nav.sx[id] - this.st.x, this.nav.sy[id] - this.st.y) < 2.2) this._enter(id); else if (this._order(0, 0, id)) this.pendingEnter = id; }
+    else if (act === 'go') { this.pendingEnter = -1; this._order(0, 0, id); }
+    else GKOW.toast((act === 'attack' ? 'Attack' : act === 'trade' ? 'Trade' : 'Recruit') + ' - coming soon (' + s.name + ')');
+  }
+  _enter(id) {
+    const s = this.J.settlements[id], k = s.kind, town = (k === 'capital' || k === 'town' || k === 'free_town'), civ = s.civ === 'neutral' ? (k === 'vale' ? 'english' : 'roman') : s.civ;   // neutral: Crossing = roman style, Hollow Vale = english
+    this.pendingEnter = -1; this.moving = false; this.rN = this.rI = 0; GKOW.unbind();
+    this.scene.start('GameScene', { ret: 'OverworldScene', settlement: { civ, kind: town ? 'town' : 'village', seed: 20260 + id * 977, name: s.name } });
+  }
+
+  /* ---------- clock / speed ---------- */
+  _speed() { const st = this.st, f = st.time - Math.floor(st.time); return WorldNav.partySpeed(st.size, st.mounted, WorldNav.isNight(f), st.morale); }   // cells/s (terrain cost alag, update mein)
+  _drawRoute() {
+    const g = this.routeG, z = this.zoom, R = this.route; g.clear(); this.dirtyRoute = false; if (!this.moving || this.rI >= this.rN) return;
+    g.lineStyle(Math.max(2, 3.2 / z), 0xffe08a, 0.9); g.beginPath(); g.moveTo(this.st.x * 16, this.st.y * 16);
+    for (let i = this.rI; i < this.rN; i++) g.lineTo(R[2 * i] * 16, R[2 * i + 1] * 16); g.strokePath();
+    g.fillStyle(0xffe08a, 1); g.fillCircle(R[2 * this.rN - 2] * 16, R[2 * this.rN - 1] * 16, Math.max(3, 5 / z));
+  }
+
+  /* ---------- main loop ---------- */
+  update(time, delta) {
+    const C = OverworldScene.C, st = this.st, nav = this.nav, cam = this.cameras.main, dt = Math.min(delta, 100) / 1000; this.frameN++;
+    st.time += dt / C.DAY_SEC;                                                  // world clock: 1 din = DAY_SEC (100 s)
+    if (this.moving) {
+      let rem = this._speed() * dt / Math.max(0.5, nav.cost(st.x, st.y)), R = this.route;
+      while (rem > 0 && this.rI < this.rN) {
+        const tx = R[2 * this.rI], ty = R[2 * this.rI + 1], dx = tx - st.x, dy = ty - st.y, d = Math.hypot(dx, dy);
+        if (dx > 0.01) this.facing = 1; else if (dx < -0.01) this.facing = -1;
+        if (d <= rem) { st.x = tx; st.y = ty; rem -= d; this.rI++; this.dirtyRoute = true; } else { st.x += dx / d * rem; st.y += dy / d * rem; rem = 0; }
+      }
+      if (this.rI >= this.rN) {                                                 // pahunch gaye
+        this.moving = false; this.rN = this.rI = 0; this.dirtyRoute = true; const id = this.pendingEnter, near = nav.nearestSettlement(st.x, st.y, 1.2);
+        if (id >= 0 && near === id) { this._enter(id); return; } this.pendingEnter = -1; if (this.goNode >= 0 && near === this.goNode) { this._openMenu(near); GKMobile.vibrate(15); } this.goNode = -1;   // sirf settlement-order par menu (khuli zameen par nahi)
+      } else if (this.frameN % 6 === 0) this.dirtyRoute = true;
+    }
+    this.party.setPosition(st.x * 16, st.y * 16).setFlipX(this.facing < 0).setDepth(20);
+    if (this.follow) { const k = 1 - Math.exp(-dt * 7); cam.scrollX += (st.x * 16 - cam.width / 2 - cam.scrollX) * k; cam.scrollY += (st.y * 16 - cam.height / 2 - cam.scrollY) * k; this.dirtyChunks = true; }
+    cam.scrollX = Math.max(-cam.width / 2, Math.min(C.WPX - cam.width / 2, cam.scrollX)); cam.scrollY = Math.max(-cam.height / 2, Math.min(C.WPX - cam.height / 2, cam.scrollY));
+    this._viewRect();
+    if (this.dirtyRoute) this._drawRoute();
+    if (this.dirtyChunks && this.frameN % 3 === 0 || this.frameN % 20 === 0) this._updateChunks();
+    this._icons();
+    this.fpsAcc += delta; this.fpsN++; if (this.fpsAcc > 1000) { this.fps = this.fpsN * 1000 / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
+    if (this.frameN % 15 === 0) GKOW.update(this);
+  }
+
+  /* settlement icons + labels: off-screen hide; label rules (zoom): z<0.45 capital/free_town; <0.8 + town/castle/vale; baaki sab. Village icon z<0.3 par chhupa. */
+  _icons() {
+    const C = OverworldScene.C, J = this.J, z = this.zoom, m = 40 / z, x0 = this.vx0 - m, x1 = this.vx1 + m, y0 = this.vy0 - m, y1 = this.vy1 + m, sc = this.iconSc; let vis = 0, lv = 0;
+    for (let i = 0; i < J.settlements.length; i++) {
+      const s = J.settlements[i], px = s.x * 16 + 8, py = s.y * 16 + 8, spr = this.setSpr[i], big = (s.kind !== 'village'), on = px > x0 && px < x1 && py > y0 && py < y1 && (big || z >= 0.3);
+      if (spr.visible !== on) spr.setVisible(on); if (on) vis++;
+      const rank = (s.kind === 'capital' || s.kind === 'free_town') ? 0 : (big ? 1 : 2), want = on && (z >= 0.8 || (z >= 0.45 && rank <= 1) || rank === 0), ls = this.lblOf[i];
+      if (want) {
+        let k = ls; if (k < 0) { for (let q = 0; q < C.NLBL; q++) if (this.lblSet[q] < 0) { k = q; break; } if (k < 0) continue; this.lblOf[i] = k; this.lblSet[k] = i; this.lbl[k].setText(s.name); }
+        const t = this.lbl[k]; if (!t.visible) t.setVisible(true); t.setPosition(px, py + 3 / z + 2).setScale(Math.max(0.35, Math.min(4.5, 0.9 / z))); lv++;
+      } else if (ls >= 0) { this.lbl[ls].setVisible(false); this.lblSet[ls] = -1; this.lblOf[i] = -1; }
+    }
+    this.iconVis = vis; this.lblVis = lv;
+  }
+
+  _cleanup() {
+    GKOW.unbind(); this.load.off(Phaser.Loader.Events.FILE_COMPLETE, this._onFile, this); this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, this._onFileErr, this);
+    const NC = this.NC; for (let c = 0; c < NC * NC; c++) if (this.chState[c] === 2) { const k = 'wmc_' + (c % NC) + '_' + ((c / NC) | 0); if (this.textures.exists(k)) this.textures.remove(k); }
+    ['wm_overview', 'wm_icons'].forEach(k => { if (this.textures.exists(k)) this.textures.remove(k); });
+  }
+}
+OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 56, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5,       // POOL/TEXMAX = chunk memory (40 slot, 56 x 256 KB = 14 MB max); DAY_SEC = 1 game-day real seconds
+  KINDS: ['village', 'town', 'castle', 'capital', 'free_town', 'vale'], KIND_LABEL: { village: 'Village', town: 'Town', castle: 'Castle', capital: 'Capital', free_town: 'Free Town', vale: 'Hidden Vale' } };
+OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
+// end of OverworldScene.js -- caps: chunk POOL 40 / TEXMAX 56, labels 22, route 512 wp, party 1. Phase 2: world-sim parties yahin icon pool se (MAXP 80) draw honge. Day length = C.DAY_SEC.

@@ -13,6 +13,7 @@ Story: `docs/STORY.md`. Plan: `ROADMAP.md`. Kaam ki list: `TASKS.md`.
 - **Sim benchmark (har sim change ke baad zaroor):** `node tools/bench-sim.js`  — budget cross hua to fail hoga.
 - Assets dobara banana: `python tools/build_assets.py` (sprites + `src/core/manifest.js`), `python tools/build_roster.py` (`src/data/roster.js`). Python needs: `pip install pillow numpy`.
 - In-game perf overlay: **F3** (battle: fps, sim ms, units, heap). Open World mein **F2** (tile, fps, chunks, objs, NPC, sim ms).
+- Campaign: menu 'Campaign (Open World)' ya `index.html#campaign@x,y,debug` (cell x,y + F3 overlay). Overworld nav test: `node tools/bench-nav.js`. Map dobara: `python tools/build_worldmap.py` (+ `python tools/build_pwa.py`).
 - Dev shortcut: `index.html#explore@x,y,debug` = menu chhod ke seedha Open World, us tile par teleport + overlay on.
 - Python 3 + pillow + numpy chahiye (assets). Windows par `python` Store-stub ho sakta hai: asli exe `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`.
 
@@ -21,6 +22,8 @@ Story: `docs/STORY.md`. Plan: `ROADMAP.md`. Kaam ki list: `TASKS.md`.
 src/systems/battle-sim.js   PURE logic (no Phaser/DOM). SoA typed arrays, spatial grid, AI, castles, win/lose.
 src/scenes/BattleScene.js   Rendering + input for battle (sprite pool, camera, arrows, corpses, HP bars)
 src/systems/world-map.js    PURE logic: Open World map generator (ground/solid typed arrays, chunk-sorted objects, gaon, roads, paths)
+src/systems/world-nav.js    PURE logic: Campaign overworld nav (road-graph route, party speed) -- `node tools/bench-nav.js`
+src/scenes/OverworldScene.js Campaign overworld (Crown Basin 160x160): chunk streaming, icons, tap-to-move; UI = src/ui/overworld-ui.js (GKOW) + overworld.css; map = tools/build_worldmap.py -> data/worldmap.*, assets/worldmap/ ; design = docs/WORLD.md
 src/systems/npc-sim.js      PURE logic: NPC sim (80 pool, streaming spawn, LOD, behaviours, chat) -- bench-sim.js isse bhi chalata hai
 src/data/npc-data.js        Open World DATA: gaon, NPC archetypes (quota/acts/dur), chat lines (naya gaon/NPC = yahin edit)
 src/scenes/GameScene.js     Open World render: chunk RenderTextures, object/NPC pools, DOM chat bubbles;  MenuScene.js = DOM menu only

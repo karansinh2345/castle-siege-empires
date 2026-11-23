@@ -39,8 +39,8 @@ const GKUI = (function () {
     hap.onchange = () => { GKMobile.settings.haptics = hap.checked; GKMobile.save(); GKMobile.vibrate(25); };
     sav.onchange = () => { GKMobile.settings.saver = sav.checked; GKMobile.save(); GKMobile.applySaver(S.game); };
     GKMobile.onInstallAvail(v => inb.classList.toggle('gk-hide', !v));
-    const r2 = el('div', 'gk-row'); const b1 = el('button', 'gk-btn', 'Battle &mdash; 4 Castles'), b2 = el('button', 'gk-btn alt', 'Explore Open World');
-    b1.onclick = startBattle; b2.onclick = startExplore; r2.append(b1, b2); w.appendChild(r2);
+    const r2 = el('div', 'gk-row'); const b1 = el('button', 'gk-btn', 'Battle &mdash; 4 Castles'), b2 = el('button', 'gk-btn alt', 'Explore Open World'), b3 = el('button', 'gk-btn gold', 'Campaign (Open World)');
+    b1.onclick = startBattle; b2.onclick = startExplore; b3.onclick = startCampaign; r2.append(b1, b2, b3); w.appendChild(r2);
     w.appendChild(el('div', 'gk-sub gk-keys', 'WASD / joystick: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; 1 Follow &nbsp; 2 Hold &nbsp; 3 Charge &nbsp;|&nbsp; Q Infantry &nbsp; E Archers &nbsp; R Cavalry &nbsp; T All &nbsp;|&nbsp; F formation &nbsp;|&nbsp; P pause &nbsp;|&nbsp; F3 perf &nbsp;|&nbsp; Wheel: zoom'));
     document.body.appendChild(menu);
     // rotate hint (portrait + coarse par CSS se dikhta hai; "Play anyway" se band)
@@ -54,7 +54,7 @@ const GKUI = (function () {
     // touch layer (battle + explore dono): joystick (left), RUN (right), TALK (explore, NPC paas ho tab), top: fullscreen + menu (explore)
     const tc = el('div', 'gk-hide', `<div id="gk-pad" class="gk-hide"><div id="gk-joy"><i></i></div><div id="gk-act" class="gk-hide">TALK</div><div id="gk-run">RUN</div></div><div id="gk-xtop" class="gk-hide"></div>`); tc.id = 'gk-touch'; document.body.appendChild(tc);
     const xt = $('gk-xtop'), xfs = el('button', 'gk-btn alt', '&#9974;'), xmn = el('button', 'gk-btn alt', 'Menu');
-    xfs.title = 'Fullscreen'; xfs.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) xfs.classList.add('gk-hide'); xmn.onclick = toMenu; xt.append(xfs, xmn);
+    xfs.title = 'Fullscreen'; xfs.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) xfs.classList.add('gk-hide'); xmn.onclick = exitExplore; xt.append(xfs, xmn);
     const act = $('gk-act'); act.addEventListener('pointerdown', e => { e.preventDefault(); S.world && S.world._interact(); });
     const tw = $('gk-teams'); for (let t = 0; t < 4; t++) { const d = el('div', 'gk-team', '<span></span><div class="gk-bar"><i></i></div>'); d.style.setProperty('--c', TEAM_COL[t]); tw.appendChild(d); }
     const ow = $('gk-orders'); ORDER_NAMES.forEach((n, i) => { const b = el('button', 'gk-btn', `${i + 1} ${n}`); b.onclick = () => S.scene && S.scene._order(i); b.ontouchstart = e => { e.preventDefault(); S.scene && S.scene._order(i); }; ow.appendChild(b); });
@@ -92,9 +92,12 @@ const GKUI = (function () {
     hideMenu(); S.game.scene.start('BattleScene', S.lastCfg);
   }
   function startExplore() { hideMenu(); S.game.scene.start('GameScene'); }                // Open World (GameScene)
+  function startCampaign() { hideMenu(); S.game.scene.start('OverworldScene'); }          // Campaign: Crown Basin overworld (OverworldScene)
+  /* Explore (Campaign se aaya) -> Overworld par wapas. Settlement ke Explore ka 'Exit' button / Esc yahi karta hai. */
+  function exitExplore() { if (!S.world || !S.world.ret) return toMenu(); const r = S.world.ret; document.getElementById('hud').style.display = 'none'; S.world.scene.start(r); }
   function hideMenu() { $('gk-menu').classList.add('gk-hide'); }
   function showMenu() { $('gk-menu').classList.remove('gk-hide'); $('gk-hud').classList.add('gk-hide'); $('gk-touch').classList.add('gk-hide'); resetJoy(); $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide'); document.getElementById('hud').style.display = 'none'; }
-  function toMenu() { if (S.scene) S.game.scene.stop('BattleScene'); if (S.world) S.game.scene.stop('GameScene'); showMenu(); S.game.scene.start('MenuScene'); }
+  function toMenu() { if (S.scene) S.game.scene.stop('BattleScene'); if (S.world) S.game.scene.stop('GameScene'); if (S.game.scene.isActive('OverworldScene')) S.game.scene.stop('OverworldScene'); showMenu(); S.game.scene.start('MenuScene'); }
 
   function bindBattle(scene) {
     S.scene = scene; S.cache = {}; $('gk-hud').classList.remove('gk-hide'); $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide');
@@ -104,7 +107,7 @@ const GKUI = (function () {
   function unbindBattle() { S.scene = null; resetJoy(); $('gk-hud').classList.add('gk-hide'); $('gk-touch').classList.add('gk-hide'); }
   /* touch layer: pad (joystick/RUN/TALK) sirf pointer:coarse par; xtop (fullscreen+menu) sirf explore mein (battle ke apne top buttons hain) */
   function showTouch(explore) { $('gk-touch').classList.remove('gk-hide'); $('gk-pad').classList.toggle('gk-hide', !isTouch()); $('gk-xtop').classList.toggle('gk-hide', !explore); }
-  function bindExplore(scene) { S.world = scene; S.cache.act = -1; showTouch(true); }
+  function bindExplore(scene) { S.world = scene; S.cache.act = -1; showTouch(true); $('gk-xtop').lastElementChild.textContent = scene.ret ? 'Exit' : 'Menu'; }
   function unbindExplore() { S.world = null; resetJoy(); $('gk-touch').classList.add('gk-hide'); $('gk-act').classList.add('gk-hide'); S.cache.act = -1; }
   function setInteract(v) { if (S.cache.act === v) return; S.cache.act = v; $('gk-act').classList.toggle('gk-hide', !v); if (v) GKMobile.vibrate(8); }    // change-only DOM write
   /* order / group / formation buttons ka highlight. Sirf tab DOM chhoota hai jab state badli (key = bitmask) -> event-driven, per-frame nahi.
@@ -155,7 +158,7 @@ const GKUI = (function () {
     row.append(a, b); r.appendChild(row); r.classList.remove('gk-hide');
   }
 
-  return { init, startExplore, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
+  return { init, startExplore, startCampaign, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
 })();
 // end of ui.js -- naya HUD element: init() mein DOM, update() mein value. CSS = ui.css.
 // Update: group (Q/E/R/T) + formation (F) buttons; orderChanged -> refreshControls (selected-group aware).

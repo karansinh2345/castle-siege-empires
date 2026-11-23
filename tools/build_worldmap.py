@@ -36,7 +36,7 @@ INF = 1e9
 # A* road cost (mountain 45 = sirf zarurat par pass carve hota hai; river 14 = bridge banana mehnga)
 ROAD_COST = [INF, INF, 14, 1, 2.5, 3, 1.6, 1.1, 3, 45, 6, 1]
 PAL = np.array([(26, 56, 104), (52, 110, 150), (64, 128, 180), (92, 146, 70), (52, 104, 56), (36, 112, 60),
-                (214, 186, 124), (168, 164, 92), (132, 122, 86), (112, 110, 116), (62, 84, 70), (170, 164, 150)], np.float32)
+                (214, 186, 124), (168, 164, 92), (118, 124, 80), (112, 110, 116), (62, 84, 70), (170, 164, 150)], np.float32)
 
 # civ order = angle order (0 = east, clockwise on screen). (id, name, dir, biome, preview colour)
 CIVS = [('japanese', 'Japanese', 0, 'Mountains & islands', '#E0457B'), ('indian', 'Indian', 45, 'Jungle & plains', '#E88A1E'),
@@ -155,32 +155,33 @@ def world_data(seed=SEED):
     sec0 = (((th0 + 22.5) % 360) // 45).astype(np.int32)
     Rc = 68 + (uni(fbm(seed + 1, N, N, 4, 3)) - 0.5) * 8 - 3 * wE + np.array(RADIUS_ADJ, np.float32)[sec0]   # RADIUS_ADJ: civ-wise coast tweak (area balance)
     main = r < Rc
-    isl = (r >= Rc) & (r < 77) & (wE > 0.05) & (uni(fbm(seed + 5, N, N, 10, 2)) > 0.60)
+    isl = (r >= Rc) & (r < 77) & (wE > 0.05) & (uni(fbm(seed + 5, N, N, 10, 2)) > 0.52)   # islands thode bade (decor ke liye)
     land = main | isl
     inland = ~dil(~land, 3)                                     # coast se >=3 cell door
 
     # --- civ sectors (angle, thoda jitter) + neutral Crossing zone
     thj = th + (uni(fbm(seed + 2, N, N, 4, 2)) - 0.5) * 8
-    owner = (((thj + 22.5) % 360) // 45).astype(np.int32)       # 0..7  (CIVS order)
+    sec = (((thj + 22.5) % 360) // 45).astype(np.int32)          # 0..7  (CIVS order) -- biome isi se
+    owner = sec.copy()
     owner[r < 17 + (uni(fbm(seed + 6, N, N, 6, 2)) - 0.5) * 5] = OWN_NEUTRAL
 
     # --- biomes
     e0 = fbm(seed + 3, N, N, 6, 4); m0 = fbm(seed + 4, N, N, 5, 3)
     e = np.zeros((N, N), np.float32); m = np.zeros((N, N), np.float32)
-    for i in range(10):                                         # FIX: noise ko har region ke andar rank karo (pehle ek region poora HILL ban gaya tha)
-        k = owner == i
+    for i in range(8):                                          # FIX: noise ko har region ke andar rank karo (pehle ek region poora HILL ban gaya tha)
+        k = sec == i                                            # biome ranking sector-wise (neutral zone bhi shamil -> Crossing ka edge soft)
         if k.any():
             a = e0[k]; b = m0[k]; ra = np.empty(a.size, np.float32); rb = np.empty(b.size, np.float32)
             ra[a.argsort(kind='stable')] = np.linspace(0, 1, a.size); rb[b.argsort(kind='stable')] = np.linspace(0, 1, b.size)
             e[k] = ra; m[k] = rb
     t = np.full((N, N), GRASS, np.int8)
-    def reg(i): return owner == i
-    k = reg(0); t[k & (m > 0.45)] = FOREST; t[k & (e > 0.66)] = HILL; t[k & (e > 0.82) & (r > 30)] = MOUNTAIN        # japanese
+    def reg(i): return sec == i
+    k = reg(0); t[k & (m > 0.45)] = FOREST; t[k & (e > 0.80)] = HILL; t[k & (e > 0.90) & (r > 30)] = MOUNTAIN         # FIX: hills kam (pehle 34% -> pinkish dense)        # japanese
     k = reg(1); t[k & (m > 0.40)] = JUNGLE; t[k & (e > 0.84)] = HILL                                                # indian
     k = reg(2); t[k] = DESERT; t[k & (m > 0.94)] = GRASS; t[k & (e > 0.82)] = HILL                                  # arab
     k = reg(3); t[k] = DESERT; t[k & (e > 0.86)] = HILL                                                             # egyptian
-    k = reg(4); t[k] = STEPPE; t[k & (m > 0.82)] = GRASS; t[k & (e > 0.72)] = HILL; t[k & (e > 0.92) & (r > 48)] = MOUNTAIN  # persian
-    k = reg(5); t[k & (m > 0.74)] = FOREST; t[k & (e > 0.78)] = HILL                                                # spanish
+    k = reg(4); t[k] = STEPPE; t[k & (m > 0.82)] = GRASS; t[k & (e > 0.80)] = HILL; t[k & (e > 0.93) & (r > 48)] = MOUNTAIN  # persian
+    k = reg(5); t[k & (m > 0.74)] = FOREST; t[k & (e > 0.88)] = HILL                                                # spanish
     k = reg(6); t[k & (m > 0.30)] = FOREST; t[k & (e > 0.82)] = HILL                                                # english
     k = reg(7); t[k & (m > 0.88)] = FOREST; t[k & (e > 0.84)] = HILL                                                # roman
     # --- paani
@@ -210,7 +211,8 @@ def world_data(seed=SEED):
     adiff = np.min([np.abs((th - c[2] + 180) % 360 - 180) for c in CIVS], axis=0)
     t[ring & land & (adiff > 7)] = MOUNTAIN; t[ring & land & (adiff <= 7) & (t == MOUNTAIN)] = HILL
     # --- Crossing plaza
-    t[(owner == OWN_NEUTRAL) & land] = np.where(t[(owner == OWN_NEUTRAL) & land] == MOUNTAIN, GRASS, GRASS)
+    core = r < 8.5 + (uni(fbm(seed + 10, N, N, 7, 2)) - 0.5) * 7                      # Crossing ka core: halka hara maidan, bahar biome me ghul jata hai (FIX: saaf hara circle)
+    t[core & land & (t != RIVER)] = GRASS
     t[r < 4.2] = PLAZA
     # --- Hollow Vale: swamp disc + mountain ring (south-west rukh khula)
     vd = np.hypot(gx - VALE_XY[0], gy - VALE_XY[1])
@@ -243,6 +245,26 @@ def world_data(seed=SEED):
         x, y = st.pop()
         for ax, ay in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if 0 <= ax < N and 0 <= ay < N and lm[ay, ax] and not comp[ay, ax]: comp[ay, ax] = True; st.append((ax, ay))
+
+    # --- decor: chhote tapu (Japanese east) par hamlet + lighthouse (sirf visual, gameplay nahi)
+    isle = land & ~comp; lab = np.zeros((N, N), np.int32); comps = []
+    for y0 in range(N):
+        for x0 in range(N):
+            if isle[y0, x0] and not lab[y0, x0]:
+                lab[y0, x0] = len(comps) + 1; st = [(x0, y0)]; cells = []
+                while st:
+                    x, y = st.pop(); cells.append((x, y))
+                    for ax, ay in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if 0 <= ax < N and 0 <= ay < N and isle[ay, ax] and not lab[ay, ax]: lab[ay, ax] = len(comps) + 1; st.append((ax, ay))
+                comps.append(cells)
+    comps = [c for c in sorted(comps, key=lambda c: (-len(c), c[0])) if len(c) >= 4]
+    decor = []
+    for ci_, cells in enumerate(comps[:4]):
+        mx = sum(c[0] for c in cells) / len(cells); my = sum(c[1] for c in cells) / len(cells)
+        cx_, cy_ = min(cells, key=lambda c: (c[0] - mx) ** 2 + (c[1] - my) ** 2)
+        decor.append(dict(kind='lighthouse' if ci_ % 2 == 0 else 'hamlet', x=int(cx_), y=int(cy_)))
+    jc = [(x, y) for y in range(N) for x in range(N) if comp[y, x] and not inland[y, x] and land[y, x] and sec[y, x] == 0 and int(t[y, x]) in (GRASS, FOREST, HILL)]   # main Japanese coast par ek lighthouse
+    if jc: x, y = jc[len(jc) // 3]; decor.append(dict(kind='lighthouse', x=int(x), y=int(y)))
 
     # --- settlements
     BAD = (DEEP, SHALLOW, RIVER, MOUNTAIN, SWAMP)
@@ -308,7 +330,7 @@ def world_data(seed=SEED):
     connect(vale, near, 'vale')
 
     tb = t.astype(np.uint8); tb[road] |= 0x80
-    return dict(terr=t, road=road, tbyte=tb, owner=owner.astype(np.uint8), sets=sets, edges=edges, comp=comp, elev=e, land=land, rivers=rmask)
+    return dict(decor=decor, terr=t, road=road, tbyte=tb, owner=owner.astype(np.uint8), sets=sets, edges=edges, comp=comp, elev=e, land=land, rivers=rmask)
 
 
 # ------------------------------------------------------------------ validation
@@ -372,8 +394,22 @@ def spr_tree(kind):
 
 def spr_hill():
     def f(d):
-        d.ellipse([0, 0, 15, 9], fill=(110, 100, 70, 255)); d.ellipse([1, 0, 14, 7], fill=(150, 140, 98, 255)); d.ellipse([3, 1, 9, 4], fill=(176, 166, 120, 255))
+        d.ellipse([0, 0, 15, 9], fill=(86, 94, 58, 255)); d.ellipse([1, 0, 14, 7], fill=(112, 120, 76, 255)); d.ellipse([3, 1, 9, 4], fill=(134, 142, 92, 255))
     return sprite(16, 10, f)
+
+
+def spr_lighthouse():
+    def f(d):
+        d.polygon([(4, 24), (12, 24), (11, 6), (5, 6)], fill=(236, 232, 224, 255), outline=(60, 50, 50, 255)); d.polygon([(5, 14), (11, 14), (11, 17), (5, 17)], fill=(190, 52, 48, 255))
+        d.rectangle([4, 2, 12, 6], fill=(250, 220, 90, 255), outline=(60, 50, 50, 255)); d.polygon([(3, 2), (13, 2), (8, 0)], fill=(120, 40, 40, 255))
+    return sprite(16, 26, f)
+
+
+def spr_hamlet():
+    def f(d):
+        for (x, y) in ((0, 8), (9, 5), (17, 9)):
+            d.rectangle([x, y + 4, x + 6, y + 8], fill=(196, 176, 140, 255), outline=(60, 44, 34, 255)); d.polygon([(x - 1, y + 4), (x + 7, y + 4), (x + 3, y)], fill=(150, 70, 52, 255), outline=(60, 44, 34, 255))
+    return sprite(26, 20, f)
 
 
 def stamp(img, spr, px, py):
@@ -418,11 +454,20 @@ def render(W):
     dm = tid == DESERT; band = np.sin(X * 0.05 + Y * 0.03 + (vnoise(rs, S, S, 24) * 7))
     col[dm] *= (1 + 0.06 * band[dm])[:, None]
     col[(tid == GRASS) & (n > 0.9975)] = (232, 226, 124); col[(tid == STEPPE) & (n > 0.99)] = (126, 126, 62)
-    pl = tid == PLAZA; grid = ((X.astype(np.int32) % 8) == 0) | ((Y.astype(np.int32) % 8) == 0); col[pl & grid] *= 0.82
+    # Crossing: dirt apron + cobble plaza (pixel-circle, warped edge) -- road junction jaisa
+    cpx = 80.5 * CELL; rp = np.hypot(X - cpx, Y - cpx) + (vnoise(rs, S, S, 70) - .5) * 26
+    apron = rp < 7.2 * CELL; dirt = np.array([150, 120, 84], np.float32)
+    col[apron] = col[apron] * 0.35 + dirt * 0.65 * (1 + (n[apron] - .5) * 0.18)[:, None]
+    pl = rp < 4.3 * CELL; Xi = X.astype(np.int32); Yi = Y.astype(np.int32); row = Yi // 6; off = (row % 2) * 4
+    seam = (((Xi + off) % 8) == 0) | ((Yi % 6) == 0); bh = (((((Xi + off) // 8) * 73856093) ^ (row * 19349663)) & 255) / 255.0
+    cob = np.where(seam, 0.70, 0.90 + 0.14 * bh).astype(np.float32)
+    stone = np.array([176, 170, 158], np.float32); col[pl] = stone * cob[pl][:, None]
+    edge = pl & (rp > 4.3 * CELL - 5); col[edge] = (92, 84, 72)                      # plaza kinara (dark rim)
     # sprites: hills, mountains, trees (y-sorted taaki overlap sahi dikhe)
     items = []
     ys, xs = np.nonzero(t == HILL)
-    for y, x in zip(ys, xs): items.append((y * CELL + 10 + int(rs.randint(0, 5)), x * CELL + 8 + int(rs.randint(-3, 4)), 'hill'))
+    for y, x in zip(ys, xs):
+        if rs.rand() < 0.55: items.append((y * CELL + 10 + int(rs.randint(0, 5)), x * CELL + 8 + int(rs.randint(-3, 4)), 'hill'))      # sirf ~55% hill cells par sprite (dense nahi)
     ys, xs = np.nonzero(t == MOUNTAIN)
     for y, x in zip(ys, xs): items.append((y * CELL + 14 + int(rs.randint(0, 5)), x * CELL + 8 + int(rs.randint(-3, 4)), 'mt%d' % int(rs.randint(0, 3))))
     for kind, tt, cnt in (('forest', FOREST, 3), ('jungle', JUNGLE, 3), ('swamp', SWAMP, 1)):
@@ -430,8 +475,11 @@ def render(W):
         for y, x in zip(ys, xs):
             for _ in range(cnt): items.append((y * CELL + 5 + int(rs.randint(0, 11)), x * CELL + 2 + int(rs.randint(0, 12)), kind))
     items.sort()
-    lib = {'hill': spr_hill(), 'forest': spr_tree('forest'), 'jungle': spr_tree('jungle'), 'swamp': spr_tree('swamp'),
+    lib = {'lh': spr_lighthouse(), 'hamlet': spr_hamlet(), 'hill': spr_hill(), 'forest': spr_tree('forest'), 'jungle': spr_tree('jungle'), 'swamp': spr_tree('swamp'),
            'mt0': spr_mountain(22, 20, True), 'mt1': spr_mountain(26, 24, True), 'mt2': spr_mountain(18, 16, False)}
+    for dd in W['decor']:                                           # decor (islands): lighthouse / hamlet
+        items.append((dd['y'] * CELL + 14, dd['x'] * CELL + 8, 'lh' if dd['kind'] == 'lighthouse' else 'hamlet'))
+    items.sort()
     img = np.clip(col, 0, 255).astype(np.uint8); del col
     imgf = img.astype(np.float32)
     for py, px, k in items: stamp(imgf, lib[k], px, py)
@@ -464,6 +512,7 @@ def save_outputs(W, im):
         k = W['owner'] == i; rgb = np.array([int(c[4][j:j + 2], 16) for j in (1, 3, 5)], np.float32); cm[k] = cm[k] * 0.72 + rgb * 0.28
     cm[W['road']] = (236, 220, 176)
     Image.fromarray(np.clip(cm, 0, 255).astype(np.uint8)).save(os.path.join(cdir, 'minimap.png'), optimize=True)
+    im.resize((640, 640), Image.LANCZOS).quantize(colors=160, dither=Image.Dither.NONE).save(os.path.join(cdir, 'overview.png'), optimize=True)   # far-zoom overview (4 px/cell)
 
 
 def write_json(W, areas):
@@ -472,9 +521,9 @@ def write_json(W, areas):
     civs = [dict(id=c[0], idx=i, name=c[1], dir=c[2], biome=c[3], color=c[4], capital=capmap[c[0]], area=areas[i]) for i, c in enumerate(CIVS)]
     doc = dict(v=1, name='The Crown Basin', seed=SEED, hash=data_hash(W), W=N, H=N, cell=CELL, chunkCells=CHK, chunkPx=CHK * CELL, chunks=N // CHK,
                terrainNames=TNAMES, runCost=RUN_COST, roadBit=128, owners=dict(neutral=OWN_NEUTRAL, vale=OWN_VALE),
-               files=dict(bin='data/worldmap.bin', chunk='assets/worldmap/chunk_{x}_{y}.png', minimap='assets/worldmap/minimap.png'),
+               files=dict(bin='data/worldmap.bin', chunk='assets/worldmap/chunk_{x}_{y}.png', minimap='assets/worldmap/minimap.png', overview='assets/worldmap/overview.png'),
                civs=civs, settlements=sets, edges=[{k: e[k] for k in ('a', 'b', 'kind', 'len', 'pts')} for e in W['edges']],
-               spare={k: v[1] for k, v in NAMES.items()})
+               spare={k: v[1] for k, v in NAMES.items()}, decor=W['decor'])
     with open(os.path.join(ROOT, 'data', 'worldmap.json'), 'w', encoding='utf-8') as f: json.dump(doc, f, separators=(',', ':'))
     with open(os.path.join(ROOT, 'data', 'worldmap.bin'), 'wb') as f: f.write(W['tbyte'].tobytes()); f.write(W['owner'].tobytes())
 

@@ -1,0 +1,35 @@
+/* overworld.css -- Campaign Overworld HUD (GKOW, overworld-ui.js).
+   KYA KARTA HAI: clock panel, top-right buttons, minimap, settlement popup, toast, night overlay, F3 perf. Sab >= 44 px tap target (mobile pehle).
+   KAISE: #ow-hud poora screen (pointer-events:none), sirf buttons/minimap/popup pointer-events:auto -> baaki touch canvas (pan/tap) ko jaata hai.
+   Safe-area vars (--sl/--sr/--st/--sb) mobile.css mein hain; yahan fallback env() se. Rang: ui.css ke :root vars (--gold, --ink, --panel, --edge). */
+#ow-hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; color: var(--ink, #f3ead2); touch-action: none;
+  --osl: env(safe-area-inset-left, 0px); --osr: env(safe-area-inset-right, 0px); --ost: env(safe-area-inset-top, 0px); --osb: env(safe-area-inset-bottom, 0px); }
+#ow-night { position: absolute; inset: 0; background: #060c2a; opacity: 0; transition: opacity .6s; mix-blend-mode: multiply; }
+#ow-top { position: absolute; left: calc(8px + var(--osl)); top: calc(8px + var(--ost)); background: var(--panel, rgba(20,14,10,.78)); border: 1px solid var(--edge, #c9a227); border-radius: 6px; padding: 6px 12px; min-height: 44px; box-sizing: border-box; }
+#ow-clock { font: bold 18px Georgia, serif; color: var(--gold, #e8c04a); white-space: nowrap; }
+#ow-party { font-size: 12px; opacity: .85; white-space: nowrap; }
+#ow-btns { position: absolute; right: calc(8px + var(--osr)); top: calc(8px + var(--ost)); display: flex; gap: 6px; pointer-events: auto; }
+#ow-btns .gk-btn { min-width: 44px; min-height: 44px; padding: 6px 12px; font-size: 18px; line-height: 1; }
+#ow-btns .gk-btn.on { background: #8a6b12; }
+#ow-mini { position: absolute; left: calc(8px + var(--osl)); bottom: calc(8px + var(--osb)); width: 144px; height: 144px; border: 2px solid var(--edge, #c9a227); border-radius: 6px; background: #16304f; pointer-events: auto; image-rendering: auto; touch-action: none; }
+#ow-pop { position: absolute; left: 50%; bottom: calc(10px + var(--osb)); transform: translateX(-50%); width: min(440px, calc(100vw - 180px)); min-width: 300px; box-sizing: border-box; pointer-events: auto;
+  background: var(--panel, rgba(20,14,10,.9)); border: 2px solid var(--c, #c9a227); border-radius: 8px; padding: 10px 52px 10px 12px; box-shadow: 0 4px 18px rgba(0,0,0,.55); }
+#ow-pop .ow-t { font: bold 20px Georgia, serif; color: var(--c, #e8c04a); text-shadow: 1px 1px 0 #000; }
+#ow-pop .ow-s { font-size: 13px; opacity: .85; margin: 2px 0 8px; }
+#ow-pop .ow-b { display: flex; flex-wrap: wrap; gap: 6px; }
+#ow-pop .ow-b .gk-btn { min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: 15px; }
+#ow-pop .ow-x { position: absolute; right: 6px; top: 6px; min-width: 44px; min-height: 44px; padding: 0; font-size: 26px; line-height: 1; }
+#ow-toast { position: absolute; left: 50%; top: calc(64px + var(--ost)); transform: translateX(-50%); font: bold 16px Georgia, serif; color: var(--gold, #e8c04a); background: rgba(0,0,0,.6); padding: 6px 14px; border-radius: 16px; opacity: 0; transition: opacity .35s; max-width: 80vw; text-align: center; }
+#ow-toast.show { opacity: 1; }
+#ow-perf { position: absolute; right: calc(8px + var(--osr)); bottom: calc(8px + var(--osb)); background: rgba(0,0,0,.72); padding: 4px 8px; white-space: pre; font: 11px/1.35 Consolas, monospace; border-radius: 4px; }
+/* chhoti landscape screen (phone 844x390): minimap + popup compact */
+@media (max-height: 460px) {
+  #ow-mini { width: 112px; height: 112px; }
+  #ow-pop { width: min(600px, calc(100vw - 150px)); padding: 6px 52px 6px 10px; }   /* 5 buttons ek row mein */
+  #ow-pop .ow-t { font-size: 17px; } #ow-pop .ow-s { margin-bottom: 4px; }
+  #ow-top { padding: 4px 10px; } #ow-clock { font-size: 16px; }
+}
+@media (max-width: 700px) { #ow-pop { min-width: 0; width: calc(100vw - 140px); } #ow-btns .gk-btn { padding: 6px 10px; } }
+/* Campaign menu button (ui.js) */
+.gk-btn.gold { background: #8a6b12; border-color: #e8c04a; }
+/* end of overworld.css */

@@ -8,10 +8,12 @@ window.game = new Phaser.Game({   // window.game = console se debug ke liye (gam
   pixelArt: true,                       // false karoge to sprites blur honge
   roundPixels: true,
   scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
-  scene: [MenuScene, GameScene, BattleScene],   // MenuScene pehle (DOM menu); GameScene = village, BattleScene = 4-castle
+  scene: [MenuScene, GameScene, BattleScene, OverworldScene],   // MenuScene pehle (DOM menu); GameScene = village, BattleScene = 4-castle
   fps: GKMobile.bootFps(),                          // Battery saver ON ho to 30 fps limit (settings localStorage se)
   input: { activePointers: 3 }                    // multi-touch (joystick + button saath)
 });
 GKUI.init(window.game);                           // DOM menu/HUD banao
+GKOW.init(window.game);                           // Campaign overworld ka DOM HUD (minimap, clock, settlement menu)
 if (/#explore/.test(location.hash)) setTimeout(() => GKUI.startExplore(), 300);   // (Phaser boot sync ho sakta hai, isliye 'ready' event nahi -- thoda ruk ke)   // dev shortcut: index.html#explore = menu chhod ke seedha Open World
+if (/#campaign/.test(location.hash)) setTimeout(() => GKUI.startCampaign(), 300);   // dev shortcut: index.html#campaign@x,y,debug = menu chhod ke seedha Overworld (x,y = cell, debug = F3 overlay on)
 // end of main.js

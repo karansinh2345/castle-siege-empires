@@ -11,8 +11,12 @@
 class GameScene extends Phaser.Scene {
   constructor() { super('GameScene'); }
 
+  /* init(data): Campaign Overworld se aaye to data = { ret:'OverworldScene', settlement:{civ,kind,seed,name} } -> chhota parametrized map (NPC_DATA.forSettlement) + Esc/Exit par wapas Overworld.
+   * Menu se seedha Explore = data undefined -> purana 120x120 duniya (koi badlav nahi). */
+  init(data) { this.ret = (data && data.ret) || null; this.D = (data && data.settlement) ? window.NPC_DATA.forSettlement(data.settlement) : window.NPC_DATA; }
+
   preload() {
-    const man = window.ASSET_MANIFEST, D = window.NPC_DATA, t = this.add.text(20, 20, 'Loading world...', { color: '#fff', fontSize: '18px' });
+    const man = window.ASSET_MANIFEST, D = this.D, t = this.add.text(20, 20, 'Loading world...', { color: '#fff', fontSize: '18px' });
     this.load.on('complete', () => t.destroy());
     this.world = WorldMap.build(D.world);                                         // map pehle bana lo -> pata chalta hai kaun si textures chahiye
     this.loadedKeys = [];                                                          // jo textures isi scene ne load kiye -> shutdown par hata denge
@@ -24,7 +28,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
-    const man = window.ASSET_MANIFEST, D = window.NPC_DATA, map = this.world, N = map.N;
+    const man = window.ASSET_MANIFEST, D = this.D, map = this.world, N = map.N;
     Iso.setMap(N); this.ox = Iso.ox; this.oy = Iso.oy; this.N = N;
     document.getElementById('hud').style.display = 'block';
     const cam = this.cameras.main; cam.setBackgroundColor('#0e1a10');
@@ -55,7 +59,8 @@ class GameScene extends Phaser.Scene {
     GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));
     this.nearNpc = -1; GKUI.bindExplore(this);
     this.dbg = document.getElementById('dbg');
-    this.input.keyboard.on('keydown-ESC', () => { document.getElementById('hud').style.display = 'none'; this.scene.start('MenuScene'); });   // Esc = menu
+    const hint = document.querySelector('#hud .gk-kbd'); if (hint) hint.innerHTML = ' &mdash; WASD / Arrow keys: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; E: talk &nbsp;|&nbsp; Wheel: zoom &nbsp;|&nbsp; F2: debug &nbsp;|&nbsp; Esc: ' + (this.ret ? 'back to map' : 'menu');
+    this.input.keyboard.on('keydown-ESC', () => { document.getElementById('hud').style.display = 'none'; this.scene.start(this.ret || 'MenuScene'); });   // Esc = Overworld par wapas (Campaign) ya menu
     this.events.once('shutdown', () => this._cleanup());
   }
 

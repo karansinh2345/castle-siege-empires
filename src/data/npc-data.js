@@ -51,4 +51,14 @@ window.NPC_DATA = {
       chat: ['Message for the town!', 'No time to talk!', 'Ride on!'] }
   ]
 };
+/* forSettlement(st): Campaign Overworld se "Enter" par chhota Explore map ka config banata hai (WorldMap + NpcSim dono isi se chalte hain).
+ * st = { civ, kind: 'village' (48x48) | 'town' (72x72), seed, name }. Ek hi gaon (us civ ke ghar/banner), route north se, NPC quota wahi roles ke hisaab se,
+ * route travellers kam (3). Return = NPC_DATA ki copy jisme sirf world + sim.routeQuota badle (archetypes/chat shared, allocation sirf Enter par). */
+window.NPC_DATA.forSettlement = function (st) {
+  const B = window.NPC_DATA, town = st.kind === 'town', size = town ? 72 : 48, c = size >> 1;
+  const world = { size, seed: st.seed >>> 0, chunk: 16, borderMin: town ? 7 : 5, borderVar: town ? 5 : 3,           // size/border badlo to map ka size/jungle badlega
+    spawn: { x: c, y: c + (town ? 9 : 7) }, route: { y: town ? c : c - 11, amp: 3, half: 1.6 }, roles: B.world.roles,
+    villages: [{ name: st.name, civ: st.civ, x: c, y: c, role: town ? 'town' : 'village' }] };
+    return Object.assign({}, B, { world: world, sim: Object.assign({}, B.sim, { routeQuota: 3 }) });
+};
 // end of npc-data.js -- naya gaon: villages mein ek row (civ ke house sprites manifest mein hone chahiye: house_<civ>_0/1). Naya NPC look: tools/units.py NPC_LOOK + style yahan.
