@@ -39,13 +39,19 @@ const GKUI = (function () {
     hap.onchange = () => { GKMobile.settings.haptics = hap.checked; GKMobile.save(); GKMobile.vibrate(25); };
     sav.onchange = () => { GKMobile.settings.saver = sav.checked; GKMobile.save(); GKMobile.applySaver(S.game); };
     GKMobile.onInstallAvail(v => inb.classList.toggle('gk-hide', !v));
-    const r2 = el('div', 'gk-row'); const b1 = el('button', 'gk-btn', 'Battle &mdash; 4 Castles'), b2 = el('button', 'gk-btn alt', 'Explore Open World'), b3 = el('button', 'gk-btn gold', 'Campaign (Open World)');
-    b1.onclick = startBattle; b2.onclick = startExplore; b3.onclick = startCampaign; r2.append(b1, b2, b3); w.appendChild(r2);
+    // MAIN MENU: Campaign = primary (bada, gold), Battle = waise hi. Purana Explore sandbox ab 'Dev / Sandbox' toggle ke andar (hide by default).
+    const r2 = el('div', 'gk-row gk-main'); const b3 = el('button', 'gk-btn gold big', 'Campaign (Open World)'), b1 = el('button', 'gk-btn', 'Battle &mdash; 4 Castles');
+    b3.onclick = startCampaign; b1.onclick = startBattle; r2.append(b3, b1); w.appendChild(r2);
+    const dv = el('div', 'gk-row gk-dev'), dtg = el('button', 'gk-btn alt gk-small', 'Dev / Sandbox \u25BE'), dpn = el('div', 'gk-row gk-hide'), b2 = el('button', 'gk-btn alt gk-small', 'Explore Sandbox (old village)');
+    b2.onclick = startExplore; dpn.appendChild(b2); dtg.onclick = () => { dpn.classList.toggle('gk-hide'); dtg.textContent = 'Dev / Sandbox ' + (dpn.classList.contains('gk-hide') ? '\u25BE' : '\u25B4'); }; dv.appendChild(dtg); w.appendChild(dv); w.appendChild(dpn);
     w.appendChild(el('div', 'gk-sub gk-keys', 'WASD / joystick: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; 1 Follow &nbsp; 2 Hold &nbsp; 3 Charge &nbsp;|&nbsp; Q Infantry &nbsp; E Archers &nbsp; R Cavalry &nbsp; T All &nbsp;|&nbsp; F formation &nbsp;|&nbsp; P pause &nbsp;|&nbsp; F3 perf &nbsp;|&nbsp; Wheel: zoom'));
     document.body.appendChild(menu);
     // rotate hint (portrait + coarse par CSS se dikhta hai; "Play anyway" se band)
     const rot = el('div', 'gk-overlay', '<div class="gk-rotico">&#8635;</div><div class="gk-title">Rotate your phone</div><div class="gk-sub">Landscape mein khelna best hai</div>'); rot.id = 'gk-rotate';
     const rb0 = el('button', 'gk-btn alt', 'Play anyway'); rb0.onclick = () => rot.classList.add('dismiss'); rot.appendChild(rb0); document.body.appendChild(rot);
+    // location banner (centre, 3 s fade) + permanent small label (top-left) -- Explore (Campaign se) mein; DOM ek baar, GKUI.showLocation reuse karta hai
+    const lb = el('div', 'gk-hide', '<div class="t"></div><div class="s"></div>'); lb.id = 'gk-locban'; document.body.appendChild(lb);
+    const ll = el('div', 'gk-hide'); ll.id = 'gk-loclab'; document.body.appendChild(ll);
     // ---------- HUD ----------
     const hud = el('div', ''); hud.id = 'gk-hud'; hud.classList.add('gk-hide');
     hud.innerHTML = `<div id="gk-teams"></div><canvas id="gk-mini" width="176" height="88"></canvas><div id="gk-cmdhp"></div>
@@ -83,6 +89,16 @@ const GKUI = (function () {
     const rb = el('button', 'gk-btn', 'Resume'); rb.onclick = () => S.scene && S.scene.setPaused(false); const mb2 = el('button', 'gk-btn alt', 'Main Menu'); mb2.onclick = toMenu; pz.append(rb, mb2); document.body.appendChild(pz);
   }
 
+  /* LOCATION: banner (title + sub) LOC_BANNER_MS dikhta hai, phir fade (0.6 s), phir chhota permanent label (shortTxt). Dobara call = wahi elements reuse (alloc nahi). */
+  const LOC_BANNER_MS = 3000;                                 // yeh badlo to banner ki der badlegi
+  function showLocation(title, sub, shortTxt) {
+    const b = $('gk-locban'), l = $('gk-loclab'); clearTimeout(b._t1); clearTimeout(b._t2);
+    setTxt(b.firstElementChild, title); setTxt(b.lastElementChild, sub); setTxt(l, shortTxt); l.classList.add('gk-hide');
+    b.classList.remove('gk-hide'); void b.offsetWidth; b.classList.add('on');             // reflow = fade-in dobara chale
+    b._t1 = setTimeout(() => { b.classList.remove('on'); }, LOC_BANNER_MS);
+    b._t2 = setTimeout(() => { b.classList.add('gk-hide'); l.classList.remove('gk-hide'); }, LOC_BANNER_MS + 650);
+  }
+  function hideLocation() { const b = $('gk-locban'), l = $('gk-loclab'); if (!b) return; clearTimeout(b._t1); clearTimeout(b._t2); b.classList.remove('on'); b.classList.add('gk-hide'); l.classList.add('gk-hide'); }
   function resetJoy() { S.joy.active = false; S.joy.x = S.joy.y = 0; S.joy.run = false; const k = document.querySelector('#gk-joy i'); if (k) k.style.transform = ''; }
   function startBattle() {
     const rng = (() => { let a = (Date.now() ^ 0x5bd1e995) >>> 0; return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; })();
@@ -158,7 +174,7 @@ const GKUI = (function () {
     row.append(a, b); r.appendChild(row); r.classList.remove('gk-hide');
   }
 
-  return { init, startExplore, startCampaign, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
+  return { init, showLocation, hideLocation, startExplore, startCampaign, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
 })();
 // end of ui.js -- naya HUD element: init() mein DOM, update() mein value. CSS = ui.css.
 // Update: group (Q/E/R/T) + formation (F) buttons; orderChanged -> refreshControls (selected-group aware).

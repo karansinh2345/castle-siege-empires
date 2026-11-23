@@ -13,7 +13,7 @@ Story: `docs/STORY.md`. Plan: `ROADMAP.md`. Kaam ki list: `TASKS.md`.
 - **Sim benchmark (har sim change ke baad zaroor):** `node tools/bench-sim.js`  — budget cross hua to fail hoga.
 - Assets dobara banana: `python tools/build_assets.py` (sprites + `src/core/manifest.js`), `python tools/build_roster.py` (`src/data/roster.js`). Python needs: `pip install pillow numpy`.
 - In-game perf overlay: **F3** (battle: fps, sim ms, units, heap). Open World mein **F2** (tile, fps, chunks, objs, NPC, sim ms).
-- Campaign: menu 'Campaign (Open World)' ya `index.html#campaign@x,y,debug` (cell x,y + F3 overlay). Overworld nav test: `node tools/bench-nav.js`. Map dobara: `python tools/build_worldmap.py` (+ `python tools/build_pwa.py`).
+- Campaign: menu 'Campaign (Open World)' ya `index.html#campaign@x,y,debug` (cell x,y + F3 overlay). Overworld nav test + crossing-time check: `node tools/bench-nav.js` (speed tune = `SPEED_K` in world-nav.js). Campaign keys: Space pause, 1-4 = 1x/2x/4x/8x, C recenter, F3 perf. Map dobara: `python tools/build_worldmap.py` (+ `python tools/build_pwa.py`).
 - Dev shortcut: `index.html#explore@x,y,debug` = menu chhod ke seedha Open World, us tile par teleport + overlay on.
 - Python 3 + pillow + numpy chahiye (assets). Windows par `python` Store-stub ho sakta hai: asli exe `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`.
 

@@ -22,12 +22,18 @@ function run() {
   const t2 = process.hrtime.bigint();
   for (let k = 0; k < tot; k++) { const a = (rnd() * nav.S) | 0, tx = rnd() * J.W, ty = rnd() * J.W, n = nav.route(nav.sx[a], nav.sy[a], tx, ty, -1, out); if (n >= 2) { ok++; h = (h * 31 + n) | 0; } }
   const tapMs = Number(process.hrtime.bigint() - t2) / 1e6;
-  return { buildMs, pairs, fail, nan, blocked, maxPts, pairMs, tapMs, ok, tot, hash: h, avgLen: sumLen / pairs };
+  // crossing time: sabse lambi settlement route (corner se corner) default party (30 men, 20% mounted, din) ke speed par
+  let mx = 0, ma = 0, mb = 0, sumC = 0; for (let a = 0; a < nav.S; a++) for (let b = 0; b < nav.S; b++) { if (a === b) continue; nav.route(nav.sx[a], nav.sy[a], 0, 0, b, out); sumC += nav.lastCost; if (nav.lastCost > mx) { mx = nav.lastCost; ma = a; mb = b; } }
+  const sp = WorldNav.partySpeed(30, 0.2, false, 1), cross = { s: mx / sp, from: J.settlements[ma].name, to: J.settlements[mb].name, avg: sumC / (nav.S * (nav.S - 1)) / sp };
+  return { cross, buildMs, pairs, fail, nan, blocked, maxPts, pairMs, tapMs, ok, tot, hash: h, avgLen: sumLen / pairs };
 }
 const r = run(), r2 = run();
 console.log(`nav build ${r.buildMs.toFixed(1)} ms | settlements ${J.settlements.length}, edges ${J.edges.length}`);
 console.log(`settlement->settlement routes: ${r.pairs - r.fail}/${r.pairs} ok, NaN ${r.nan}, blocked wp ${r.blocked}, max waypoints ${r.maxPts}, avg path ${r.avgLen.toFixed(0)} cells, ${(r.pairMs / r.pairs * 1000).toFixed(0)} us/route`);
 console.log(`random off-road taps: ${r.ok}/${r.tot} routed (rest = paani/mountain/door), ${(r.tapMs / r.tot * 1000).toFixed(0)} us/tap`);
+console.log(`crossing (longest route ${r.cross.from} -> ${r.cross.to}): 1x ${r.cross.s.toFixed(0)} s (${(r.cross.s / 60).toFixed(1)} min), 4x ${(r.cross.s / 4).toFixed(0)} s | avg trip 1x ${r.cross.avg.toFixed(0)} s`);
+const crossOK = r.cross.s >= 180 && r.cross.s <= 260;   // target: 3-4 min (SPEED_K tune)
 const det = r.hash === r2.hash; console.log('determinism (nav): ' + (det ? 'OK' : 'FAIL'));
-process.exit(r.fail || r.nan || !det || r.buildMs > 200 ? 1 : 0);
+if (!crossOK) console.log('WARN: crossing time target (3-4 min) se bahar -- world-nav.js SPEED_K tune karo');
+process.exit(r.fail || r.nan || !det || r.buildMs > 200 || !crossOK ? 1 : 0);
 // end of bench-nav.js

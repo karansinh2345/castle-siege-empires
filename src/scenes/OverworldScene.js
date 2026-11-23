@@ -9,7 +9,11 @@
  *   - LABELS: 22 Text objects ka pool, zoom + kind ke hisaab se (capital/town/castle/village), setText sirf assign badalne par. Off-screen icons/labels hide.
  *   - Route line = ek Graphics, sirf route badalne / waypoint aage badhne / ~6 frame par redraw (movement ke dauran). Night overlay + HUD + minimap = DOM (~4 Hz, change-only).
  *   - Movement: waypoint list (Float32Array 512 pairs, ek baar), speed = WorldNav.partySpeed / cell cost; clock 1 din = DAY_SEC real seconds. Koi per-frame allocation nahi.
- * State (player position, time) OverworldScene.S mein static -- Explore se wapas aane par wahin se chalta hai. F3 = perf overlay, Esc = main menu, Space = recenter.
+ * TIME CONTROL (1C): st.ts = 0 (pause) / 1 / 2 / 4 / 8 -- clock (st.time) aur party movement dono `dt * ts` se; camera/HUD real dt se. Keys: Space = pause/resume, 1-4 = 1x/2x/4x/8x. Sirf dt use hota hai
+ *   (Math.random / Date.now nahi) => same input + same dt = same result (deterministic).
+ * AUTO-TRAVEL: settlement popup 'Travel here (auto)' -> party road graph par chalti rahe; map tap (ya future event hook `OverworldScene.eventHook`) par ruk jaye + speed 1x. Event hook abhi stub.
+ * LOCATION NAMES: region border cross par 'Entering: <region>' toast (worldmap.json `regions` + bin owner map); Explore enter par banner (GKUI.showLocation) -- naam sab json se.
+ * State (player position, time, speed) OverworldScene.S mein static -- Explore se wapas aane par wahin se chalta hai. F3 = perf overlay, Esc = main menu, C = recenter.
  * Dev: index.html#campaign@x,y,debug = seedha overworld, us cell par, perf overlay on. */
 class OverworldScene extends Phaser.Scene {
   constructor() { super('OverworldScene'); }
@@ -28,13 +32,13 @@ class OverworldScene extends Phaser.Scene {
     const nav = this.nav = OverworldScene.NAV, J = this.J = OverworldScene.J, cam = this.cameras.main, S = J.settlements.length;
     if (!OverworldScene.S) {                                                    // pehli baar: Pelayo Asturia Regia (Spanish capital) se shuru
       const st = J.settlements.find(s => s.name === 'Asturia Regia') || J.settlements[0];
-      OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0 };      // time = game-days (0.333 = 08:00)
+      OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0, ts: 1, region: -1 };      // time = game-days (0.333 = 08:00)
     }
     const st = this.st = OverworldScene.S, hm = /#campaign(?:@(\d+),(\d+))?(,debug)?/.exec(location.hash);
     if (hm && hm[1]) { st.x = +hm[1] + .5; st.y = +hm[2] + .5; } if (hm && hm[3]) this.perfOn = true;
     this.frameN = 0; this.fps = 0; this.fpsAcc = 0; this.fpsN = 0; this.follow = true; this.pinching = false; this.pd = null; this.dragged = false; this.mode = 1;
     // ---- movement state (preallocated) ----
-    this.route = new Float32Array(C.MAXWP * 2); this.rN = 0; this.rI = 0; this.pendingEnter = -1; this.moving = false; this.facing = 1; this.routeKind = 0; this.goNode = -1;
+    this.route = new Float32Array(C.MAXWP * 2); this.rN = 0; this.rI = 0; this.pendingEnter = -1; this.moving = false; this.facing = 1; this.routeKind = 0; this.goNode = -1; this.auto = false; this.lastTs = 1; if (this.st.region < 0) this.st.region = this.nav.ownerAt(this.st.x, this.st.y);   // region silently set (pehle toast nahi)
     // ---- ground: overview (hamesha) + chunk pool ----
     this.textures.get('wm_overview').setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.add.image(0, 0, 'wm_overview').setOrigin(0, 0).setScale(C.WPX / 640).setDepth(-20);
@@ -72,9 +76,11 @@ class OverworldScene extends Phaser.Scene {
     GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));
     this.input.keyboard.on('keydown-F3', e => { if (e && e.preventDefault) e.preventDefault(); this.perfOn = !this.perfOn; GKOW.setPerf(this.perfOn); });
     this.input.keyboard.on('keydown-ESC', () => { if (GKOW.closeMenu()) return; GKUI.toMenu(); });
-    this.input.keyboard.on('keydown-SPACE', () => this._recenter());
+    this.input.keyboard.on('keydown-SPACE', () => this.togglePause());                  // Space = pause / resume
+    this.input.keyboard.on('keydown-C', () => this._recenter());                         // C = camera wapas party par
+    ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this.setSpeed(OverworldScene.C.SPEEDS[i + 1])));   // 1-4 = 1x 2x 4x 8x (SPEEDS badlo to keys ka speed badlega)
     GKMobile.onHidden(() => { this.pd = null; });
-    GKOW.bind(this); GKOW.setPerf(!!this.perfOn); this._drawRoute(); this._updateChunks(); this.frameN = 0;
+    GKOW.bind(this); GKOW.setPerf(!!this.perfOn); GKOW.setSpeed(this.st.ts); if (this.st.ts > 0) this.lastTs = this.st.ts; this._drawRoute(); this._updateChunks(); this.frameN = 0;
     GKOW.toast(OverworldScene.S.day0++ === 0 ? 'Tap the map to travel. Tap a town for options.' : 'Back on the map.');
     this.events.once('shutdown', () => this._cleanup());
   }
@@ -160,6 +166,7 @@ class OverworldScene extends Phaser.Scene {
 
   /* ---------- input: tap ---------- */
   _tap(sx, sy) {
+    if (this.auto && this.moving) { this._interrupt('Auto-travel stopped'); return; }   // auto-travel mein koi bhi tap = ruk jao (+ speed 1x)
     const cam = this.cameras.main, z = this.zoom, wx = this.vcx + (sx - cam.width / 2) / z, wy = this.vcy + (sy - cam.height / 2) / z, J = this.J;
     let best = -1, bd = (28 / z) * (28 / z);                                     // settlement hit radius = 28 screen px
     for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], dx = s.x * 16 + 8 - wx, dy = s.y * 16 + 4 - wy, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
@@ -167,27 +174,47 @@ class OverworldScene extends Phaser.Scene {
     GKOW.closeMenu(); this._order(wx / 16, wy / 16, -1);
   }
   /* travel order: route nikalo (nav.route), waypoints set. targetNode>=0 = settlement par. Return true agar mila. */
-  _order(tx, ty, node) {
+  _order(tx, ty, node, auto) {
     const st = this.st, n = this.nav.route(st.x, st.y, tx, ty, node, this.route);
     if (n < 2) { GKOW.toast(node >= 0 ? 'No route there' : 'Cannot travel there'); return false; }
-    this.rN = n; this.rI = 1; this.moving = true; this.goNode = node; this.routeKind = this.nav.lastKind; this.follow = true; GKOW.setFollow(true); this._drawRoute(); GKMobile.vibrate(10); return true;
+    this.rN = n; this.rI = 1; this.moving = true; this.goNode = node; this.auto = !!auto; this.routeKind = this.nav.lastKind; this.follow = true; GKOW.setFollow(true); this._drawRoute(); GKMobile.vibrate(10); return true;
   }
   _openMenu(id) {
     const st = this.st, s = this.J.settlements[id], civ = this.J.civs.find(c => c.id === s.civ), near = Math.hypot(this.nav.sx[id] - st.x, this.nav.sy[id] - st.y) < 2.2;
     let eta = 0; if (!near) { const n = this.nav.route(st.x, st.y, 0, 0, id, this.tmpRoute || (this.tmpRoute = new Float32Array(OverworldScene.C.MAXWP * 2))); eta = n >= 2 ? this.nav.lastCost / this._speed() / OverworldScene.C.DAY_SEC : -1; }
-    GKOW.showSettlement({ id, name: s.name, civ: civ ? civ.name : 'Neutral', kind: OverworldScene.C.KIND_LABEL[s.kind], color: civ ? civ.color : '#e8e4d8', near, eta });
+    GKOW.showSettlement({ id, name: s.name, civ: civ ? civ.name : 'Neutral', kind: this.J.kindNames[s.kind], color: civ ? civ.color : '#e8e4d8', near, eta });
   }
   /* menu actions (GKOW se). Trade/Recruit/Attack abhi stub (Phase 3/5). */
   action(act, id) {
     const s = this.J.settlements[id];
     if (act === 'enter') { if (Math.hypot(this.nav.sx[id] - this.st.x, this.nav.sy[id] - this.st.y) < 2.2) this._enter(id); else if (this._order(0, 0, id)) this.pendingEnter = id; }
     else if (act === 'go') { this.pendingEnter = -1; this._order(0, 0, id); }
+    else if (act === 'auto') { this.pendingEnter = -1; if (this._order(0, 0, id, true)) GKOW.toast('Auto-travel to ' + s.name + ' \u2014 tap the map to stop'); }
     else GKOW.toast((act === 'attack' ? 'Attack' : act === 'trade' ? 'Trade' : 'Recruit') + ' - coming soon (' + s.name + ')');
   }
   _enter(id) {
     const s = this.J.settlements[id], k = s.kind, town = (k === 'capital' || k === 'town' || k === 'free_town'), civ = s.civ === 'neutral' ? (k === 'vale' ? 'english' : 'roman') : s.civ;   // neutral: Crossing = roman style, Hollow Vale = english
     this.pendingEnter = -1; this.moving = false; this.rN = this.rI = 0; GKOW.unbind();
-    this.scene.start('GameScene', { ret: 'OverworldScene', settlement: { civ, kind: town ? 'town' : 'village', seed: 20260 + id * 977, name: s.name } });
+    const J = this.J, cj = J.civs.find(c => c.id === s.civ), kn = J.kindNames[s.kind], rg = J.regions[this.nav.ownerAt(s.x, s.y)], rn = rg ? rg.name : '';   // naam sab json se (hardcode nahi)
+    const label = { title: s.name + ' \u2014 ' + kn, sub: (cj ? cj.name : 'Neutral') + (rn ? ' \u00b7 ' + rn : ''), short: s.name + ' \u00b7 ' + kn };
+    this.scene.start('GameScene', { ret: 'OverworldScene', label, settlement: { civ, kind: town ? 'town' : 'village', seed: 20260 + id * 977, name: s.name } });
+  }
+
+  /* ---------- time control (1C) ---------- */
+  setSpeed(n) { this.st.ts = n; if (n > 0) this.lastTs = n; GKOW.setSpeed(n); GKOW.update(this); }   // update = HUD text turant (4 Hz ka intezaar nahi)          // n = 0 (pause) / 1 / 2 / 4 / 8
+  togglePause() { this.setSpeed(this.st.ts > 0 ? 0 : (this.lastTs || 1)); }
+  /* travel rok do (tap / event). speed > 1x ho to 1x par; pause ho to pause hi rahe. reason = toast text. */
+  _interrupt(reason) {
+    this.moving = false; this.auto = false; this.rN = this.rI = 0; this.goNode = -1; this.pendingEnter = -1; this.dirtyRoute = true;
+    if (this.st.ts > 1) this.setSpeed(1); GKOW.toast(reason); GKMobile.vibrate(20);
+  }
+  /* EVENT HOOK (stub): OverworldScene.eventHook = (scene) => reason | null. Phase 2/4/5 mein world-sim yahan party/bandit encounter dega; reason mila to
+   * chalti party ruk jati hai aur speed 1x ho jaati hai. Abhi null (koi event nahi). ~6 Hz poll, sirf chalte waqt. */
+  _pollEvents() { const h = OverworldScene.eventHook; if (!h || !this.moving) return; const ev = h(this); if (ev) this._interrupt(ev); }
+  /* region border: owner-map (bin) se; badla to 'Entering: <region>' toast 2 s (naam = worldmap.json regions). Sea (255) ignore. */
+  _checkRegion() {
+    const st = this.st, r = this.nav.ownerAt(st.x, st.y); if (r === st.region || r > 9) return;
+    st.region = r; GKOW.toast('Entering: ' + this.J.regions[r].name, 2000);
   }
 
   /* ---------- clock / speed ---------- */
@@ -201,20 +228,21 @@ class OverworldScene extends Phaser.Scene {
 
   /* ---------- main loop ---------- */
   update(time, delta) {
-    const C = OverworldScene.C, st = this.st, nav = this.nav, cam = this.cameras.main, dt = Math.min(delta, 100) / 1000; this.frameN++;
-    st.time += dt / C.DAY_SEC;                                                  // world clock: 1 din = DAY_SEC (100 s)
+    const C = OverworldScene.C, st = this.st, nav = this.nav, cam = this.cameras.main, dt = Math.min(delta, 100) / 1000, sdt = dt * st.ts; this.frameN++;       // dt = real (camera/HUD), sdt = game time (time control 0/1/2/4/8x)
+    st.time += sdt / C.DAY_SEC;                                                 // world clock: 1 din = DAY_SEC (100 s) @1x
     if (this.moving) {
-      let rem = this._speed() * dt / Math.max(0.5, nav.cost(st.x, st.y)), R = this.route;
+      let rem = this._speed() * sdt / Math.max(0.5, nav.cost(st.x, st.y)), R = this.route;   // sdt: pause (0) mein party bhi ruki
       while (rem > 0 && this.rI < this.rN) {
         const tx = R[2 * this.rI], ty = R[2 * this.rI + 1], dx = tx - st.x, dy = ty - st.y, d = Math.hypot(dx, dy);
         if (dx > 0.01) this.facing = 1; else if (dx < -0.01) this.facing = -1;
         if (d <= rem) { st.x = tx; st.y = ty; rem -= d; this.rI++; this.dirtyRoute = true; } else { st.x += dx / d * rem; st.y += dy / d * rem; rem = 0; }
       }
       if (this.rI >= this.rN) {                                                 // pahunch gaye
-        this.moving = false; this.rN = this.rI = 0; this.dirtyRoute = true; const id = this.pendingEnter, near = nav.nearestSettlement(st.x, st.y, 1.2);
+        this.moving = false; this.auto = false; this.rN = this.rI = 0; this.dirtyRoute = true; const id = this.pendingEnter, near = nav.nearestSettlement(st.x, st.y, 1.2);
         if (id >= 0 && near === id) { this._enter(id); return; } this.pendingEnter = -1; if (this.goNode >= 0 && near === this.goNode) { this._openMenu(near); GKMobile.vibrate(15); } this.goNode = -1;   // sirf settlement-order par menu (khuli zameen par nahi)
       } else if (this.frameN % 6 === 0) this.dirtyRoute = true;
     }
+    if (this.frameN % 10 === 0) { this._pollEvents(); this._checkRegion(); }
     this.party.setPosition(st.x * 16, st.y * 16).setFlipX(this.facing < 0).setDepth(20);
     if (this.follow) { const k = 1 - Math.exp(-dt * 7); cam.scrollX += (st.x * 16 - cam.width / 2 - cam.scrollX) * k; cam.scrollY += (st.y * 16 - cam.height / 2 - cam.scrollY) * k; this.dirtyChunks = true; }
     cam.scrollX = Math.max(-cam.width / 2, Math.min(C.WPX - cam.width / 2, cam.scrollX)); cam.scrollY = Math.max(-cam.height / 2, Math.min(C.WPX - cam.height / 2, cam.scrollY));
@@ -247,7 +275,8 @@ class OverworldScene extends Phaser.Scene {
     ['wm_overview', 'wm_icons'].forEach(k => { if (this.textures.exists(k)) this.textures.remove(k); });
   }
 }
-OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 56, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5,       // POOL/TEXMAX = chunk memory (40 slot, 56 x 256 KB = 14 MB max); DAY_SEC = 1 game-day real seconds
-  KINDS: ['village', 'town', 'castle', 'capital', 'free_town', 'vale'], KIND_LABEL: { village: 'Village', town: 'Town', castle: 'Castle', capital: 'Capital', free_town: 'Free Town', vale: 'Hidden Vale' } };
+OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 56, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5, SPEEDS: [0, 1, 2, 4, 8],       // POOL/TEXMAX = chunk memory (40 slot, 56 x 256 KB = 14 MB max); DAY_SEC = 1 game-day real seconds
+  KINDS: ['village', 'town', 'castle', 'capital', 'free_town', 'vale'] };
+OverworldScene.eventHook = null;                                                // future: (scene) => 'Bandits ahead!' | null (auto-travel/chalti party rokne ke liye)
 OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
 // end of OverworldScene.js -- caps: chunk POOL 40 / TEXMAX 56, labels 22, route 512 wp, party 1. Phase 2: world-sim parties yahin icon pool se (MAXP 80) draw honge. Day length = C.DAY_SEC.

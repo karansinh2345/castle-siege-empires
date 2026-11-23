@@ -49,3 +49,14 @@
 #gk-result h1 { font-size:clamp(34px,7vw,64px); margin:0 0 8px; text-shadow:3px 3px 0 #000; }
 #gk-pause { background:rgba(0,0,0,.6); flex-direction:column; gap:10px; }
 @media (max-width:700px){ #gk-teams{transform:scale(.85);transform-origin:top left;} #gk-mini{width:132px;height:66px;} #gk-orders{bottom:170px;} #gk-groups{bottom:220px;} #gk-forms{bottom:270px;} #gk-groups .gk-btn,#gk-forms .gk-btn{padding:4px 6px;font-size:12px;} #gk-cmdhp{font-size:11px;} }
+
+/* 1C: main menu -- Campaign primary (bada gold), Dev/Sandbox chhota toggle; Explore location banner (3 s) + permanent label */
+.gk-btn.big { font-size: 22px; padding: 16px 34px; min-width: 280px; box-shadow: 0 0 14px rgba(232,192,74,.45); }
+.gk-btn.gold { background: #8a6b12; border-color: #e8c04a; }
+.gk-dev { margin-top: 2px; opacity: .8; }
+#gk-locban { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 15; text-align: center; pointer-events: none; opacity: 0; transition: opacity .6s; font-family: Georgia, serif; text-shadow: 2px 2px 0 #000, 0 0 12px #000; width: max-content; max-width: 90vw; }
+#gk-locban.on { opacity: 1; }
+#gk-locban .t { font-size: clamp(22px, 4vw, 38px); color: var(--gold); letter-spacing: 1px; }
+#gk-locban .s { font-size: clamp(14px, 2vw, 20px); color: var(--ink); opacity: .9; margin-top: 4px; }
+#gk-loclab { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(74px + env(safe-area-inset-top, 0px)); z-index: 15; pointer-events: none; font: 12px Georgia, serif; color: var(--ink); background: rgba(20,14,10,.55); border: 1px solid #c9a22788; border-radius: 4px; padding: 3px 8px; }
+/* end of 1C ui.css */

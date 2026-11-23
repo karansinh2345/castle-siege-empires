@@ -12,7 +12,10 @@
   const ROAD_MUL = 0.75;           // road par cell cost (kam = tez). yeh badlo to road ka fayda badlega
   const MAX_OFF = 16;              // off-road leg ki max lambai (cells) road tak / road se
   const MAX_DIRECT = 26;           // seedha off-road safar ki max lambai
-  const SPEED_K = 0.114;           // speed 5 -> 0.57 cell/s (WORLD.md calibration: kone se kone ~3.5 din)
+  /* TRAVEL SPEED TUNING (ek hi constant): speed 5 party (size 30, 20% mounted) ~ 0.76 cell/s off-road, road par /ROAD_MUL => ~1.0 cell/s.
+   * Measured (bench-nav.js): sabse lambi route (Per-Hapi -> Hollow Vale, corner se corner) 1x par ~225 s (3.75 min), 4x par ~56 s, average trip ~117 s.
+   * Tez/dheema karna ho to sirf SPEED_K badlo (0.145 -> bada = tez) aur `node tools/bench-nav.js` se naya crossing time dekho. Road bonus = ROAD_MUL. */
+  const SPEED_K = 0.145;
   const INF = 1e9, STEP = 0.4;     // LOS sample step (cells)
 
   function create(J, bin) {
@@ -127,4 +130,4 @@
   root.WorldNav = WorldNav;
   if (typeof module !== 'undefined') module.exports = { WorldNav };
 })(typeof window !== 'undefined' ? window : globalThis);
-// end of world-nav.js -- Phase 2 (world-sim) isi nav ko AI parties ke liye bhi use karega. Naya terrain cost = tools/build_worldmap.py RUN_COST.
+// end of world-nav.js -- SPEED_K / ROAD_MUL = travel feel ke 2 knobs (upar TRAVEL SPEED TUNING comment). -- Phase 2 (world-sim) isi nav ko AI parties ke liye bhi use karega. Naya terrain cost = tools/build_worldmap.py RUN_COST.

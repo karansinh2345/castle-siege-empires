@@ -13,7 +13,7 @@ class GameScene extends Phaser.Scene {
 
   /* init(data): Campaign Overworld se aaye to data = { ret:'OverworldScene', settlement:{civ,kind,seed,name} } -> chhota parametrized map (NPC_DATA.forSettlement) + Esc/Exit par wapas Overworld.
    * Menu se seedha Explore = data undefined -> purana 120x120 duniya (koi badlav nahi). */
-  init(data) { this.ret = (data && data.ret) || null; this.D = (data && data.settlement) ? window.NPC_DATA.forSettlement(data.settlement) : window.NPC_DATA; }
+  init(data) { this.loc = (data && data.label) || null; this.ret = (data && data.ret) || null; this.D = (data && data.settlement) ? window.NPC_DATA.forSettlement(data.settlement) : window.NPC_DATA; }
 
   preload() {
     const man = window.ASSET_MANIFEST, D = this.D, t = this.add.text(20, 20, 'Loading world...', { color: '#fff', fontSize: '18px' });
@@ -60,6 +60,7 @@ class GameScene extends Phaser.Scene {
     this.nearNpc = -1; GKUI.bindExplore(this);
     this.dbg = document.getElementById('dbg');
     const hint = document.querySelector('#hud .gk-kbd'); if (hint) hint.innerHTML = ' &mdash; WASD / Arrow keys: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; E: talk &nbsp;|&nbsp; Wheel: zoom &nbsp;|&nbsp; F2: debug &nbsp;|&nbsp; Esc: ' + (this.ret ? 'back to map' : 'menu');
+    if (this.loc) GKUI.showLocation(this.loc.title, this.loc.sub, this.loc.short);                              // Campaign se aaye: banner 3 s, phir chhota label (naam json se)
     this.input.keyboard.on('keydown-ESC', () => { document.getElementById('hud').style.display = 'none'; this.scene.start(this.ret || 'MenuScene'); });   // Esc = Overworld par wapas (Campaign) ya menu
     this.events.once('shutdown', () => this._cleanup());
   }
@@ -246,7 +247,7 @@ class GameScene extends Phaser.Scene {
    * FIX: pehle yahan this.cameras.main.off(...) tha -- shutdown event par cameras manager pehle hi band ho chuka hota hai (undefined) -> TypeError, cleanup beech mein ruk
    * jaata tha (textures remove nahi hote, bubble DOM duplicate). Camera ke listeners camera ke saath khud hat jaate hain; sirf global scale listener manually hatana hai. */
   _cleanup() {
-    GKUI.unbindExplore();
+    GKUI.unbindExplore(); GKUI.hideLocation();
     if (this.scale) this.scale.off('resize', this._setView, this);
     if (this.bubWrap && this.bubWrap.parentNode) this.bubWrap.parentNode.removeChild(this.bubWrap);
     (this.loadedKeys || []).forEach(k => { if (this.textures.exists(k)) this.textures.remove(k); });

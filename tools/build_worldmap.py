@@ -58,6 +58,9 @@ NAMES = {
 TARGETS = [('capital', 48, 0), ('town', 37, -12), ('castle', 44, 16), ('village', 58, -14), ('village', 58, 8), ('village', 30, 11)]
 RADIUS_ADJ = [2, -1, 1, 0, -5, 6, 0, 0]   # per civ coast radius +/- (cells): area balance ke liye tune
 OWN_NEUTRAL, OWN_VALE = 8, 9
+# region naam (owner id 0..9) -- worldmap.json `regions` mein jaate hain; overworld 'Entering: <region>' toast + Explore banner yahin se padhte hain (hardcode nahi)
+REGION_NAMES = ['Yamato Highlands', 'Aryavarta', 'The Golden Sands', 'Kemet Valley', 'Parsa Steppes', 'Asturian Reach', 'Albion Weald', 'Latium Fields', 'The Crossing Plains', 'Hollow Vale']
+KIND_NAMES = dict(capital='Capital', town='Town', castle='Castle', village='Village', free_town='Free Town', vale='Hidden Vale')
 VALE_XY = (101, 28)             # Hollow Vale (English/Roman border ke rim par)
 MIN_SD2 = 81                    # settlements ke beech min distance 9 cell (squared)
 
@@ -523,7 +526,8 @@ def write_json(W, areas):
                terrainNames=TNAMES, runCost=RUN_COST, roadBit=128, owners=dict(neutral=OWN_NEUTRAL, vale=OWN_VALE),
                files=dict(bin='data/worldmap.bin', chunk='assets/worldmap/chunk_{x}_{y}.png', minimap='assets/worldmap/minimap.png', overview='assets/worldmap/overview.png'),
                civs=civs, settlements=sets, edges=[{k: e[k] for k in ('a', 'b', 'kind', 'len', 'pts')} for e in W['edges']],
-               spare={k: v[1] for k, v in NAMES.items()}, decor=W['decor'])
+               spare={k: v[1] for k, v in NAMES.items()}, decor=W['decor'],
+               regions=[dict(id=i, name=REGION_NAMES[i], civ=(CIVS[i][0] if i < 8 else 'neutral')) for i in range(10)], kindNames=KIND_NAMES)
     with open(os.path.join(ROOT, 'data', 'worldmap.json'), 'w', encoding='utf-8') as f: json.dump(doc, f, separators=(',', ':'))
     with open(os.path.join(ROOT, 'data', 'worldmap.bin'), 'wb') as f: f.write(W['tbyte'].tobytes()); f.write(W['owner'].tobytes())
 

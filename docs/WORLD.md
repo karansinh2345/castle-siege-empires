@@ -4,7 +4,7 @@ Mount & Blade-style campaign, light-weight. **Explore Village replace nahi hota*
 Rule: sim = PURE logic (`src/systems/world-sim.js`, no Phaser/DOM, seeded `rng()`, no Date/Math.random). Render = `OverworldScene.js`. UI = DOM.
 
 ## 0. Status
-Phase 1B DONE (OverworldScene + world-nav.js + GKOW HUD; chunk pool is 40 slots / tex LRU 56 = 14 MB max, plus 1.6 MB overview LOD for far zoom -- pool 24 was too small for 1080p). Phase 1A DONE: `tools/build_worldmap.py` (seed 722) -> data/worldmap.json+bin, assets/worldmap/ (100 chunks + minimap), `docs/worldmap_preview.png`, viewer `worldmap-debug.html`. Spare naam list JSON `spare` me.
+Phase 1C DONE (time control 0/1/2/4/8x, auto-travel + event hook stub, region/location names in worldmap.json, travel speed SPEED_K -> corner-to-corner ~3.8 min @1x). Phase 1B DONE (OverworldScene + world-nav.js + GKOW HUD; chunk pool is 40 slots / tex LRU 56 = 14 MB max, plus 1.6 MB overview LOD for far zoom -- pool 24 was too small for 1080p). Phase 1A DONE: `tools/build_worldmap.py` (seed 722) -> data/worldmap.json+bin, assets/worldmap/ (100 chunks + minimap), `docs/worldmap_preview.png`, viewer `worldmap-debug.html`. Spare naam list JSON `spare` me.
 
 ## 1. Map design
 - **160x160 cell** continent, 1 cell = 16 px -> 2560x2560 px world. Original fantasy geography (real-world map nahi).

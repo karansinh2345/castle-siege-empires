@@ -8,6 +8,9 @@
 #ow-top { position: absolute; left: calc(8px + var(--osl)); top: calc(8px + var(--ost)); background: var(--panel, rgba(20,14,10,.78)); border: 1px solid var(--edge, #c9a227); border-radius: 6px; padding: 6px 12px; min-height: 44px; box-sizing: border-box; }
 #ow-clock { font: bold 18px Georgia, serif; color: var(--gold, #e8c04a); white-space: nowrap; }
 #ow-party { font-size: 12px; opacity: .85; white-space: nowrap; }
+#ow-time { position: absolute; left: calc(8px + var(--osl)); top: calc(60px + var(--ost)); display: flex; gap: 4px; pointer-events: auto; }
+#ow-time .gk-btn { min-width: 44px; min-height: 44px; padding: 6px 10px; font-size: 15px; }
+#ow-time .gk-btn.on { background: #8a6b12; border-color: #e8c04a; }
 #ow-btns { position: absolute; right: calc(8px + var(--osr)); top: calc(8px + var(--ost)); display: flex; gap: 6px; pointer-events: auto; }
 #ow-btns .gk-btn { min-width: 44px; min-height: 44px; padding: 6px 12px; font-size: 18px; line-height: 1; }
 #ow-btns .gk-btn.on { background: #8a6b12; }
@@ -28,6 +31,7 @@
   #ow-pop { width: min(600px, calc(100vw - 150px)); padding: 6px 52px 6px 10px; }   /* 5 buttons ek row mein */
   #ow-pop .ow-t { font-size: 17px; } #ow-pop .ow-s { margin-bottom: 4px; }
   #ow-top { padding: 4px 10px; } #ow-clock { font-size: 16px; }
+  #ow-time { top: calc(56px + var(--ost)); }
 }
 @media (max-width: 700px) { #ow-pop { min-width: 0; width: calc(100vw - 140px); } #ow-btns .gk-btn { padding: 6px 10px; } }
 /* Campaign menu button (ui.js) */

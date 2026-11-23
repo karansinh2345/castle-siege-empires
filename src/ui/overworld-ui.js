@@ -1,5 +1,5 @@
 /* overworld-ui.js -- GKOW: Campaign Overworld ka DOM HUD (canvas par nahi => text sharp, Phaser load nahi).
- * KYA KARTA HAI: top-left "Day N HH:MM" clock + party, top-right buttons (recenter / zoom +/- / fullscreen / menu), bottom-left minimap (tap = camera wahan),
+ * KYA KARTA HAI: top-left "Day N HH:MM" clock + party + TIME CONTROL bar (Pause / 1x / 2x / 4x / 8x), top-right buttons (recenter / zoom +/- / fullscreen / menu), bottom-left minimap (tap = camera wahan),
  *   settlement popup (Enter / Go here / Attack / Trade / Recruit), toast, night overlay, F3 perf overlay (fps, heap, chunks).
  * KAISE KAAM KARTA HAI: DOM ek baar (init). OverworldScene ~4 Hz update(scene) bulata hai -- sirf badli hui value DOM mein likhi jaati hai (setTxt), minimap canvas 160x160 par
  *   baked minimap.png + settlement dots + player + camera rect. Sab buttons >= 44 px (mobile). Night overlay = ek div ka background alpha (change-only). */
@@ -14,7 +14,7 @@ const GKOW = (function () {
     const r = S.root = el('div', 'gk-hide'); r.id = 'ow-hud';
     r.innerHTML = `<div id="ow-night"></div>
       <div id="ow-top"><div id="ow-clock"></div><div id="ow-party"></div></div>
-      <div id="ow-btns"></div>
+      <div id="ow-time"></div><div id="ow-btns"></div>
       <canvas id="ow-mini" width="160" height="160"></canvas>
       <div id="ow-pop" class="gk-hide"><div class="ow-t"></div><div class="ow-s"></div><div class="ow-b"></div></div>
       <div id="ow-toast"></div><div id="ow-perf" class="gk-hide"></div>`;
@@ -24,11 +24,13 @@ const GKOW = (function () {
     mk('+', 'Zoom in', () => S.scene && S.scene._setZoom(S.scene.zoom * 1.3)); mk('&minus;', 'Zoom out', () => S.scene && S.scene._setZoom(S.scene.zoom / 1.3));
     const fs = mk('&#9974;', 'Fullscreen', GKMobile.toggleFullscreen); if (!GKMobile.fsSupported) fs.classList.add('gk-hide');
     mk('Menu', 'Main menu (Esc)', () => GKUI.toMenu());
+    // time control: Pause + 1x/2x/4x/8x (>=44 px). Click = scene.setSpeed(); highlight setSpeed() se
+    S.tb = []; [['\u23F8', 0], ['1x', 1], ['2x', 2], ['4x', 4], ['8x', 8]].forEach(([t, v]) => { const b = el('button', 'gk-btn alt', t); b.dataset.ts = v; b.title = v ? v + 'x speed' : 'Pause (Space)'; b.onclick = () => S.scene && S.scene.setSpeed(v); $('ow-time').appendChild(b); S.tb.push(b); });
     S.mini = $('ow-mini'); S.mctx = S.mini.getContext('2d');
     S.mini.addEventListener('pointerdown', e => { if (!S.scene) return; e.preventDefault(); const b = S.mini.getBoundingClientRect(); S.scene.centerOnCell((e.clientX - b.left) / b.width * 160, (e.clientY - b.top) / b.height * 160); });
     const pb = r.querySelector('#ow-pop .ow-b');
-    [['enter', 'Enter'], ['go', 'Go here'], ['attack', 'Attack'], ['trade', 'Trade'], ['recruit', 'Recruit']].forEach(([a, t]) => {
-      const b = el('button', 'gk-btn ' + (a === 'enter' ? '' : 'alt'), t); b.dataset.act = a; b.onclick = () => { if (!S.scene || S.popId < 0) return; const id = S.popId; if (a === 'enter' || a === 'go') closeMenu(); S.scene.action(a, id); }; pb.appendChild(b);
+    [['enter', 'Enter'], ['go', 'Go'], ['auto', 'Travel here (auto)'], ['attack', 'Attack'], ['trade', 'Trade'], ['recruit', 'Recruit']].forEach(([a, t]) => {
+      const b = el('button', 'gk-btn ' + (a === 'enter' ? '' : 'alt'), t); b.dataset.act = a; b.onclick = () => { if (!S.scene || S.popId < 0) return; const id = S.popId; if (a === 'enter' || a === 'go' || a === 'auto') closeMenu(); S.scene.action(a, id); }; pb.appendChild(b);
     });
     const x = el('button', 'gk-btn alt ow-x', '&times;'); x.title = 'Close'; x.onclick = closeMenu; r.querySelector('#ow-pop').appendChild(x);
     ['pointerdown', 'wheel'].forEach(ev => { r.querySelector('#ow-pop').addEventListener(ev, e => e.stopPropagation()); });
@@ -43,14 +45,16 @@ const GKOW = (function () {
   function closeMenu() { if (S.popId < 0) return false; S.popId = -1; $('ow-pop').classList.add('gk-hide'); return true; }
   function setFollow(v) { S.bFollow && S.bFollow.classList.toggle('on', !!v); }
   function setPerf(v) { S.perfOn = !!v; $('ow-perf').classList.toggle('gk-hide', !v); }
-  function toast(msg) { const t = $('ow-toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
+  /* toast: ek hi DOM element reuse (alloc nahi); ms = kitni der (default 2400) */
+  function toast(msg, ms) { const t = $('ow-toast'); if (t._v !== msg) { t.textContent = msg; t._v = msg; } t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => { t.classList.remove('show'); t._v = ''; }, ms || 2400); }
+  function setSpeed(n) { S.curTs = n; for (let i = 0; i < S.tb.length; i++) S.tb[i].classList.toggle('on', +S.tb[i].dataset.ts === n); }
 
   /* settlement popup: info = {id,name,civ,kind,color,near,eta(days; -1 = no route)} */
   function showSettlement(info) {
     S.popId = info.id; const p = $('ow-pop'); p.classList.remove('gk-hide'); p.style.setProperty('--c', info.color);
     p.querySelector('.ow-t').textContent = info.name;
     p.querySelector('.ow-s').textContent = info.civ + ' ' + info.kind + ' · ' + (info.near ? 'you are here' : info.eta < 0 ? 'no route' : info.eta < 0.1 ? 'right next to you' : info.eta.toFixed(1) + ' days away');
-    p.querySelector('[data-act=enter]').textContent = info.near ? 'Enter' : 'Go & Enter'; p.querySelector('[data-act=go]').classList.toggle('gk-hide', info.near);
+    p.querySelector('[data-act=enter]').textContent = info.near ? 'Enter' : 'Go & Enter'; p.querySelector('[data-act=go]').classList.toggle('gk-hide', info.near); p.querySelector('[data-act=auto]').classList.toggle('gk-hide', info.near);
     GKMobile.vibrate(10);
   }
 
@@ -58,7 +62,7 @@ const GKOW = (function () {
   function update(scene) {
     const st = scene.st, f = st.time - Math.floor(st.time), h = f * 24, hh = h | 0, mm = ((h - hh) * 6 | 0) * 10, day = Math.floor(st.time) + 1;
     setTxt($('ow-clock'), `${hh >= 6 && hh < 20 ? '☀' : '☾'} Day ${day}  ${hh < 10 ? '0' : ''}${hh}:${mm === 0 ? '00' : mm}`);
-    setTxt($('ow-party'), `Pelayo's warband · ${st.size} men`);
+    setTxt($('ow-party'), `Pelayo's warband · ${st.size} men · ${st.ts === 0 ? 'PAUSED' : 'speed ' + st.ts + 'x'}${scene.auto ? ' · auto-travel' : ''}`);   // current speed HUD me
     // night overlay: 19-21 ramp up, 21-4 full, 4-6 ramp down (alpha max 0.5)
     const a = (h >= 21 || h < 4) ? 1 : (h >= 19 ? (h - 19) / 2 : (h < 6 ? (6 - h) / 2 : 0)), na = Math.round(a * 0.5 * 50) / 50;
     if (S.lastNight !== na) { S.lastNight = na; $('ow-night').style.opacity = na; }
@@ -74,6 +78,6 @@ const GKOW = (function () {
     }
   }
 
-  return { init, bind, unbind, update, showSettlement, closeMenu, setFollow, setPerf, toast };
+  return { init, bind, unbind, update, showSettlement, closeMenu, setFollow, setPerf, setSpeed, toast };
 })();
 // end of overworld-ui.js -- naya HUD element: init() mein DOM, update() mein value, CSS = overworld.css. Settlement actions = OverworldScene.action(act,id).
