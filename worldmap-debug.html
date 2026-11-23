@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crown Basin - map debug</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1626;color:#fff;font:14px system-ui,sans-serif;overflow:hidden;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #bar{position:fixed;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 16px)}
+  #bar button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid #fff5;border-radius:8px;background:#000a;color:#fff;font:inherit}
+  #bar button.on{background:#2a6fdb}
+  #info{position:fixed;left:8px;bottom:8px;background:#000a;padding:6px 10px;border-radius:8px;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="bar"></div><div id="info">loading...</div>
+<script>
+/* worldmap-debug.html -- Crown Basin map ko ek page par dikhata hai (Phase 1A review tool, game ka hissa nahi).
+ * KAISE KAAM KARTA HAI: data/worldmap.json (settlements, roads) + worldmap.bin (terrain/owner) padhta hai; ground = baked chunk PNGs
+ * (assets/worldmap/chunk_x_y.png, sirf jo screen par ho woh lazy load). Overlays: region tint, names, settlement icons.
+ * Drag = pan, wheel / pinch = zoom, buttons = toggles. Koi Phaser nahi, koi per-frame allocation nahi (sirf redraw on change).
+ * URL: worldmap-debug.html#z=2,x=80,y=80  (zoom, centre cell). */
+const cv = document.getElementById('c'), g = cv.getContext('2d'), info = document.getElementById('info'), bar = document.getElementById('bar');
+let M = null, bin = null, imgs = {}, view = { x: 80, y: 80, z: 0 }, opt = { names: true, tint: true, icons: true, grid: false }, dirty = true, dpr = 1;
+const TN = ['deep', 'shallow', 'river', 'grass', 'forest', 'jungle', 'desert', 'steppe', 'hill', 'mountain', 'swamp', 'plaza'];
+function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; if (!view.z) view.z = Math.min(cv.width, cv.height) / (160 * 16) ; dirty = true; }
+addEventListener('resize', resize);
+function chunk(x, y) {                                   // lazy load; 1 image per chunk (yeh badlo to cache policy badlegi)
+  const k = x + '_' + y; let im = imgs[k];
+  if (!im) { im = imgs[k] = new Image(); im.onload = () => { dirty = true; }; im.src = M.files.chunk.replace('{x}', x).replace('{y}', y); }
+  return im;
+}
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b1626'; g.fillRect(0, 0, cv.width, cv.height);
+  const z = view.z, px = M.cell, cpx = M.chunkPx, ox = cv.width / 2 - view.x * px * z, oy = cv.height / 2 - view.y * px * z;
+  g.imageSmoothingEnabled = z < 1;
+  for (let cy = 0; cy < M.chunks; cy++) for (let cx = 0; cx < M.chunks; cx++) {
+    const sx = ox + cx * cpx * z, sy = oy + cy * cpx * z, sw = cpx * z;
+    if (sx > cv.width || sy > cv.height || sx + sw < 0 || sy + sw < 0) continue;       // culling
+    const im = chunk(cx, cy); if (im.complete && im.naturalWidth) g.drawImage(im, sx, sy, sw + 0.5, sw + 0.5);
+  }
+  if (opt.tint) {
+    for (let y = 0; y < 160; y++) for (let x = 0; x < 160; x++) {
+      const o = bin[25600 + y * 160 + x]; if (o > 7) continue; const sx = ox + x * px * z, sy = oy + y * px * z;
+      if (sx > cv.width || sy > cv.height || sx + px * z < 0 || sy + px * z < 0) continue;
+      if ((bin[y * 160 + x] & 15) < 3) continue; g.fillStyle = M.civs[o].color + '33'; g.fillRect(sx, sy, px * z + 1, px * z + 1);
+    }
+  }
+  if (opt.grid) { g.strokeStyle = '#fff3'; g.beginPath(); for (let i = 0; i <= 10; i++) { g.moveTo(ox + i * cpx * z, oy); g.lineTo(ox + i * cpx * z, oy + 10 * cpx * z); g.moveTo(ox, oy + i * cpx * z); g.lineTo(ox + 10 * cpx * z, oy + i * cpx * z); } g.stroke(); }
+  if (opt.icons) {
+    g.font = 'bold ' + Math.round(13 * dpr) + 'px system-ui'; g.textAlign = 'center'; g.lineWidth = 3 * dpr; g.strokeStyle = '#000';
+    for (const s of M.settlements) {
+      const sx = ox + (s.x + .5) * px * z, sy = oy + (s.y + .5) * px * z; if (sx < -80 || sy < -30 || sx > cv.width + 80 || sy > cv.height + 30) continue;
+      const civ = M.civs.find(c => c.id === s.civ), col = civ ? civ.color : '#fff', r = ({ capital: 9, free_town: 9, town: 7, castle: 7, village: 5, vale: 7 }[s.kind]) * dpr;
+      g.fillStyle = col; g.strokeStyle = '#111'; g.lineWidth = 2 * dpr; g.beginPath();
+      if (s.kind === 'castle') g.rect(sx - r, sy - r, 2 * r, 2 * r); else g.arc(sx, sy, r, 0, 6.3); g.fill(); g.stroke();
+      if (s.kind === 'capital' || s.kind === 'free_town') { g.strokeStyle = '#fff'; g.beginPath(); g.arc(sx, sy, r + 3 * dpr, 0, 6.3); g.stroke(); }
+      if (opt.names) { g.lineWidth = 3 * dpr; g.strokeStyle = '#000'; g.fillStyle = '#fff'; g.strokeText(s.name, sx, sy + r + 14 * dpr); g.fillText(s.name, sx, sy + r + 14 * dpr); }
+    }
+  }
+  const cxr = Math.floor(view.x), cyr = Math.floor(view.y), b = bin[cyr * 160 + cxr];
+  info.textContent = M.name + ' seed ' + M.seed + ' | zoom ' + z.toFixed(2) + ' | centre ' + cxr + ',' + cyr + ' ' + TN[b & 15] + (b & 128 ? ' +road' : '') + ' | settlements ' + M.settlements.length + ' roads ' + M.edges.length;
+}
+function loop() { if (M && bin && dirty) { dirty = false; draw(); } requestAnimationFrame(loop); }
+// ---- input: drag pan, wheel zoom, 2-finger pinch
+const P = new Map(); let pd = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); pd = 0; });
+cv.addEventListener('pointerup', e => P.delete(e.pointerId)); cv.addEventListener('pointercancel', e => P.delete(e.pointerId));
+cv.addEventListener('pointermove', e => {
+  const p = P.get(e.pointerId); if (!p) return; const s = 16 * view.z / dpr;
+  if (P.size === 1) { view.x -= (e.clientX - p.x) / s; view.y -= (e.clientY - p.y) / s; }
+  p.x = e.clientX; p.y = e.clientY;
+  if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pd) zoomBy(d / pd); pd = d; }
+  dirty = true;
+});
+function zoomBy(f) { view.z = Math.max(0.12, Math.min(4, view.z * f)); dirty = true; }
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+function mk(label, key) { const b = document.createElement('button'); b.textContent = label; b.className = opt[key] ? 'on' : ''; b.onclick = () => { opt[key] = !opt[key]; b.className = opt[key] ? 'on' : ''; dirty = true; }; bar.appendChild(b); }
+mk('Names', 'names'); mk('Region tint', 'tint'); mk('Icons', 'icons'); mk('Chunk grid', 'grid');
+for (const [t, f] of [['+', 1.3], ['-', 1 / 1.3]]) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => zoomBy(f); bar.appendChild(b); }
+Promise.all([fetch('data/worldmap.json').then(r => r.json()), fetch('data/worldmap.bin').then(r => r.arrayBuffer())]).then(([m, b]) => {
+  M = m; bin = new Uint8Array(b); resize(); const h = location.hash.match(/z=([\d.]+),x=(\d+),y=(\d+)/); if (h) { view.z = +h[1]; view.x = +h[2]; view.y = +h[3]; } dirty = true;
+}).catch(e => { info.textContent = 'load error: ' + e; });
+loop();
+// END worldmap-debug.html -- dev-only viewer. Game ke liye OverworldScene (Phase 1B) alag banega.
+</script></body></html>

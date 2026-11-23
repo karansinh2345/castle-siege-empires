@@ -3,6 +3,9 @@
 Mount & Blade-style campaign, light-weight. **Explore Village replace nahi hota**: Overworld (naya `OverworldScene`) + settlement me "Enter" -> existing isometric Explore (`GameScene`).
 Rule: sim = PURE logic (`src/systems/world-sim.js`, no Phaser/DOM, seeded `rng()`, no Date/Math.random). Render = `OverworldScene.js`. UI = DOM.
 
+## 0. Status
+Phase 1A DONE: `tools/build_worldmap.py` (seed 722) -> data/worldmap.json+bin, assets/worldmap/ (100 chunks + minimap), `docs/worldmap_preview.png`, viewer `worldmap-debug.html`. Spare naam list JSON `spare` me.
+
 ## 1. Map design
 - **160x160 cell** continent, 1 cell = 16 px -> 2560x2560 px world. Original fantasy geography (real-world map nahi).
 - Centre = **The Crossing** (neutral free town, purana plaza/crossroads). Iske charon taraf 8 civ regions (pie-slice jaisa ring), har ek ka biome:
@@ -10,7 +13,7 @@ Rule: sim = PURE logic (`src/systems/world-sim.js`, no Phaser/DOM, seeded `rng()
 - Features: rivers, mountain ridges, forests, roads, **passes/chokepoints** (mountain gaps = 1-3 cell wide). Plus neutral **Hollow Vale** (Hollow King ka hint, STORY.md ch.7).
 - **Settlements ~50**: har civ = 1 capital + 1 town + 1-2 castles + 3 villages (~6) = 48, + Crossing + Hollow Vale = 50. Hard cap `MAXS = 56`.
   *Note:* tumhari naam-list me har civ ke ~9 naam hain (capital+3 town+2 castle+3-4 village = ~75), ye "~48 settlements" cap se takrata hai. Main har civ ke pehle naam rakhunga: capital, 1 town, 1-2 castle, 3 village; baaki naam `spare` list me (data/worldmap.json) -- baad me zarurat par add ho sakte hain.
-- **Road graph**: node = settlement, edge = road (polyline cells). ~110 edges. Capital <-> Crossing trunk roads (4 raste), region ke andar mesh.
+- **Road graph**: node = settlement, edge = road (polyline cells). ~73 edges (generated). Capital <-> Crossing trunk roads (4 raste), region ke andar mesh.
 
 ## 2. Data layout (sab typed arrays / fixed pools, hot path me alloc nahi)
 | Data | Layout | Size |
@@ -24,7 +27,7 @@ Rule: sim = PURE logic (`src/systems/world-sim.js`, no Phaser/DOM, seeded `rng()
 | Troops per party: tier counts `Uint16[P*5*roles]` (tier 1-5) -- individual unit objects nahi | MAXP*15 | ~2.4 KB |
 | Quests | MAXQ=6 active (struct-of-arrays) | <1 KB |
 | Ground **chunk PNGs** (baked by `tools/build_worldmap.py`): 16x16 cells = 256x256 px, 10x10=100 chunks, lazy load + LRU pool **24 textures** | 256 KB each | **6 MB GPU** |
-| Static JSON `data/worldmap.json` (names, graph, quest templates alag `data/quests.json`) | once parse | ~60 KB RAM |
+| Static `data/worldmap.json` (16 KB: names, graph, spare names; quests alag `data/quests.json`) + `data/worldmap.bin` (51 KB: terrain byte [bit7=road] + owner byte) | once load | ~70 KB RAM |
 
 Texture budget: chunk pool 6 MB + settlement/party icons atlas (<=1024x512 = 2 MB) + minimap canvas 160x160 (100 KB) = **~9 MB** (Explore scene ke 22+9 MB se bahut kam; dono scenes ek saath nahi chalte, Overworld pause par `textures.remove`). Koi 2048+ sheet nahi.
 
