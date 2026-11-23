@@ -99,6 +99,11 @@ const GKUI = (function () {
     b._t2 = setTimeout(() => { b.classList.add('gk-hide'); l.classList.remove('gk-hide'); }, LOC_BANNER_MS + 650);
   }
   function hideLocation() { const b = $('gk-locban'), l = $('gk-loclab'); if (!b) return; clearTimeout(b._t1); clearTimeout(b._t2); b.classList.remove('on'); b.classList.add('gk-hide'); l.classList.add('gk-hide'); }
+  /* Campaign skirmish khatam: result OverworldScene.battleResult mein, BattleScene band, Overworld wapas (OverworldScene.create result apply karta hai) */
+  function finishSkirmish(scene) {
+    const sim = scene.sim, k = scene.cfg.skirmish; OverworldScene.battleResult = { win: sim.winner === 0, lost0: sim.lost[0], kills0: sim.kills[0], armyP: k.armyP, armyE: k.armyE, i: k.i };
+    $('gk-result').classList.add('gk-hide'); S.game.scene.stop('BattleScene'); unbindBattle(); S.game.scene.start('OverworldScene');
+  }
   function resetJoy() { S.joy.active = false; S.joy.x = S.joy.y = 0; S.joy.run = false; const k = document.querySelector('#gk-joy i'); if (k) k.style.transform = ''; }
   function startBattle() {
     const rng = (() => { let a = (Date.now() ^ 0x5bd1e995) >>> 0; return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; })();
@@ -169,6 +174,7 @@ const GKUI = (function () {
     const sim = scene.sim, win = sim.winner === 0, r = $('gk-result'); const m = sim.time | 0;
     r.innerHTML = `<h1 style="color:${win ? '#e8c04a' : '#e74c3c'}">${win ? 'VICTORY' : 'DEFEAT'}</h1>
       <div class="gk-sub">${win ? 'Your empire stands alone.' : 'Your castle has fallen.'}<br>Time ${(m / 60) | 0}m ${m % 60}s &nbsp;|&nbsp; Kills ${sim.kills[0]} &nbsp;|&nbsp; Lost ${sim.lost[0]}</div>`;
+    if (scene.cfg.skirmish) { const row0 = el('div', 'gk-row'), c = el('button', 'gk-btn gold big', 'Continue (back to the map)'); c.onclick = () => finishSkirmish(scene); row0.appendChild(c); r.appendChild(row0); r.classList.remove('gk-hide'); return; }   // Campaign Fight: sirf Continue
     const row = el('div', 'gk-row'); const a = el('button', 'gk-btn', 'Play Again'), b = el('button', 'gk-btn alt', 'Menu');
     a.onclick = () => { r.classList.add('gk-hide'); const c = Object.assign({}, S.lastCfg, { seed: (Date.now() & 0x7fffffff) }); S.lastCfg = c; S.game.scene.start('BattleScene', c); }; b.onclick = toMenu;
     row.append(a, b); r.appendChild(row); r.classList.remove('gk-hide');

@@ -89,17 +89,19 @@
   /* settlement par turn-in (deliver/tools/animals) -- Return #completed */
   Campaign.prototype.turnIn = function (s) { return this.sim.questTurnIn(s, this.inv); };
   /* 2 Hz: lord-message proximity + hideout discovery (player <= 14 cell). Return nothing. */
-  Campaign.prototype.poll = function () { const sim = this.sim; sim.questProximity(); for (let h = 0; h < sim.nH; h++) if (!sim.hSeen[h] && sim.hAlive[h] && Math.hypot(sim.hX[h] - sim.pX[0], sim.hY[h] - sim.pY[0]) < 14) sim.hSeen[h] = 1; };
+  Campaign.prototype.poll = function () { const sim = this.sim; sim.questProximity(); const J = sim.J, vi = J.settlements.findIndex(s => s.kind === 'vale'); sim.storyCheck(vi >= 0 && Math.hypot(sim.nav.sx[vi] - sim.pX[0], sim.nav.sy[vi] - sim.pY[0]) < 6);   // story milestones (Hollow Vale ke paas = 3rd)
+    if (sim.siege && Math.hypot(sim.nav.sx[sim.siege.s] - sim.pX[0], sim.nav.sy[sim.siege.s] - sim.pY[0]) > 3) sim.cancelSiege();                                  // door gaye => siege khatam
+     for (let h = 0; h < sim.nH; h++) if (!sim.hSeen[h] && sim.hAlive[h] && Math.hypot(sim.hX[h] - sim.pX[0], sim.hY[h] - sim.pY[0]) < 14) sim.hSeen[h] = 1; };
   /* hostile party jo player ke 2.2 cell ke andar hai (bandits hamesha; lord/patrol tabhi jab relation <= -20). -1 = koi nahi */
   Campaign.prototype.findEncounter = function () {
     const sim = this.sim; if (sim.t < sim.encImmune || sim.size(0) <= 0) return -1; let b = -1, bd = 2.2 * 2.2;
-    for (let i = 1; i < WorldSimC().MAXP; i++) { if (!sim.pAlive[i]) continue; const ty = sim.pType[i]; if (!(ty === 4 || ((ty === 0 || ty === 3) && sim.plRel[sim.pFac[i]] <= -20))) continue;
+    for (let i = 1; i < WorldSimC().MAXP; i++) { if (!sim.pAlive[i]) continue; const ty = sim.pType[i]; if (!sim.hostileToPlayer(i)) continue;                                                      // bandits / war ke dushman / relation <= -20
       const dx = sim.pX[i] - sim.pX[0], dy = sim.pY[i] - sim.pY[0], d = dx * dx + dy * dy; if (d < bd) { bd = d; b = i; } } return b;
   };
   function WorldSimC() { return root.WorldSim.C; }
   Campaign.prototype.odds = function (i) { const r = this.sim.power(0) / Math.max(1, this.sim.power(i)); return r >= 1.5 ? 'Easy' : (r >= 0.9 ? 'Even' : (r >= 0.6 ? 'Risky' : 'Deadly')); };
   /* encounter: Attack (auto-resolve) / Retreat (speed se chance) */
-  Campaign.prototype.encAttack = function (i) { const sim = this.sim; const r = sim.autoResolve(0, i, 0); sim.encImmune = sim.t + 20; if (!r.win) this.afterDefeat && this.afterDefeat(); else if (sim.pType[i] === 4 || true) { /* kill event */ } return r; };
+  Campaign.prototype.encAttack = function (i) { const sim = this.sim, r = sim.autoResolve(0, i, 0); sim.encImmune = sim.t + 20; if (!r.win) this.inv.fill(0, 0, 6); return r; };   // haar => cargo bhi gaya
   Campaign.prototype.encRetreat = function (i) {
     const sim = this.sim, s0 = sim._speed(0), si = sim._speed(i), p = Math.max(0.15, Math.min(0.9, 0.5 * s0 / si)); sim.encImmune = sim.t + 25;
     if (sim.rng() < p) return { escaped: true }; sim.pMorale[0] = Math.max(0, sim.pMorale[0] - 10); return { escaped: false, result: this.encAttack(i) };
@@ -109,6 +111,27 @@
     const sim = this.sim; let won = 0, lost = 0, loot = 0, lastWin = true;
     for (let i = 1; i < WorldSimC().MAXP && lastWin; i++) if (sim.pAlive[i] && sim.pType[i] === 4 && sim.pHide[i] === h) { const r = sim.autoResolve(0, i, 0); if (r.win) { won++; loot += r.loot; sim.questEvent('kill', i); } else { lastWin = false; lost = r.lossA; } }
     if (lastWin) sim.clearHideout(h); return { win: lastWin, parties: won, loot, lost };
+  };
+  /* ---------- Phase 5: Fight (battle-sim), siege/capture, factions ---------- */
+  /* "Fight": existing battle-sim (BattleScene) ko 2-team skirmish config -- player vs us party; army <= 40 sprites/side (ratio barkarar). */
+  Campaign.prototype.skirmishCfg = function (i) {
+    const sim = this.sim, J = sim.J, sp = sim.size(0), se = sim.size(i), k = Math.min(1, 40 / Math.max(sp, se, 1)), T = sim.plTroops; let bc = 5, bn = 0;
+    for (let c = 0; c < 8; c++) { let n = 0; for (let q = 0; q < 15; q++) n += T[c * 15 + q]; if (n > bn) { bn = n; bc = c; } }                               // player ka dominant civ
+    let ec = sim.pFac[i] < 8 ? sim.pFac[i] : (i + 3) % 8; if (ec === bc) ec = (ec + 1) % 8; const others = []; for (let c = 0; c < 8 && others.length < 2; c++) if (c !== bc && c !== ec) others.push(c);
+    return { civs: [J.civs[bc].id, J.civs[ec].id, J.civs[others[0]].id, J.civs[others[1]].id], armies: [Math.max(8, Math.round(sp * k)), Math.max(6, Math.round(se * k)), 0, 0], army: Math.max(8, Math.round(sp * k)),
+      mapSize: 44, quality: 'auto', seed: (sim.stepN ^ (i * 7919)) & 0x7fffffff, skirmish: { i, armyP: Math.max(8, Math.round(sp * k)), armyE: Math.max(6, Math.round(se * k)) } };
+  };
+  /* BattleScene result -> casualties party mein wapas (fraction lost/army), loot/renown/xp, haar => playerDefeated. Return resText-shape. */
+  Campaign.prototype.applyBattle = function (r) {
+    const sim = this.sim, i = r.i, alive = sim.pAlive[i] === 1, sb = alive ? sim.size(i) : 0, fracP = Math.min(1, r.lost0 / Math.max(1, r.armyP)), fracE = Math.min(1, r.kills0 / Math.max(1, r.armyE));
+    const lossA = Math.min(sim.size(0), Math.round(sim.size(0) * fracP)); sim.removeTroops(0, lossA); const res = { win: r.win, lossA, lossB: Math.round(sb * (r.win ? 1 : fracE)), loot: 0, renown: 0 };
+    if (alive) { if (r.win) { res.loot = Math.round((sim.pGold[i] || 0) + sb * 12); res.renown = Math.max(1, Math.round(sb / 6)); sim.pGold[0] += res.loot; sim.addRenown(res.renown); sim.gainXp(sb * 3); sim.kills += sb; const ty = sim.pType[i]; if (ty === 4) sim.questEvent('kill', i); sim._defeated(i); } else { sim.removeTroops(i, res.lossB); } }
+    if (!r.win) { res.penalty = sim.playerDefeated().text; this.inv.fill(0, 0, 6); } sim.encImmune = sim.t + 25; return res;
+  };
+  Campaign.prototype.siegeInfo = function (s) { const sim = this.sim; return { garrison: sim.sGar[s], militia: sim.sMil[s], defPower: Math.round(sim.defPower(s)), myPower: Math.round(sim.power(0)), owner: sim.factionName(sim.sOwner[s]), loyalty: Math.round(sim.sLoy[s]) }; };
+  Campaign.prototype.factionList = function () {
+    const sim = this.sim, out = []; for (let f = 0; f < 8; f++) { let wars = ''; for (let e = 0; e < 8; e++) if (sim.isWar(f, e)) wars += (wars ? ', ' : '') + sim.J.civs[e].name; let fie = 0; for (let s = 0; s < sim.S; s++) if (sim.sOwner[s] === f) fie++;
+      out.push({ f, name: sim.J.civs[f].name, rel: sim.plRel[f] | 0, favor: sim.favor[f], rank: sim.rankName(f), canJoin: sim.rankOf(f) >= 1 && sim.plFac !== f, mine: sim.plFac === f, wars, fiefs: fie }); } return out;
   };
   root.Campaign = Campaign;
   if (typeof module !== 'undefined') module.exports = { Campaign };

@@ -6,6 +6,7 @@
 const fs = require('fs'), path = require('path'), v8 = require('v8'), vm = require('vm');
 v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc');
 const { WorldNav } = require('../src/systems/world-nav.js'), { WorldSim } = require('../src/systems/world-sim.js'); require('../src/systems/world-sim-ext.js');
+let CampaignSave = null; try { CampaignSave = require('../src/systems/save.js').CampaignSave; } catch (e) { /* Phase 6 ke baad */ }
 let Campaign = null; try { Campaign = require('../src/systems/campaign.js').Campaign; } catch (e) { /* Phase 3+ ke baad */ }
 const rd = f => fs.readFileSync(path.join(__dirname, '..', f));
 const J = JSON.parse(rd('data/worldmap.json')), bin = new Uint8Array(rd('data/worldmap.bin')), D = JSON.parse(rd('data/campaign.json')); D.quests = JSON.parse(rd('data/quests.json'));
@@ -47,6 +48,34 @@ let p4OK = true;
   p4OK = off >= 0 && r.ok && sim.activeQuests() >= 1 && sim.nH >= 3 && nb > 0 && res && typeof res.win === 'boolean' && sim.hAlive[0] === 0 && sim.hCool[0] === 14;
   console.log(`phase4: hideouts ${sim.nH}, bandit parties @60d ${nb}, quest offer ${off >= 0 ? 'found+accepted (' + sim.questText(r.q) + ', reward ' + sim.qRew[r.q] + 'g, ends day ' + sim.qEnd[r.q] + ')' : 'NONE'}, auto-resolve ${res ? (res.win ? 'win' : 'loss') + ' loss ' + res.lossA + '/' + res.lossB : 'n/a'}, hideout cleared cooldown ${sim.hCool[0]} | ${p4OK ? 'OK' : 'FAIL'}`);
 }
+// ---- Phase 5 sanity: siege+capture, sack/develop, rebellion rule, favor/join/declare war, defeat (no game over), story, fief income ----
+let p5OK = true;
+{
+  const sim = new WorldSim(J, nav, D, 11); for (let k = 0; k < 30 * C.DAY_STEPS; k++) sim.step();
+  let v = -1; for (let s = 0; s < sim.S; s++) if (sim.sKind[s] === 0 && sim.sOwner[s] < 8) { v = s; break; }
+  sim.setPlayer(nav.sx[v], nav.sy[v]); sim.plTroops[75] = 60; sim.plTroops[85] = 20; sim.syncPlayer(); sim.pGold[0] = 500; const owner0 = sim.sOwner[v], ok1 = sim.startSiege(v); const day0 = sim.day;
+  for (let k = 0; k < 3.2 * C.DAY_STEPS; k++) sim.step(); const cap = sim.sOwner[v] === 9 && sim.capPending === v; const loot = sim.sackOrDevelop(v, true);
+  const fief0 = sim.pGold[0]; sim.advanceDays(2); const fiefOK = sim.pGold[0] !== fief0 || sim.fiefs > 0;
+  sim.sLoy[v] = 10; sim.sMil[v] = 100; sim.sGar[v] = 5; sim.advanceDays(1); const reb = sim.sOwner[v] !== 9;
+  sim.addFavor(2, 450); const joined = sim.joinFaction(2) && sim.plFac === 2 && sim.plRank === 2, war = sim.declareWar(6 === sim.plFac ? 5 : 6);
+  const g0 = sim.pGold[0]; sim.plTroops.fill(0); sim.plTroops[75] = 1; sim.syncPlayer(); const df = sim.playerDefeated(); const alive = sim.size(0) >= 8 && df.node >= 0;
+  sim.storyFlags = 0; let st = 0; const eo = [0, 0, 0, 0]; sim.storyCheck(false); while (sim.popEvent(eo)) if (eo[0] === C.EV_STORY) st++;
+  let capEv = a.ev[4]; p5OK = ok1 && cap && loot > 0 && fiefOK && reb && joined && alive && st >= 1;
+  console.log(`phase5: siege ${ok1 ? 'started' : 'FAIL'} -> capture ${cap ? 'OK' : 'FAIL'} (owner ${owner0}->${sim.sOwner[v] === 9 ? 'player' : sim.sOwner[v]}), sack loot ${loot}g, rebellion rule ${reb ? 'OK' : 'FAIL'}, favor/join ${joined ? 'OK' : 'FAIL'}, declare war ${war}, defeat -> volunteers ${alive ? 'OK (no game over)' : 'FAIL'}, story events ${st}, AI captures over 365d ${capEv} | ${p5OK ? 'OK' : 'FAIL'}`);
+}
+// ---- Phase 6: save/load roundtrip (determinism), size < 60 KB, corrupt-save fallback, slots/meta ----
+let p6OK = true;
+if (CampaignSave && Campaign) {
+  const mock = (() => { const m = {}; return { setItem: (k, v) => { m[k] = String(v); }, getItem: k => (k in m ? m[k] : null), removeItem: k => { delete m[k]; }, _m: m }; })();
+  const simA = new WorldSim(J, nav, D, 321), campA = new Campaign(simA, null), stA = { x: 40.5, y: 50.5, ts: 4, region: 5, day0: 1, time: 0 };
+  for (let k = 0; k < 50 * C.DAY_STEPS; k++) simA.step(); campA.buy(0, 0, 5); simA.pGold[0] = 2000; simA.acceptQuest([...simA.oType].findIndex(t => t >= 0)); simA.addFavor(2, 130);
+  const obj = CampaignSave.make(simA, campA, stA), w = CampaignSave.write('1', obj, simA, mock), bytes = w.bytes || 0;
+  const simB = new WorldSim(J, nav, D, 321), campB = new Campaign(simB, null), stB = {}; CampaignSave.apply(CampaignSave.read('1', mock), simB, campB, stB);
+  const h0 = simA.hash() === simB.hash(); for (let k = 0; k < 25 * C.DAY_STEPS; k++) { simA.step(); simB.step(); } const hSame = simA.hash() === simB.hash();
+  mock.setItem('gk-camp-2', '{"v":1,"a":{"sOwner":[1,2]},"n":{}}'); const bad = CampaignSave.read('2', mock) === null && mock.getItem('gk-camp-bad-2') !== null; mock.setItem('gk-camp-3', 'not json{{'); const bad2 = CampaignSave.read('3', mock) === null;
+  const lst = CampaignSave.list(mock); p6OK = w.ok && bytes < 60 * 1024 && h0 && hSame && bad && bad2 && lst.length === 1 && stB.x === 40.5 && stB.ts === 4;
+  console.log(`phase6: save ${bytes} B (limit 61440) | load hash match ${h0 ? 'OK' : 'FAIL'} | continue 25 days same as original ${hSame ? 'OK' : 'FAIL'} | corrupt fallback ${bad && bad2 ? 'OK' : 'FAIL'} | slots ${lst.length} | ${p6OK ? 'OK' : 'FAIL'}`);
+}
 // ---- Campaign (trade/recruit/party) sanity: 40 din sim ke baad ----
 let campOK = true;
 if (Campaign) {
@@ -58,6 +87,6 @@ if (Campaign) {
   const st = cp.stacks(); sim.plXp[st[0].idx] = 1000; let up = cp.upgrade(st[0].idx, 1); campOK = campOK && rs && st.length > 0 && up.ok && cp.disband(st[0].idx, 1).ok;
   console.log(`campaign: arbitrage best margin ${(best.m * 100).toFixed(0)}% -> 10-unit round trip profit ${rt.toFixed(0)}g | recruit ${rs ? 'OK' : 'FAIL'} | upgrade ${up.ok ? 'OK' : 'FAIL (' + up.msg + ')'} | ${campOK ? 'OK' : 'FAIL'}`);
 }
-const ok = campOK && p4OK && a.bad === 0 && det && msDay < 60 && a.maxStep < 50 && (a.heap[2] - a.heap[0]) < 6 && a.cnt[0] > 0 && a.cnt[1] + a.cnt[2] > 0;
+const ok = campOK && p4OK && p5OK && p6OK && a.bad === 0 && det && msDay < 60 && a.maxStep < 50 && (a.heap[2] - a.heap[0]) < 6 && a.cnt[0] > 0 && a.cnt[1] + a.cnt[2] > 0;
 if (!ok) console.log('FAIL: world-sim budget/determinism/invariants'); process.exit(ok ? 0 : 1);
 // end of bench-world.js

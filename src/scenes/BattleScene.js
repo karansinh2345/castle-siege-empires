@@ -29,7 +29,8 @@ class BattleScene extends Phaser.Scene {
   create() {
     const cfg = this.cfg, man = window.ASSET_MANIFEST, C = BattleSim.C, N = cfg.mapSize;
     this.N = N; Iso.setMap(N); this.ox = Iso.ox; this.oy = Iso.oy;
-    this.sim = new BattleSim({ seed: cfg.seed, mapSize: N, army: cfg.army, roster: window.ROSTER,
+    this.sim = new BattleSim({ seed: cfg.seed, mapSize: N, army: cfg.army, armies: cfg.armies, roster: window.ROSTER,   // armies = Campaign 'Fight' (per-team size; 0 = team nahi) -- FIX: pehle cfg.armies sim tak pahunchta hi nahi tha
+     
       teams: cfg.civs.map((c, i) => ({ civ: c, human: i === 0 })) });
     this.acc = 0; this.paused = false; this.lowQ = cfg.quality === 'low'; this.autoQ = cfg.quality === 'auto';
     this.frameN = 0; this.fpsAcc = 0; this.fpsN = 0; this.simMs = 0; this.simMax = 0; this.showPerf = false; this.resultShown = false; this.visCount = 0;

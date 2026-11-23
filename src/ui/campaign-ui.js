@@ -5,10 +5,10 @@
  *   Data/logic = scene.camp (Campaign, src/systems/campaign.js) + scene.sim (WorldSim). Trade: price hint (green = sasta/achha, red = mehnga), trend arrow (kal se), best sell nearby.
  * Naya screen: TABS mein entry + render_<tab>() + act() mein actions. CSS = campaign.css. */
 const GKCamp = (function () {
-  const S = { sc: null, tab: 'trade', sid: -1, root: null, body: null, prevTs: 1, msg: '', open: false, enc: null, hid: -1, defRes: null };
+  const S = { sc: null, tab: 'trade', sid: -1, root: null, body: null, prevTs: 1, msg: '', open: false, enc: null, hid: -1, defRes: null, siegeS: -1, capS: -1, storyK: 0 };
   const $ = id => document.getElementById(id);
   const TABS = [['trade', 'Trade'], ['recruit', 'Recruit'], ['quests', 'Quests'], ['party', 'Party'], ['journal', 'Journal'], ['factions', 'Factions']];
-  const SPECIAL = { enc: 1, defend: 1, hideout: 1 };                            // modal screens bina tab bar ke
+  const SPECIAL = { enc: 1, defend: 1, hideout: 1, siege: 1, capture: 1, story: 1 };                            // modal screens bina tab bar ke
   const f0 = v => Math.round(v), f1 = v => (Math.round(v * 10) / 10).toFixed(1);
   const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
@@ -36,7 +36,7 @@ const GKCamp = (function () {
     S.root.querySelector('.cp-tabs').innerHTML = TABS.filter(t => (t[0] === 'journal' || t[0] === 'factions') ? !!(window.GKCampX && GKCampX[t[0]]) : (st ? true : (t[0] !== 'trade' && t[0] !== 'recruit' && t[0] !== 'quests')))   /* Journal/Factions tab tabhi jab Phase 4/5 register karein */.map(t => `<button class="gk-btn alt${t[0] === S.tab ? ' on' : ''}" data-tab="${t[0]}">${t[1]}</button>`).join('');
     S.root.querySelector('.cp-msg').textContent = S.msg;
     if (SPECIAL[S.tab]) S.root.querySelector('.cp-tabs').innerHTML = '';
-    const X = window.GKCampX || {}, fn = { trade: tradeHtml, recruit: recruitHtml, party: partyHtml, quests: X.quests, journal: X.journal, factions: X.factions, enc: X.enc, defend: X.defend, hideout: X.hideout }[S.tab];
+    const X = window.GKCampX || {}, fn = { trade: tradeHtml, recruit: recruitHtml, party: partyHtml, quests: X.quests, journal: X.journal, factions: X.factions, enc: X.enc, defend: X.defend, hideout: X.hideout, siege: X.siege, capture: X.capture, story: X.story }[S.tab];
     S.body.innerHTML = fn ? fn(sc, sim, camp, sid) : '<p class="cp-empty">Coming soon</p>'; S.body.scrollTop = top;
   }
 
@@ -80,6 +80,10 @@ const GKCamp = (function () {
   function openEncounter(scene, i) { S.enc = { i, res: null }; open(scene, 'enc', -1); }
   function openDefend(scene) { S.defRes = null; open(scene, 'defend', -1); }
   function openHideout(scene, h) { S.hid = h; open(scene, 'hideout', -1); }
-  return { init, open, close, isOpen, render, state() { return S; }, openEncounter, openDefend, openHideout, refreshMsg(m) { S.msg = m; } };
+  function openSiege(scene, s) { S.siegeS = s; open(scene, 'siege', -1); }
+  function openCapture(scene, s) { S.capS = s; open(scene, 'capture', -1); }
+  function openStory(scene, k) { S.storyK = k; open(scene, 'story', -1); }
+  function openResult(scene, res) { S.enc = { i: -1, res }; open(scene, 'enc', -1); }                   // koi bhi result (battle/siege) modal
+  return { init, open, close, isOpen, render, state() { return S; }, openEncounter, openDefend, openHideout, openSiege, openCapture, openStory, openResult, refreshMsg(m) { S.msg = m; } };
 })();
 // end of campaign-ui.js -- Trade/Recruit/Party. Journal/Factions: Phase 4/5 (window.GKCampX). Buttons: .gk-btn (>=44 px, campaign.css).

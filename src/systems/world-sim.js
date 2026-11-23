@@ -20,7 +20,8 @@
     EV_WAR: 1, EV_PEACE: 2, EV_RAID: 3, EV_CAPTURE: 4, EV_DESERT: 5, EV_BANDIT: 6, EV_QUEST: 7, EV_STORY: 8 };
   const KIND = { village: 0, town: 1, castle: 2, capital: 3, free_town: 4, vale: 5 };
 
-  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  /* mulberry32 + state()/setState() -- save/load ke liye rng ki andar ki value nikal/daal sakte hain (save.js) */
+  function mulberry32(a) { const f = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.state = () => a | 0; f.setState = v => { a = v | 0; }; return f; }
 
   class WorldSim {
     constructor(J, nav, D, seed) {
@@ -264,7 +265,7 @@
       if (cur >= 0 && this.sOwner[cur] === f && (k === C.K_TOWN || k === C.K_CAPITAL || k === C.K_CASTLE) && this.size(i) < target && this.pGold[i] > 60) { const n = Math.min(target - this.size(i), 3 + ((R() * 6) | 0), (this.pGold[i] / this.D.recruitCost[0]) | 0); this.pTier[i * 5] += n; this.pGold[i] -= n * this.D.recruitCost[0]; }   // FIX: gold se zyada recruit nahi (gold negative ho raha tha)
       let e = -1; for (let b = 0; b < 8; b++) if (this.isWar(f, b)) { e = b; break; }
       if (e >= 0 && R() < 0.7 && this.pMorale[i] > 35 && this.size(i) > 25) {
-        let best = -1, bd = 1e9; const pw = this.power(i); /* FIX: sirf jeetne layak target (pehle castle chun ke haar jate the) */ for (let s = 0; s < this.S; s++) if (this.sOwner[s] === e && this.sRaid[s] <= 0 && s !== cur && pw > (this.sMil[s] * 1.2 + this.sGar[s] * 2.5 * (this.sKind[s] === C.K_CASTLE ? 1.5 : 1)) * 1.1) { const d = this.nav.dist[cur * this.S + s]; if (d < bd && d < 320) { bd = d; best = s; } }   // 320 = road-cost range (pehle 160: door ke dushman tak kabhi nahi pahunchte the)
+        let best = -1, bd = 1e9; const pw = this.power(i); /* FIX: sirf jeetne layak target (pehle castle chun ke haar jate the) */ for (let s = 0; s < this.S; s++) if (this.sOwner[s] === e && this.sRaid[s] <= 0 && s !== cur && pw > (this.sMil[s] * 1.2 + this.sGar[s] * 2.5 * (this.sKind[s] === C.K_CASTLE ? 1.5 : 1)) * (this.sKind[s] === C.K_VILLAGE ? 1.1 : 0.5)) { const d = this.nav.dist[cur * this.S + s]; if (d < bd && d < 320) { bd = d; best = s; } }   // 320 = road-cost range (pehle 160: door ke dushman tak kabhi nahi pahunchte the)
         if (best >= 0 && this.goto(i, best)) { this.pGoal[i] = C.G_RAID; return; }
       }
       const own = []; for (let s = 0; s < this.S; s++) if (this.sOwner[s] === f && s !== cur) own.push(s);                                     // daily, <=12 lords => chhota alloc theek (hot step nahi)

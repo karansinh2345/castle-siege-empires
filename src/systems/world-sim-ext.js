@@ -180,7 +180,92 @@
     if (t === QT.clear_hideout) { out.x = this.hX[this.qB[q]]; out.y = this.hY[this.qB[q]]; this.hSeen[this.qB[q]] = 1; return true; }
     if (t === QT.lord_message && this.pAlive[this.qA[q]]) { out.x = this.pX[this.qA[q]]; out.y = this.pY[this.qA[q]]; return true; } return false;
   };
-  /* ---- Phase 5 section (capture / siege / favor / story) is appended below ---- */
+  /* ===================== PHASE 5: capture / siege / favor / factions / defeat / story / AI battles ===================== */
+  C.EV_CAPTURE = 4; C.EV_STORY = 8; C.EV_DEFEAT = 11;
+  const ext0 = P._ext; P._ext = function () { ext0.call(this); this._ext5(); };
+  P._ext5 = function () { this.favor = new Int16Array(10); this.plFac = 9; this.plRank = 0; this.siege = null; this.storyFlags = 0; this.capPending = -1; this.lastDefeat = null; };
+  const KMUL = [1.0, 1.2, 1.5, 1.8, 1.2, 1.0];                                       // defence multiplier by settlement kind (village, town, castle, capital, free, vale)
+  P.rankOf = function (f) { const R = this.D.player.favorRanks, v = this.favor[f]; return v >= R[2] ? 3 : (v >= R[1] ? 2 : (v >= R[0] ? 1 : 0)); };       // favor 100 / 400 / 1000 = Vassal / Warlord / King
+  P.rankName = function (f) { const r = this.rankOf(f); return r ? this.D.player.rankNames[r - 1] : 'none'; };
+  P.addFavor = function (f, n) { if (f < 0 || f > 7) return; this.favor[f] = Math.max(0, Math.min(2000, this.favor[f] + n)); if (f === this.plFac) this.plRank = this.rankOf(f); };
+  /* faction join (favor >= 100 chahiye) -- party us faction ki ho jati hai: uske dushman tumhare dushman, stipend milta hai */
+  P.joinFaction = function (f) { if (f > 7 || this.rankOf(f) < 1 || this.plFac === f) return false; this.plFac = f; this.pFac[0] = f; this.plRank = this.rankOf(f); for (let e = 0; e < 8; e++) if (this.isWar(f, e)) this.plRel[e] = Math.min(this.plRel[e], -30); this.emit(C.EV_QUEST, 110, f); return true; };
+  P.leaveFaction = function () { this.plFac = 9; this.pFac[0] = 9; this.plRank = 0; };
+  P.declareWar = function (a) { const f = this.plFac; if (a === f || a > 7) return false; if (f < 8 && this.plRank < 2) return false; if (this.isWar(f, a)) return false; this._declare(f, a); if (f < 8) this.plRel[a] = Math.min(this.plRel[a], -40); return true; };
+  P.hostileToPlayer = function (i) { const ty = this.pType[i]; if (ty === C.P_BANDIT) return true; if (ty !== C.P_LORD && ty !== C.P_PATROL) return false; const f = this.pFac[i]; return this.isWar(this.pFac[0], f) || this.plRel[f] <= -20; };
+  P.defPower = function (s) { return (this.sMil[s] * 1.2 + this.sGar[s] * 2.5) * KMUL[this.sKind[s]] * (this.sLoy[s] > 70 ? 1.1 : 1); };
+  P._duel = function (pa0, pb0) { const R = this.rng; let pa = pa0, pb = pb0; for (let r = 0; r < 8 && pa > 0 && pb > 0; r++) { const da = pb * 0.14 * (0.7 + 0.6 * R()), db = pa * 0.14 * (0.7 + 0.6 * R()); pa -= da; pb -= db; if (pa < pa0 * 0.08 || pb < pb0 * 0.08) break; } return { win: pa > pb, fa: Math.min(0.95, 1 - Math.max(0, pa) / pa0), fb: Math.min(0.95, 1 - Math.max(0, pb) / pb0) }; };
+  /* settlement par hamla: haste=true => turant assault (dushman +25%); warna startSiege (3 din wait, har din dushman -15%) */
+  P.canAttack = function (s) { const o = this.sOwner[s]; return o !== this.plFac && !(this.plFac < 8 && o === this.plFac) && Math.hypot(this.nav.sx[s] - this.pX[0], this.nav.sy[s] - this.pY[0]) < 2.6; };
+  P.startSiege = function (s) { if (this.siege || !this.canAttack(s)) return false; this.siege = { s, day0: this.day, days: 3 }; return true; };      // 3 = SIEGE_DAYS ("N din wait")
+  P.cancelSiege = function () { this.siege = null; };
+  P.assault = function (s, haste) { return this._storm(s, haste ? 1.25 : Math.pow(0.85, this.siege ? this.day - this.siege.day0 : 0)); };
+  P._storm = function (s, dmul) {
+    if (!this.canAttack(s)) return null; const pa = this.power(0), pb = this.defPower(s) * dmul, d = this._duel(pa, Math.max(1, pb)), sz = this.size(0), loss = Math.round(sz * d.fa * (d.win ? 0.6 : 1));
+    this.removeTroops(0, loss); const old = this.sOwner[s]; this.siege = null; const res = { win: d.win, lossA: loss, lossB: Math.round((this.sMil[s] + this.sGar[s]) * d.fb), s, old, renown: 0, loot: 0 };
+    this.sGar[s] = Math.max(0, (this.sGar[s] * (1 - d.fb)) | 0); this.sMil[s] = Math.max(0, (this.sMil[s] * (1 - d.fb)) | 0);
+    if (d.win) { res.renown = 10 + 6 * KMUL[this.sKind[s]] | 0; this.addRenown(res.renown); this.capture(s, this.plFac < 8 ? this.plFac : 9, true); this.capPending = s; this.gainXp(res.lossB * 4); }
+    else { res.penalty = this.playerDefeated().text; } return res;
+  };
+  P.capture = function (s, newOwner, byPlayer) {
+    const old = this.sOwner[s]; this.sOwner[s] = newOwner; this.sLoy[s] = 30; this.sGar[s] = Math.max(12, (this.sGar[s] * 0.5) | 0); this.sRaid[s] = 0; this.pool.fill(0, s * 9, s * 9 + 9); this._recalc(s); this.emit(C.EV_CAPTURE, s, newOwner);
+    if (byPlayer) { if (this.plFac === 9 && old < 8 && !this.isWar(9, old)) this._declare(9, old); this.plRel[old] = Math.max(-100, this.plRel[old] - 40); for (let f = 0; f < 8; f++) if (this.isWar(f, old)) this.addFavor(f, 30 * KMUL[this.sKind[s]] | 0); if (this.plFac < 8) this.addFavor(this.plFac, 40); }
+  };
+  /* capture ke baad: sack (loot, prosperity -40%, loyalty -20) ya develop (loyalty +10, prosperity +10%) */
+  P.sackOrDevelop = function (s, sack) { if (sack) { const loot = Math.round(this.sProsp[s] * 0.3 + this.sPop[s] * 0.02); this.pGold[0] += loot; this.sProsp[s] *= 0.6; this.sHearth[s] = Math.max(40, (this.sHearth[s] * 0.7) | 0); this.sLoy[s] = Math.max(0, this.sLoy[s] - 20); this._recalc(s); this.capPending = -1; return loot; } this.sLoy[s] = Math.min(100, this.sLoy[s] + 10); this.sProsp[s] *= 1.1; this.capPending = -1; return 0; };
+  /* player haara / party bikhri: 50% pakda (gold -50%, door ke gaon mein chhoda) ya bhaag gaya; kam se kam 8 volunteer -- game over nahi */
+  P.playerDefeated = function () {
+    const R = this.rng, captured = R() < 0.5; let best = -1, bd = 1e9; for (let s = 0; s < this.S; s++) { const d = Math.hypot(this.nav.sx[s] - this.pX[0], this.nav.sy[s] - this.pY[0]) + (this.sOwner[s] === 8 || this.sOwner[s] === this.plFac ? 0 : 25); if (d < bd) { bd = d; best = s; } }
+    let txt; if (captured) { this.pGold[0] = Math.floor(this.pGold[0] / 2); txt = 'You were captured and released after a ransom (half your gold).'; for (let k = 0; k < 2000; k++) this.step(); } else txt = 'You escaped in the chaos with what you could carry.';
+    const T = this.plTroops; if (this.size(0) < 8) { T[this.sOwner[best] < 8 ? this.sOwner[best] * 15 : 75] += 8; txt += ' Local volunteers join you.'; } this.syncPlayer(); this.pMorale[0] = 40; this.lastDefeat = { node: best, captured, text: txt };
+    this.emit(C.EV_DEFEAT, best, captured ? 1 : 0); return this.lastDefeat;
+  };
+  /* AI parties jo haar jaayein: lord kabhi marta nahi (rout: 8 T1, morale 25, ghar bhaagta), baaki khatam */
+  P._defeated = function (i) { if (this.pType[i] === C.P_LORD) { const o = i * 5; for (let t = 0; t < 5; t++) this.pTier[o + t] = 0; this.pTier[o] = 8; this.pMorale[i] = 25; this.pGold[i] = 0; const h = this.pHome[i]; if (this.pCur[i] >= 0 && h >= 0 && h !== this.pCur[i]) this.goto(i, h); else this.pState[i] = C.ST_IDLE; this.pTimer[i] = 3; this.pGoal[i] = C.G_HOME; } else this._kill(i); };
+  /* autoResolve ke endings override: lords marte nahi */
+  P.autoResolve = function (a, b, bonusA) {
+    const pa0 = this.power(a), pb0 = this.power(b), bonus = bonusA || 0, A0 = pa0 + bonus, d = this._duel(A0, Math.max(1, pb0)), win = d.win, sa = this.size(a), sb = this.size(b);
+    const own = A0 > 0 ? pa0 / A0 : 1, lossA = Math.round(sa * (win ? d.fa : Math.max(d.fa, 0.5)) * own), lossB = win ? sb : Math.round(sb * d.fb);
+    this.removeTroops(a, lossA); if (this.pAlive[b]) this.removeTroops(b, lossB);
+    const killedType = this.pType[b], loot = win ? Math.round((this.pGold[b] || 0) + sb * 12) : 0, ren = win ? Math.max(1, Math.round(sb / 6)) : 0;
+    if (win && b !== 0 && this.pAlive[b]) this._defeated(b); if (!win && a !== 0 && this.pAlive[a]) this._defeated(a);
+    const res = { win, lossA, lossB, loot, renown: ren, sizeA: sa, sizeB: sb, powA: Math.round(A0), powB: Math.round(pb0) };
+    if (a === 0) { if (win) { this.pGold[0] += loot; this.addRenown(ren); this.gainXp(sb * 3); this.kills += sb; if (killedType === C.P_BANDIT) this.questEvent('kill', b); for (let f = 0; f < 8; f++) if (f !== this.pFac[b] && this.isWar(f, this.pFac[b]) && this.pFac[b] < 8) this.addFavor(f, Math.max(1, (sb / 10) | 0)); } else res.penalty = this.playerDefeated().text; }
+    return res;
+  };
+  /* ---- daily (Phase 5): fief income, rebellion, siege timer, AI vs AI battles + capture, lord respawn, story ---- */
+  const daily4 = P._extDaily;
+  P._extDaily = function () {
+    daily4.call(this); const R = this.rng;
+    let fiefs = 0; for (let s = 0; s < this.S; s++) if (this.sOwner[s] === this.plFac || this.sOwner[s] === 9) {
+      if (this.sOwner[s] !== this.sOrig[s] || this.sOwner[s] === 9) { fiefs++; this.pGold[0] += this.sProsp[s] * 0.003 + this.sHearth[s] * 0.02;                          // fief income/day
+        if (this.sLoy[s] <= 15 && this.sMil[s] > 1.4 * this.sGar[s]) { const o = this.sOrig[s] === 9 ? 8 : this.sOrig[s]; this.sOwner[s] = o; this.sLoy[s] = 45; this.emit(C.EV_CAPTURE, s, o | 256); } } }     // REBELLION (loyalty<=15 AND militia > 1.4*garrison)
+    this.fiefs = fiefs; if (this.plFac < 8) this.pGold[0] += [0, 40, 120, 300][this.plRank] || 0;                                                                                       // faction stipend
+    if (this.siege && this.day - this.siege.day0 >= this.siege.days) { const s = this.siege.s; this.siegeResult = this._storm(s, Math.pow(0.85, this.siege.days)); this.siege = null; this.emit(C.EV_CAPTURE, s, 512 | (this.siegeResult && this.siegeResult.win ? 1 : 0)); }
+    this._aiBattles(R); this._respawnLords(R); this.storyCheck(false);
+  };
+  P._aiBattles = function (R) {
+    for (let i = 1; i < C.MAXP; i++) { if (!this.pAlive[i] || (this.pType[i] !== C.P_LORD && this.pType[i] !== C.P_PATROL)) continue;
+      for (let j = i + 1; j < C.MAXP; j++) { if (!this.pAlive[j] || (this.pType[j] !== C.P_LORD && this.pType[j] !== C.P_PATROL) || !this.isWar(this.pFac[i], this.pFac[j])) continue; if (Math.hypot(this.pX[i] - this.pX[j], this.pY[i] - this.pY[j]) < 6) { this.autoResolve(i, j, 0); break; } } }
+  };
+  /* lord settlement capture (_raid override): jung mein, lord strong (power > 1.6*defence) aur target castle/town/capital => 50% capture */
+  const raid4 = P._raid;
+  P._raid = function (i, s) {
+    if (this.pType[i] === C.P_LORD && this.sKind[s] !== C.K_VILLAGE && this.sKind[s] !== C.K_VALE && this.sOwner[s] !== this.pFac[i]) {                    // AI siege (castle/town/capital): har hamla garrison ghatata hai, kamzor padne par capture
+      const f = this.power(i) / Math.max(1, this.defPower(s));
+      if (f > 1.3 && this.rng() < 0.6) { this.pGold[i] += 150; this._lose(i, 0.12); this.capture(s, this.pFac[i], false); return; }
+      this.sGar[s] = (this.sGar[s] * 0.8) | 0; this.sMil[s] = (this.sMil[s] * 0.9) | 0; this.sProsp[s] = Math.max(300, this.sProsp[s] - 100); this._lose(i, 0.08); this.sRaid[s] = 7; this.emit(C.EV_RAID, s, i); return; }
+    raid4.call(this, i, s);
+  };
+  P._respawnLords = function (R) { /* defeated lords marte nahi (rout) -- yahan sirf safety: cap se kam ho to kuch nahi */ };
+  /* ---- story milestones (data/campaign.json story[]) ---- */
+  P.storyCheck = function (vale) {
+    const S = this.D.story; if (!S) return; for (let k = 0; k < S.length; k++) { if (this.storyFlags & (1 << k)) continue; const w = S[k].when; let ok = false;
+      if (w.type === 'day') ok = this.day >= w.v; else if (w.type === 'renown') ok = this.plRenown >= w.v || (w.alt && this.day >= w.alt); else if (w.type === 'vale') ok = !!vale || this.plRenown >= w.alt; else if (w.type === 'rank') ok = this.plRank >= w.v || this.fiefs >= (w.fiefs || 99);
+      if (ok) { this.storyFlags |= 1 << k; this.emit(C.EV_STORY, k, 0); return; } }                                                   // ek baar mein ek milestone
+  };
+  P.advanceDays = function (n) { for (let k = 0; k < n * C.DAY_STEPS; k++) this.step(); };
+
   WS.QT = QT; WS.NQ = NQ;
   if (typeof module !== 'undefined') module.exports = { WorldSim: WS };
 })(typeof window !== 'undefined' ? window : globalThis);

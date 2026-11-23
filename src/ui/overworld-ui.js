@@ -38,7 +38,7 @@ const GKOW = (function () {
   }
 
   function bind(scene) {
-    S.scene = scene; S.root.classList.remove('gk-hide'); S.civCol = scene.J.civs.map(c => c.color).concat(['#e8e4d8']); S.popId = -1; $('ow-pop').classList.add('gk-hide');
+    S.scene = scene; S.root.classList.remove('gk-hide'); S.civCol = scene.J.civs.map(c => c.color).concat(['#e8e4d8', '#f1c40f']); S.popId = -1; $('ow-pop').classList.add('gk-hide');
     if (!S.miniImg) { S.miniImg = new Image(); S.miniImg.src = scene.J.files.minimap; }
     S.lastNight = -1; S.cacheDay = ''; update(scene);
   }
@@ -71,13 +71,13 @@ const GKOW = (function () {
   function update(scene) {
     const st = scene.st, f = st.time - Math.floor(st.time), h = f * 24, hh = h | 0, mm = ((h - hh) * 6 | 0) * 10, day = Math.floor(st.time) + 1;
     setTxt($('ow-clock'), `${hh >= 6 && hh < 20 ? '☀' : '☾'} Day ${day}  ${hh < 10 ? '0' : ''}${hh}:${mm === 0 ? '00' : mm}`);
-    setTxt($('ow-party'), `Pelayo's warband · ${scene.sim.size(0)} men · ${scene.sim.pGold[0] | 0}g · ${st.ts === 0 ? 'PAUSED' : 'speed ' + st.ts + 'x'}${scene.auto ? ' · auto-travel' : ''}`);   // current speed HUD me
+    setTxt($('ow-party'), `Pelayo's warband · ${scene.sim.size(0)} men · ${scene.sim.pGold[0] | 0}g · ${st.ts === 0 ? 'PAUSED' : 'speed ' + st.ts + 'x'}${scene.auto ? ' · auto-travel' : ''}${scene.sim.siege ? ' · siege ' + Math.max(0, scene.sim.siege.days - (scene.sim.day - scene.sim.siege.day0)) + 'd' : ''}`);   // current speed HUD me
     // night overlay: 19-21 ramp up, 21-4 full, 4-6 ramp down (alpha max 0.5)
     const a = (h >= 21 || h < 4) ? 1 : (h >= 19 ? (h - 19) / 2 : (h < 6 ? (6 - h) / 2 : 0)), na = Math.round(a * 0.5 * 50) / 50;
     if (S.lastNight !== na) { S.lastNight = na; $('ow-night').style.opacity = na; }
     // minimap
     const g = S.mctx, W = 160, J = scene.J; g.clearRect(0, 0, W, W); if (S.miniImg.complete && S.miniImg.naturalWidth) g.drawImage(S.miniImg, 0, 0, W, W); else { g.fillStyle = '#16304f'; g.fillRect(0, 0, W, W); }
-    for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], ci = J.civs.findIndex(c => c.id === s.civ), big = s.kind !== 'village'; g.fillStyle = S.civCol[ci < 0 ? 8 : ci]; g.strokeStyle = '#000'; g.lineWidth = 1; const r = big ? 2.6 : 1.6; g.beginPath(); g.arc(s.x + .5, s.y + .5, r, 0, 6.3); g.fill(); g.stroke(); }
+    for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], ci = scene.sim.sOwner[i], big = s.kind !== 'village'; g.fillStyle = S.civCol[ci < 0 ? 8 : ci]; g.strokeStyle = '#000'; g.lineWidth = 1; const r = big ? 2.6 : 1.6; g.beginPath(); g.arc(s.x + .5, s.y + .5, r, 0, 6.3); g.fill(); g.stroke(); }
     // party + hideout + quest markers (minimap): lords = faction dot, hideouts = laal x, quest target = sunehra diamond
     const sm = scene.sim; for (let i = 1; i < 80; i++) if (sm.pAlive[i] && sm.pType[i] === 0) { g.fillStyle = S.civCol[sm.pFac[i]] || '#fff'; g.fillRect(sm.pX[i] - 1.2, sm.pY[i] - 1.2, 2.4, 2.4); }
     g.strokeStyle = '#ff4030'; g.lineWidth = 1.4; for (let h = 0; h < sm.nH; h++) if (sm.hSeen[h] && sm.hAlive[h]) { g.beginPath(); g.moveTo(sm.hX[h] - 2, sm.hY[h] - 2); g.lineTo(sm.hX[h] + 2, sm.hY[h] + 2); g.moveTo(sm.hX[h] + 2, sm.hY[h] - 2); g.lineTo(sm.hX[h] - 2, sm.hY[h] + 2); g.stroke(); }

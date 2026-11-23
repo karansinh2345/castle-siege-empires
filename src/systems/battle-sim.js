@@ -111,7 +111,8 @@
         this.stat[o] = this.stat[i0] * 4; this.stat[o + 1] = this.stat[i0 + 1] * 1.8; this.stat[o + 2] = this.stat[i0 + 2] + 2;
         this.stat[o + 3] = 1.5; this.stat[o + 4] = 1.4; this.stat[o + 5] = 0.8; this.stat[o + 6] = 0.42; this.stat[o + 7] = 8;
         // army split (infantry 55 / ranged 28 / cavalry 17 %)
-        const A = cfg.army;
+        const A = cfg.armies ? cfg.armies[t] : cfg.army;                                          // Campaign 'Fight': cfg.armies = [player, enemy, 0, 0] (0 = team shuru se khatam)
+        if (A <= 0) { this.teamAlive[t] = 0; this.keepHp[t] = 0; this.rout[t] = 1; this.res[t * 3] = this.res[t * 3 + 1] = this.res[t * 3 + 2] = 0; continue; }
         this.res[t * 3] = Math.round(A * .55); this.res[t * 3 + 1] = Math.round(A * .28); this.res[t * 3 + 2] = A - this.res[t * 3] - this.res[t * 3 + 1];
         this.ordR[t * 4] = this.ordR[t * 4 + 1] = this.ordR[t * 4 + 2] = ORDER_FOLLOW;
         this.spawnT[t] = SPAWN_EVERY * (0.5 + 0.1 * t);
