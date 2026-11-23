@@ -9,7 +9,10 @@ Hit sparks/dust, dying animation, screen shake on charge, sound (battle ambience
 ## v0.4 — Depth
 Elephants/chariots/camels (new art + trample/charge abilities), civ-unique abilities (fire arrows, testudo, swarm...), army builder UI (budget points), morale + routing, relic capture objective.
 
-## v0.5 — Campaign
+## v0.4.0 — Open World Campaign (DONE)
+Crown Basin overworld, world-sim (parties/economy/factions), trade+recruit+party UI, quests+bandits, battle/siege/capture/favor, save/load (3 slots + autosave), time control, tips. See `docs/WORLD.md`, `TASKS.md`. Next: balance tuning, sound, new civ units (elephant/chariot/camel), story chapters 2-8 as campaign scenarios.
+
+## v0.5 — Campaign chapters
 Chapters from `docs/STORY.md`, cutscene text screens, civ unlock + save (localStorage, compact), difficulty levels (bot aggression/economy).
 
 ## v0.6 — Mobile release prep

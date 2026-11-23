@@ -12,8 +12,8 @@
  *   - PWA: beforeinstallprompt pakadta hai (Install button), service worker register (sirf https ya localhost?pwa -- dev mein stale cache nahi). */
 const GKMobile = (function () {
   const KEY = 'gk-settings-v1';
-  const settings = { haptics: true, saver: false };
-  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (typeof o.haptics === 'boolean') settings.haptics = o.haptics; if (typeof o.saver === 'boolean') settings.saver = o.saver; } catch (e) { /* storage band -- defaults */ }
+  const settings = { haptics: true, saver: false, sound: true, speed: 1 };      // sound = abhi audio nahi (flag save hota hai), speed = Campaign default time-speed (1/2/4/8)
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (typeof o.haptics === 'boolean') settings.haptics = o.haptics; if (typeof o.saver === 'boolean') settings.saver = o.saver; if (typeof o.sound === 'boolean') settings.sound = o.sound; if ([1, 2, 4, 8].indexOf(o.speed) >= 0) settings.speed = o.speed; } catch (e) { /* storage band -- defaults */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
 
   let lastVib = 0;

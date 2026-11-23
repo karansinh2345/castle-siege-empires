@@ -105,6 +105,32 @@ const GKCampX = (function () {
     }
     return null;
   };
+
+  /* ===== Phase 6: Save / Settings screen ===== */
+  X.system = function (sc, sim, camp) {
+    const L = {}, nm = { auto: 'Autosave', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' }, S = GKMobile.settings; CampaignSave.list().forEach(m => { L[m.slot] = m; });
+    let h = `<div class="cp-sub">Day ${sim.day + 1} &middot; autosave every game-day. Saves are small (~20 KB) and live in this browser.</div>`;
+    for (const k of ['auto', '1', '2', '3']) { const m = L[k]; h += `<div class="cp-row"><div class="cp-main"><b>${nm[k]}</b><small>${m ? `Day ${m.day} &middot; ${m.gold} g &middot; ${m.size} men &middot; tier ${m.tier}` : 'empty'}</small></div><div class="cp-btns">${k !== 'auto' ? btn('sv_save', 'Save here', `data-k="${k}"`) : ''}${m ? btn('sv_load', 'Load', `data-k="${k}"`, 'alt') + btn('sv_del', 'Delete', `data-k="${k}"`, 'alt') : ''}</div></div>`; }
+    h += `<div class="cp-row"><div class="cp-main"><b>Settings</b><small>Sound ${S.sound ? 'on' : 'off'} &middot; haptics ${S.haptics ? 'on' : 'off'} &middot; battery saver ${S.saver ? 'on' : 'off'} &middot; default speed ${S.speed}x</small></div>
+      <div class="cp-btns">${btn('set_sound', 'Sound', '', 'alt')}${btn('set_hap', 'Haptics', '', 'alt')}${btn('set_sav', 'Battery saver', '', 'alt')}${btn('set_spd', 'Default speed: ' + S.speed + 'x', '', 'alt')}${btn('tut_reset', 'Replay tips', '', 'alt')}${btn('to_menu', 'Main menu', '', 'alt')}</div></div>`;
+    return h;
+  };
+  const act2prev = X.act2;
+  X.act2 = function (d, sc) {
+    const S = GKMobile.settings;
+    switch (d.act) {
+      case 'sv_save': { const r = sc.saveTo(d.k); return { ok: r.ok, msg: r.ok ? 'Saved to slot ' + d.k + ' (' + (r.bytes / 1024).toFixed(1) + ' KB)' : r.msg }; }
+      case 'sv_load': { const o = CampaignSave.read(d.k); if (!o) return { ok: false, msg: 'That save is missing or corrupted' }; GKCamp.close(); sc._noSave = true; OverworldScene.SIM = null; OverworldScene.CAMP = null; OverworldScene.S = null; OverworldScene.pendingLoad = o; sc.scene.start('OverworldScene'); return null; }
+      case 'sv_del': CampaignSave.remove(d.k); return { ok: true, msg: 'Deleted' };
+      case 'set_sound': S.sound = !S.sound; GKMobile.save(); return { ok: true, msg: 'Sound ' + (S.sound ? 'on' : 'off') };
+      case 'set_hap': S.haptics = !S.haptics; GKMobile.save(); return { ok: true, msg: 'Haptics ' + (S.haptics ? 'on' : 'off') };
+      case 'set_sav': S.saver = !S.saver; GKMobile.save(); GKMobile.applySaver(window.game); return { ok: true, msg: 'Battery saver ' + (S.saver ? 'on (30 fps)' : 'off') };
+      case 'set_spd': S.speed = ({ 1: 2, 2: 4, 4: 8, 8: 1 })[S.speed] || 1; GKMobile.save(); return { ok: true, msg: 'Default speed ' + S.speed + 'x (applies to new campaigns)' };
+      case 'tut_reset': GKOW.tipReset(); return { ok: true, msg: 'Tips will show again' };
+      case 'to_menu': GKCamp.close(); GKUI.toMenu(); return null;
+    }
+    return act2prev ? act2prev(d, sc) : null;
+  };
   X.resText = function (r, nm, pre) {
     return r.win ? { title: 'Victory!', text: `${pre || ''}You defeated ${nm}. Lost ${r.lossA} men, enemy lost ${r.lossB}. Loot ${r.loot} gold, +${r.renown} renown.` }
       : { title: 'Defeat', text: `${pre || ''}${nm} overpowered your party. You lost ${r.lossA} men.${r.penalty ? ' ' + r.penalty : ''}` };

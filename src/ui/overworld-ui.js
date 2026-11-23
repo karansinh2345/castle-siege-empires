@@ -24,6 +24,7 @@ const GKOW = (function () {
     mk('+', 'Zoom in', () => S.scene && S.scene._setZoom(S.scene.zoom * 1.3)); mk('&minus;', 'Zoom out', () => S.scene && S.scene._setZoom(S.scene.zoom / 1.3));
     const fs = mk('&#9974;', 'Fullscreen', GKMobile.toggleFullscreen); if (!GKMobile.fsSupported) fs.classList.add('gk-hide');
     mk('\u2694', 'Party (P)', () => S.scene && !GKCamp.isOpen() && GKCamp.open(S.scene, 'party', -1));
+    mk('\u2630', 'Save / Settings', () => S.scene && !GKCamp.isOpen() && GKCamp.open(S.scene, 'system', -1));
     mk('Menu', 'Main menu (Esc)', () => GKUI.toMenu());
     // time control: Pause + 1x/2x/4x/8x (>=44 px). Click = scene.setSpeed(); highlight setSpeed() se
     S.tb = []; [['\u23F8', 0], ['1x', 1], ['2x', 2], ['4x', 4], ['8x', 8]].forEach(([t, v]) => { const b = el('button', 'gk-btn alt', t); b.dataset.ts = v; b.title = v ? v + 'x speed' : 'Pause (Space)'; b.onclick = () => S.scene && S.scene.setSpeed(v); $('ow-time').appendChild(b); S.tb.push(b); });
@@ -51,6 +52,20 @@ const GKOW = (function () {
     p.querySelector('.ow-s').textContent = `${info.facName} ${TY[info.type]} \u00b7 ${info.size} men \u00b7 morale ${info.morale} \u00b7 relation ${rel > 0 ? '+' : ''}${rel} \u00b7 ${info.state ? (GL[info.goal] || 'travelling') : 'resting'}`;
     GKMobile.vibrate(8);
   }
+  /* ---- TUTORIAL tips: pehli baar 5 chhote tips (card, Next/Skip), localStorage 'gk-tut-v1'. Modal khula ho to ruk jata hai. ---- */
+  const TIPS = ['Tap the map to travel. Roads are faster than open ground; tap a town or village for options.', 'Stand next to a settlement to Trade, Recruit or take Quests (its menu has Enter / Travel / Attack).',
+    'Space pauses time, keys 1-4 (or the buttons) change speed. Pause whenever you need to think!', 'Wages cost gold every day. Earn it by trading goods between towns, quests and loot, or your troops will desert.',
+    'Bandits and hostile lords will attack: Attack (auto), Fight (real battle) or Retreat. The sword button / P opens your Party and Journal; the gold diamonds on the map are quest targets.'];
+  function tipDone() { try { return localStorage.getItem('gk-tut-v1') === '1'; } catch (e) { return false; } }
+  function tipSet(v) { try { localStorage.setItem('gk-tut-v1', v ? '1' : '0'); } catch (e) { /* ignore */ } }
+  function tipShow(n) {
+    let t = $('ow-tip'); if (!t) { t = el('div', 'gk-hide'); t.id = 'ow-tip'; t.innerHTML = '<div class="ow-tt"></div><div class="ow-tb"></div>'; S.root.appendChild(t);
+      const nx = el('button', 'gk-btn', 'Next'), sk = el('button', 'gk-btn alt', 'Skip tips'); nx.onclick = () => { S.tip++; if (S.tip >= TIPS.length) { tipSet(true); t.classList.add('gk-hide'); } else tipShow(S.tip); }; sk.onclick = () => { tipSet(true); S.tip = 99; t.classList.add('gk-hide'); }; t.querySelector('.ow-tb').append(nx, sk); S.tipNx = nx; }
+    t.classList.remove('gk-hide'); t.querySelector('.ow-tt').textContent = 'Tip ' + (n + 1) + '/' + TIPS.length + ': ' + TIPS[n]; S.tipNx.textContent = n === TIPS.length - 1 ? 'Got it' : 'Next';
+  }
+  /* ~2 Hz scene se: tips tabhi jab koi modal na ho aur pehli baar */
+  function tipTick(scene) { if (S.tip === undefined) S.tip = tipDone() ? 99 : -1; if (S.tip === -1 && !GKCamp.isOpen() && scene.frameN > 120) { S.tip = 0; tipShow(0); } }
+  function tipReset() { tipSet(false); S.tip = -1; const t = $('ow-tip'); if (t) t.classList.add('gk-hide'); }
   function closeMenu() { if (S.popId === -1) return false; S.popId = -1; $('ow-pop').classList.add('gk-hide'); return true; }
   function setFollow(v) { S.bFollow && S.bFollow.classList.toggle('on', !!v); }
   function setPerf(v) { S.perfOn = !!v; $('ow-perf').classList.toggle('gk-hide', !v); }
@@ -91,6 +106,6 @@ const GKOW = (function () {
     }
   }
 
-  return { init, bind, unbind, update, showParty, showSettlement, closeMenu, setFollow, setPerf, setSpeed, toast };
+  return { init, bind, unbind, update, tipTick, tipReset, showParty, showSettlement, closeMenu, setFollow, setPerf, setSpeed, toast };
 })();
 // end of overworld-ui.js -- naya HUD element: init() mein DOM, update() mein value, CSS = overworld.css. Settlement actions = OverworldScene.action(act,id).

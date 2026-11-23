@@ -34,13 +34,20 @@ class OverworldScene extends Phaser.Scene {
     }
     if (!OverworldScene.D) { OverworldScene.D = this.cache.json.get('wm_camp'); OverworldScene.D.quests = this.cache.json.get('wm_quests'); }
     const nav = this.nav = OverworldScene.NAV, J = this.J = OverworldScene.J, cam = this.cameras.main, S = J.settlements.length;
-    if (!OverworldScene.SIM) OverworldScene.SIM = new WorldSim(J, nav, OverworldScene.D, 722);        // seed 722 (Phase 6: New Campaign random seed); static => Explore se wapas aane par sim wahin se
+    if (!OverworldScene.SIM) OverworldScene.SIM = new WorldSim(J, nav, OverworldScene.D, OverworldScene.pendingLoad ? OverworldScene.pendingLoad.seed : (OverworldScene.newSeed || 722));   /* New Campaign = random seed, Continue = save ka seed */        // seed 722 (Phase 6: New Campaign random seed); static => Explore se wapas aane par sim wahin se
     const sim = this.sim = OverworldScene.SIM; this.camp = OverworldScene.CAMP || (OverworldScene.CAMP = new Campaign(sim, window.ROSTER));   // Campaign = player trade/recruit/party (static: Explore ke baad bhi)
     if (!OverworldScene.S) {                                                    // pehli baar: Pelayo Asturia Regia (Spanish capital) se shuru
       const st = J.settlements.find(s => s.name === 'Asturia Regia') || J.settlements[0];
-      OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0, ts: 1, region: -1 };   // size/mounted/morale ab sim se (sim.size(0) etc.); yeh fields sirf purani compat      // time = game-days (0.333 = 08:00)
+      OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0, ts: GKMobile.settings.speed || 1, region: -1 };   // size/mounted/morale ab sim se (sim.size(0) etc.); yeh fields sirf purani compat      // time = game-days (0.333 = 08:00)
     }
-    const st = this.st = OverworldScene.S, hm = /#campaign(?:@(\d+),(\d+))?(,debug)?/.exec(location.hash);
+    const st = this.st = OverworldScene.S;
+    if (OverworldScene.pendingLoad) {                                                                  // Continue / Load: save apply (corrupt => naya sim, crash nahi)
+      const pl = OverworldScene.pendingLoad; OverworldScene.pendingLoad = null;
+      try { CampaignSave.apply(pl, this.sim, this.camp, st); this.loadedMsg = 'Game loaded - Day ' + (this.sim.day + 1); }
+      catch (e) { const fresh = new WorldSim(J, nav, OverworldScene.D, 722); OverworldScene.SIM = this.sim = fresh; OverworldScene.CAMP = this.camp = new Campaign(fresh, window.ROSTER); this.loadedMsg = 'Save was corrupted - new campaign started'; }
+    }
+    this._saveDay = this.sim.day;
+    const hm = /#campaign(?:@(\d+),(\d+))?(,debug)?/.exec(location.hash);
     if (hm && hm[1]) { st.x = +hm[1] + .5; st.y = +hm[2] + .5; } if (hm && hm[3]) this.perfOn = true;
     this.frameN = 0; this.fps = 0; this.fpsAcc = 0; this.fpsN = 0; this.follow = true; this.pinching = false; this.pd = null; this.dragged = false; this.mode = 1;
     // ---- movement state (preallocated) ----
@@ -95,7 +102,7 @@ class OverworldScene extends Phaser.Scene {
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this.setSpeed(OverworldScene.C.SPEEDS[i + 1])));   // 1-4 = 1x 2x 4x 8x (SPEEDS badlo to keys ka speed badlega)
     GKMobile.onHidden(() => { this.pd = null; });
     GKOW.bind(this); GKOW.setPerf(!!this.perfOn); GKOW.setSpeed(this.st.ts); if (this.st.ts > 0) this.lastTs = this.st.ts; this._drawRoute(); this._updateChunks(); this.frameN = 0;
-    GKOW.toast(OverworldScene.S.day0++ === 0 ? 'Tap the map to travel. Tap a town for options.' : 'Back on the map.');
+    GKOW.toast(this.loadedMsg || (OverworldScene.S.day0++ === 0 ? 'Tap the map to travel. Tap a town for options.' : 'Back on the map.'));
     this.events.once('shutdown', () => this._cleanup());
     if (OverworldScene.battleResult) { const br = OverworldScene.battleResult; OverworldScene.battleResult = null; const res = this.camp.applyBattle(br); if (this.sim.lastDefeat && !this.sim.lastDefeat.done) { this.sim.lastDefeat.done = true; this.teleportTo(this.sim.lastDefeat.node); }
       GKCamp.openResult(this, GKCampX.resText(res, 'the enemy', 'Battle over. ')); }
@@ -247,6 +254,9 @@ class OverworldScene extends Phaser.Scene {
     this.scene.start('GameScene', { ret: 'OverworldScene', label, settlement: { civ, kind: town ? 'town' : 'village', seed: 20260 + id * 977, name: s.name } });
   }
 
+  /* ---------- save / load (Phase 6) ---------- */
+  autosave() { return this.saveTo('auto'); }
+  saveTo(slot) { try { return CampaignSave.write(slot, CampaignSave.make(this.sim, this.camp, this.st), this.sim); } catch (e) { return { ok: false, msg: 'Save failed' }; } }
   /* ---------- Phase 5 helpers ---------- */
   toast(m) { GKOW.toast(m); }
   toastSiege() { GKOW.toast('Siege begun \u2014 stay next to the walls for 3 days'); }
@@ -318,7 +328,8 @@ class OverworldScene extends Phaser.Scene {
     this._icons(); this._parties();
     this.fpsAcc += delta; this.fpsN++; if (this.fpsAcc > 1000) { this.fps = this.fpsN * 1000 / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
     if (this.frameN % 15 === 0) GKOW.update(this);
-    if (this.frameN % 30 === 0) { this.camp.poll(); this._drainEvents(); this._markers(); }                                      // ~2 Hz: quest proximity, hideout discovery, events, markers
+    if (this.frameN % 30 === 0) { this.camp.poll(); this._drainEvents(); this._markers(); GKOW.tipTick(this); }
+    if (this.sim.day !== this._saveDay) { this._saveDay = this.sim.day; this.autosave(); }                                      // AUTOSAVE har game-din (~100 s @1x)                                      // ~2 Hz: quest proximity, hideout discovery, events, markers
   }
 
   /* settlement icons + labels: off-screen hide; label rules (zoom): z<0.45 capital/free_town; <0.8 + town/castle/vale; baaki sab. Village icon z<0.3 par chhupa. */
@@ -372,6 +383,7 @@ class OverworldScene extends Phaser.Scene {
   }
 
   _cleanup() {
+    if (this.sim && !this._noSave) this.saveTo('auto');                                                    // scene chhodte waqt (Explore/menu/battle) autosave
     GKOW.unbind(); this.load.off(Phaser.Loader.Events.FILE_COMPLETE, this._onFile, this); this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, this._onFileErr, this);
     const NC = this.NC; for (let c = 0; c < NC * NC; c++) if (this.chState[c] === 2) { const k = 'wmc_' + (c % NC) + '_' + ((c / NC) | 0); if (this.textures.exists(k)) this.textures.remove(k); }
     ['wm_overview', 'wm_icons'].forEach(k => { if (this.textures.exists(k)) this.textures.remove(k); });
@@ -380,5 +392,5 @@ class OverworldScene extends Phaser.Scene {
 OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 56, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5, SPEEDS: [0, 1, 2, 4, 8],       // POOL/TEXMAX = chunk memory (40 slot, 56 x 256 KB = 14 MB max); DAY_SEC = 1 game-day real seconds
   KINDS: ['village', 'town', 'castle', 'capital', 'free_town', 'vale'] };
 OverworldScene.eventHook = null;                                                // future: (scene) => 'Bandits ahead!' | null (auto-travel/chalti party rokne ke liye)
-OverworldScene.CAMP = null; OverworldScene.battleResult = null; OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null; OverworldScene.D = null; OverworldScene.SIM = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
+OverworldScene.CAMP = null; OverworldScene.pendingLoad = null; OverworldScene.newSeed = 0; OverworldScene.battleResult = null; OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null; OverworldScene.D = null; OverworldScene.SIM = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
 // end of OverworldScene.js -- caps: chunk POOL 40 / TEXMAX 56, labels 22, route 512 wp, party 1. Phase 2: world-sim parties yahin icon pool se (MAXP 80) draw honge. Day length = C.DAY_SEC.

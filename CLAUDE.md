@@ -22,6 +22,9 @@ Story: `docs/STORY.md`. Plan: `ROADMAP.md`. Kaam ki list: `TASKS.md`.
 src/systems/battle-sim.js   PURE logic (no Phaser/DOM). SoA typed arrays, spatial grid, AI, castles, win/lose.
 src/scenes/BattleScene.js   Rendering + input for battle (sprite pool, camera, arrows, corpses, HP bars)
 src/systems/world-map.js    PURE logic: Open World map generator (ground/solid typed arrays, chunk-sorted objects, gaon, roads, paths)
+src/systems/world-sim.js + world-sim-ext.js PURE logic: Campaign world sim (settlements economy, 80 parties, factions, hideouts/bandits, quests, capture/siege, favor, story) -- `node tools/bench-world.js`
+src/systems/campaign.js     PURE logic: player actions (trade/recruit/party/quests/battle result); save.js = CampaignSave (compact versioned save); data/campaign.json + quests.json
+src/ui/campaign-ui.js, campaign-screens.js  GKCamp modal (Trade/Recruit/Party/Quests/Journal/Factions/Save + encounter/siege/capture/story)
 src/systems/world-nav.js    PURE logic: Campaign overworld nav (road-graph route, party speed) -- `node tools/bench-nav.js`
 src/scenes/OverworldScene.js Campaign overworld (Crown Basin 160x160): chunk streaming, icons, tap-to-move; UI = src/ui/overworld-ui.js (GKOW) + overworld.css; map = tools/build_worldmap.py -> data/worldmap.*, assets/worldmap/ ; design = docs/WORLD.md
 src/systems/npc-sim.js      PURE logic: NPC sim (80 pool, streaming spawn, LOD, behaviours, chat) -- bench-sim.js isse bhi chalata hai

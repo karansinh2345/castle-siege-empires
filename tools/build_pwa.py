@@ -76,7 +76,7 @@ for top in ('src', 'lib', 'assets', 'icons'):
         dn.sort()
         for n in sorted(fn):
             files.append(os.path.join(dp, n).replace('\\', '/'))
-for n in ('worldmap.json', 'worldmap.bin'):          # Campaign overworld data (chunk PNGs assets/ ke saath already aate hain)
+for n in ('worldmap.json', 'worldmap.bin', 'campaign.json', 'quests.json'):          # Campaign overworld data (chunk PNGs assets/ ke saath already aate hain)
     files.append('data/' + n)
 h = hashlib.sha1()
 for p in files:

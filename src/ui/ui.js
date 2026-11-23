@@ -35,17 +35,22 @@ const GKUI = (function () {
     const fsb = el('button', 'gk-btn alt gk-small', 'Fullscreen'), inb = el('button', 'gk-btn alt gk-small gk-hide', 'Install app');
     fsb.onclick = GKMobile.toggleFullscreen; inb.onclick = GKMobile.install; if (!GKMobile.fsSupported) fsb.classList.add('gk-hide');
     r3.append(fsb, inb); w.appendChild(r3);
+    const snd = el('label', 'gk-chk', '<input type="checkbox" id="gk-snd"> Sound'), spd = el('label', 'gk-chk', 'Default speed <select class="gk-sel" id="gk-spd"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select>');
+    r3.append(snd, spd); const sndI = snd.querySelector('input'), spdS = spd.querySelector('select'); sndI.checked = GKMobile.settings.sound; spdS.value = String(GKMobile.settings.speed);
+    sndI.onchange = () => { GKMobile.settings.sound = sndI.checked; GKMobile.save(); }; spdS.onchange = () => { GKMobile.settings.speed = +spdS.value; GKMobile.save(); };
     const hap = r3.querySelector('#gk-hap'), sav = r3.querySelector('#gk-sav'); hap.checked = GKMobile.settings.haptics; sav.checked = GKMobile.settings.saver;
     hap.onchange = () => { GKMobile.settings.haptics = hap.checked; GKMobile.save(); GKMobile.vibrate(25); };
     sav.onchange = () => { GKMobile.settings.saver = sav.checked; GKMobile.save(); GKMobile.applySaver(S.game); };
     GKMobile.onInstallAvail(v => inb.classList.toggle('gk-hide', !v));
     // MAIN MENU: Campaign = primary (bada, gold), Battle = waise hi. Purana Explore sandbox ab 'Dev / Sandbox' toggle ke andar (hide by default).
-    const r2 = el('div', 'gk-row gk-main'); const b3 = el('button', 'gk-btn gold big', 'Campaign (Open World)'), b1 = el('button', 'gk-btn', 'Battle &mdash; 4 Castles');
-    b3.onclick = startCampaign; b1.onclick = startBattle; r2.append(b3, b1); w.appendChild(r2);
+    // CAMPAIGN buttons: save ho to Continue (latest) + New Campaign + Load; warna sirf 'Campaign (Open World)'. refreshCampBtns() showMenu par dobara.
+    const r2 = el('div', 'gk-row gk-main'); const bCont = el('button', 'gk-btn gold big', 'Continue'), b3 = el('button', 'gk-btn gold big', 'Campaign (Open World)'), bLoad = el('button', 'gk-btn alt', 'Load'), b1 = el('button', 'gk-btn', 'Battle &mdash; 4 Castles');
+    bCont.onclick = () => continueCampaign(null); b3.onclick = newCampaign; bLoad.onclick = showLoad; b1.onclick = startBattle; r2.append(bCont, b3, bLoad, b1); w.appendChild(r2);
+    const mm = el('div', 'gk-sub'); mm.id = 'gk-menumsg'; w.appendChild(mm); S.cbtn = { bCont, b3, bLoad };
     const dv = el('div', 'gk-row gk-dev'), dtg = el('button', 'gk-btn alt gk-small', 'Dev / Sandbox \u25BE'), dpn = el('div', 'gk-row gk-hide'), b2 = el('button', 'gk-btn alt gk-small', 'Explore Sandbox (old village)');
     b2.onclick = startExplore; dpn.appendChild(b2); dtg.onclick = () => { dpn.classList.toggle('gk-hide'); dtg.textContent = 'Dev / Sandbox ' + (dpn.classList.contains('gk-hide') ? '\u25BE' : '\u25B4'); }; dv.appendChild(dtg); w.appendChild(dv); w.appendChild(dpn);
     w.appendChild(el('div', 'gk-sub gk-keys', 'WASD / joystick: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; 1 Follow &nbsp; 2 Hold &nbsp; 3 Charge &nbsp;|&nbsp; Q Infantry &nbsp; E Archers &nbsp; R Cavalry &nbsp; T All &nbsp;|&nbsp; F formation &nbsp;|&nbsp; P pause &nbsp;|&nbsp; F3 perf &nbsp;|&nbsp; Wheel: zoom'));
-    document.body.appendChild(menu);
+    document.body.appendChild(menu); refreshCampBtns();
     // rotate hint (portrait + coarse par CSS se dikhta hai; "Play anyway" se band)
     const rot = el('div', 'gk-overlay', '<div class="gk-rotico">&#8635;</div><div class="gk-title">Rotate your phone</div><div class="gk-sub">Landscape mein khelna best hai</div>'); rot.id = 'gk-rotate';
     const rb0 = el('button', 'gk-btn alt', 'Play anyway'); rb0.onclick = () => rot.classList.add('dismiss'); rot.appendChild(rb0); document.body.appendChild(rot);
@@ -113,11 +118,28 @@ const GKUI = (function () {
     hideMenu(); S.game.scene.start('BattleScene', S.lastCfg);
   }
   function startExplore() { hideMenu(); S.game.scene.start('GameScene'); }                // Open World (GameScene)
-  function startCampaign() { hideMenu(); S.game.scene.start('OverworldScene'); }          // Campaign: Crown Basin overworld (OverworldScene)
+  function startCampaign() { hideMenu(); S.game.scene.start('OverworldScene'); }          // Campaign: Crown Basin overworld (OverworldScene) -- jaisa hai waisa (dev hash)
+  /* CAMPAIGN flows: statics (sim/camp/state) reset karke OverworldScene start. New = random seed (UI mein Date.now theek: sim ke andar nahi). Continue = save slot (null = latest). */
+  function resetCampaignStatics() { OverworldScene.SIM = null; OverworldScene.CAMP = null; OverworldScene.S = null; OverworldScene.pendingLoad = null; OverworldScene.newSeed = 0; }
+  function newCampaign() { resetCampaignStatics(); OverworldScene.newSeed = (Date.now() & 0x7fffffff) | 1; hideMenu(); S.game.scene.start('OverworldScene'); }
+  function continueCampaign(slot) {
+    const L = CampaignSave.list(); const sl = slot || (L[0] && L[0].slot); const obj = sl ? CampaignSave.read(sl) : null;
+    if (!obj) { setTxt($('gk-menumsg'), 'That save is missing or corrupted - starting a new campaign.'); refreshCampBtns(); return newCampaign(); }
+    resetCampaignStatics(); OverworldScene.pendingLoad = obj; hideMenu(); S.game.scene.start('OverworldScene');
+  }
+  function showLoad() {
+    let o = $('gk-load'); if (!o) { o = el('div', 'gk-overlay'); o.id = 'gk-load'; document.body.appendChild(o); } o.classList.remove('gk-hide'); const L = CampaignSave.list(), nm = { auto: 'Autosave', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' };
+    o.innerHTML = '<div class="gk-card-wrap"><div class="gk-title">Load Campaign</div></div>'; const w = o.firstChild;
+    if (!L.length) w.appendChild(el('div', 'gk-sub', 'No saved campaigns yet.'));
+    L.forEach(m => { const row = el('div', 'gk-row', `<span style="min-width:220px;text-align:left"><b>${nm[m.slot]}</b> &middot; Day ${m.day} &middot; ${m.gold} g &middot; ${m.size} men &middot; tier ${m.tier}</span>`);
+      const b = el('button', 'gk-btn', 'Load'), d = el('button', 'gk-btn alt', 'Delete'); b.onclick = () => { o.classList.add('gk-hide'); continueCampaign(m.slot); }; d.onclick = () => { CampaignSave.remove(m.slot); showLoad(); refreshCampBtns(); }; row.append(b, d); w.appendChild(row); });
+    const c = el('button', 'gk-btn alt', 'Close'); c.onclick = () => o.classList.add('gk-hide'); const rr = el('div', 'gk-row'); rr.appendChild(c); w.appendChild(rr);
+  }
+  function refreshCampBtns() { if (!S.cbtn) return; const has = CampaignSave.list().length > 0; S.cbtn.bCont.classList.toggle('gk-hide', !has); S.cbtn.bLoad.classList.toggle('gk-hide', !has); S.cbtn.b3.textContent = has ? 'New Campaign' : 'Campaign (Open World)'; S.cbtn.b3.classList.toggle('big', !has); }
   /* Explore (Campaign se aaya) -> Overworld par wapas. Settlement ke Explore ka 'Exit' button / Esc yahi karta hai. */
   function exitExplore() { if (!S.world || !S.world.ret) return toMenu(); const r = S.world.ret; document.getElementById('hud').style.display = 'none'; S.world.scene.start(r); }
   function hideMenu() { $('gk-menu').classList.add('gk-hide'); }
-  function showMenu() { $('gk-menu').classList.remove('gk-hide'); $('gk-hud').classList.add('gk-hide'); $('gk-touch').classList.add('gk-hide'); resetJoy(); $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide'); document.getElementById('hud').style.display = 'none'; }
+  function showMenu() { refreshCampBtns(); $('gk-menu').classList.remove('gk-hide'); $('gk-hud').classList.add('gk-hide'); $('gk-touch').classList.add('gk-hide'); resetJoy(); $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide'); document.getElementById('hud').style.display = 'none'; }
   function toMenu() { if (S.scene) S.game.scene.stop('BattleScene'); if (S.world) S.game.scene.stop('GameScene'); if (S.game.scene.isActive('OverworldScene')) S.game.scene.stop('OverworldScene'); showMenu(); S.game.scene.start('MenuScene'); }
 
   function bindBattle(scene) {
@@ -180,7 +202,7 @@ const GKUI = (function () {
     row.append(a, b); r.appendChild(row); r.classList.remove('gk-hide');
   }
 
-  return { init, showLocation, hideLocation, startExplore, startCampaign, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
+  return { init, showLocation, hideLocation, startExplore, startCampaign, newCampaign, continueCampaign, refreshCampBtns, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
 })();
 // end of ui.js -- naya HUD element: init() mein DOM, update() mein value. CSS = ui.css.
 // Update: group (Q/E/R/T) + formation (F) buttons; orderChanged -> refreshControls (selected-group aware).
