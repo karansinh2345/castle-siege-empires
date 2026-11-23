@@ -1,5 +1,16 @@
 # TASKS — next steps (priority order). Har item ke saath complexity note.
 
+## Open World Campaign — "The Crown Basin" (design: `docs/WORLD.md`)
+Caps: settlements <=56 | moving parties <=80 (off-screen 1-2 Hz) | AI lords <=12 | hideouts <=6 | quests 6 | save < 60 KB | texture ~9 MB. Sim = pure `world-sim.js`, seeded, 10 Hz fixed step.
+- [x] **Phase 0 — Design**: `docs/WORLD.md` + yeh section. (map 160x160, typed-array layout, har system ka Time/Space table, caps, save estimate ~20 KB)
+- [ ] **Phase 1 — World map**: `tools/build_worldmap.py` -> `data/worldmap.json` + chunk PNGs (256px, 100 chunks, LRU pool 24 = 6 MB); `OverworldScene` (culling, minimap, road lines, tap-to-move, pinch zoom, settlement menu Enter/Attack/Trade/Recruit); Enter = Explore (parametrized). Time: O(visible chunks).
+- [ ] **Phase 2 — World sim core**: `src/systems/world-sim.js` daily tick, parties, wages/morale, hearth bands, raids, <=12 AI parties; `tools/bench-world.js` (+determinism). Time: O(S+P) per day, O(P_moving) per step.
+- [ ] **Phase 3 — Trade + Recruit UI**: 6 goods categories, price formula + slippage, recruit, workshop, inventory slots. Time: O(S*6) daily.
+- [ ] **Phase 4 — Quests + Bandits**: `data/quests.json` (8-10 templates), notables, max 6 active, hideouts <=6.
+- [ ] **Phase 5 — Battle/Capture/Factions**: auto-resolve (O(rounds*tiers)), optional small battle (battle-sim reuse, <=40/side), siege wait, loyalty, renown tiers, favor, simple war/peace.
+- [ ] **Phase 6 — Save/Load**: `gk-campaign-v1`, versioned, autosave daily, Continue in menu, corrupt-safe. Size < 60 KB.
+- Open question: har civ ke ~9 naam (user list) vs ~48 settlements cap -> har civ 6 rakhe, baaki `spare`.
+
 ## Open World (done v0.3)
 - [x] **Open World map** — 120x120, 6 gaon (civ-style houses), main route + branch roads, jungle/kheti border, stalls/well/haystack. Time: build ~20 ms (once). Space: ground+solid = 2x14.4 KB typed arrays, ~2150 objects (typed).
 - [x] **Chunk rendering** — 8x8 chunks, RT pool 6..16 (lazy, 2 MB each), object pool 500->2400, max 1 bake/frame. Time: O(chunks in view) per 6 frames. Space: ~22 MB RT + ~9 MB textures @720p desktop; phone ~16 + 9.
