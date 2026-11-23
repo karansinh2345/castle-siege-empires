@@ -30,7 +30,7 @@ const GKOW = (function () {
     S.mini.addEventListener('pointerdown', e => { if (!S.scene) return; e.preventDefault(); const b = S.mini.getBoundingClientRect(); S.scene.centerOnCell((e.clientX - b.left) / b.width * 160, (e.clientY - b.top) / b.height * 160); });
     const pb = r.querySelector('#ow-pop .ow-b');
     [['enter', 'Enter'], ['go', 'Go'], ['auto', 'Travel here (auto)'], ['attack', 'Attack'], ['trade', 'Trade'], ['recruit', 'Recruit']].forEach(([a, t]) => {
-      const b = el('button', 'gk-btn ' + (a === 'enter' ? '' : 'alt'), t); b.dataset.act = a; b.onclick = () => { if (!S.scene || S.popId < 0) return; const id = S.popId; if (a === 'enter' || a === 'go' || a === 'auto') closeMenu(); S.scene.action(a, id); }; pb.appendChild(b);
+      const b = el('button', 'gk-btn ' + (a === 'enter' ? '' : 'alt'), t); b.dataset.act = a; b.onclick = () => { if (!S.scene || S.popId < 0) return; /* popId -1 = band, -2 = party info (buttons hidden) */ const id = S.popId; if (a === 'enter' || a === 'go' || a === 'auto') closeMenu(); S.scene.action(a, id); }; pb.appendChild(b);
     });
     const x = el('button', 'gk-btn alt ow-x', '&times;'); x.title = 'Close'; x.onclick = closeMenu; r.querySelector('#ow-pop').appendChild(x);
     ['pointerdown', 'wheel'].forEach(ev => { r.querySelector('#ow-pop').addEventListener(ev, e => e.stopPropagation()); });
@@ -42,7 +42,15 @@ const GKOW = (function () {
     S.lastNight = -1; S.cacheDay = ''; update(scene);
   }
   function unbind() { S.scene = null; if (S.root) S.root.classList.add('gk-hide'); }
-  function closeMenu() { if (S.popId < 0) return false; S.popId = -1; $('ow-pop').classList.add('gk-hide'); return true; }
+  /* AI party info popup (tap): naam, faction, size, morale, relation, kya kar rahi hai. Buttons chhupte hain (sirf Close). */
+  function showParty(info) {
+    S.popId = -2; const p = $('ow-pop'), cc = S.civCol[info.fac] || '#e8e4d8'; p.classList.remove('gk-hide'); p.classList.add('ow-info'); p.style.setProperty('--c', cc);
+    const TY = ['Lord', 'Caravan', 'Villagers', 'Patrol', 'Bandits', 'Player'], GL = ['travelling', 'raiding', 'visiting', 'delivering', 'heading home', 'patrolling'], rel = info.rel;
+    p.querySelector('.ow-t').textContent = info.name;
+    p.querySelector('.ow-s').textContent = `${info.facName} ${TY[info.type]} \u00b7 ${info.size} men \u00b7 morale ${info.morale} \u00b7 relation ${rel > 0 ? '+' : ''}${rel} \u00b7 ${info.state ? (GL[info.goal] || 'travelling') : 'resting'}`;
+    GKMobile.vibrate(8);
+  }
+  function closeMenu() { if (S.popId === -1) return false; S.popId = -1; $('ow-pop').classList.add('gk-hide'); return true; }
   function setFollow(v) { S.bFollow && S.bFollow.classList.toggle('on', !!v); }
   function setPerf(v) { S.perfOn = !!v; $('ow-perf').classList.toggle('gk-hide', !v); }
   /* toast: ek hi DOM element reuse (alloc nahi); ms = kitni der (default 2400) */
@@ -51,7 +59,7 @@ const GKOW = (function () {
 
   /* settlement popup: info = {id,name,civ,kind,color,near,eta(days; -1 = no route)} */
   function showSettlement(info) {
-    S.popId = info.id; const p = $('ow-pop'); p.classList.remove('gk-hide'); p.style.setProperty('--c', info.color);
+    S.popId = info.id; const p = $('ow-pop'); p.classList.remove('gk-hide'); p.classList.remove('ow-info'); p.style.setProperty('--c', info.color);
     p.querySelector('.ow-t').textContent = info.name;
     p.querySelector('.ow-s').textContent = info.civ + ' ' + info.kind + ' · ' + (info.near ? 'you are here' : info.eta < 0 ? 'no route' : info.eta < 0.1 ? 'right next to you' : info.eta.toFixed(1) + ' days away');
     p.querySelector('[data-act=enter]').textContent = info.near ? 'Enter' : 'Go & Enter'; p.querySelector('[data-act=go]').classList.toggle('gk-hide', info.near); p.querySelector('[data-act=auto]').classList.toggle('gk-hide', info.near);
@@ -62,7 +70,7 @@ const GKOW = (function () {
   function update(scene) {
     const st = scene.st, f = st.time - Math.floor(st.time), h = f * 24, hh = h | 0, mm = ((h - hh) * 6 | 0) * 10, day = Math.floor(st.time) + 1;
     setTxt($('ow-clock'), `${hh >= 6 && hh < 20 ? '☀' : '☾'} Day ${day}  ${hh < 10 ? '0' : ''}${hh}:${mm === 0 ? '00' : mm}`);
-    setTxt($('ow-party'), `Pelayo's warband · ${st.size} men · ${st.ts === 0 ? 'PAUSED' : 'speed ' + st.ts + 'x'}${scene.auto ? ' · auto-travel' : ''}`);   // current speed HUD me
+    setTxt($('ow-party'), `Pelayo's warband · ${scene.sim.size(0)} men · ${scene.sim.pGold[0] | 0}g · ${st.ts === 0 ? 'PAUSED' : 'speed ' + st.ts + 'x'}${scene.auto ? ' · auto-travel' : ''}`);   // current speed HUD me
     // night overlay: 19-21 ramp up, 21-4 full, 4-6 ramp down (alpha max 0.5)
     const a = (h >= 21 || h < 4) ? 1 : (h >= 19 ? (h - 19) / 2 : (h < 6 ? (6 - h) / 2 : 0)), na = Math.round(a * 0.5 * 50) / 50;
     if (S.lastNight !== na) { S.lastNight = na; $('ow-night').style.opacity = na; }
@@ -74,10 +82,10 @@ const GKOW = (function () {
     if (S.perfOn) {
       const mem = performance.memory ? ` heap ${(performance.memory.usedJSHeapSize / 1048576) | 0}MB` : '', C = OverworldScene.C;
       let slots = 0; for (let s = 0; s < C.POOL; s++) if (scene.slotChunk[s] >= 0) slots++;
-      setTxt($('ow-perf'), `fps ${scene.fps.toFixed(0)}${mem}  zoom ${scene.zoom.toFixed(2)}  ${scene.mode ? 'CHUNKS' : 'OVERVIEW'}\nchunks drawn ${slots}/${C.POOL} (need ${scene.needN})  tex loaded ${scene.texReady}/${C.TEXMAX}  loading ${scene.inflight}\nicons ${scene.iconVis}  labels ${scene.lblVis}  cell ${st.x.toFixed(1)},${st.y.toFixed(1)} ${scene.J.terrainNames[scene.nav.terrainAt(st.x, st.y)]}  ${scene.moving ? (scene.routeKind === 2 ? 'road' : 'direct') : 'idle'}`);
+      setTxt($('ow-perf'), `sim ${scene.sim.simMs.toFixed(2)}ms day ${scene.sim.day} parties ${scene.sim.nType[0] + scene.sim.nType[1] + scene.sim.nType[2] + scene.sim.nType[3] + scene.sim.nType[4]} (drawn ${scene.partyVis | 0}) wars ${scene.sim.nWars}\nfps ${scene.fps.toFixed(0)}${mem}  zoom ${scene.zoom.toFixed(2)}  ${scene.mode ? 'CHUNKS' : 'OVERVIEW'}\nchunks drawn ${slots}/${C.POOL} (need ${scene.needN})  tex loaded ${scene.texReady}/${C.TEXMAX}  loading ${scene.inflight}\nicons ${scene.iconVis}  labels ${scene.lblVis}  cell ${st.x.toFixed(1)},${st.y.toFixed(1)} ${scene.J.terrainNames[scene.nav.terrainAt(st.x, st.y)]}  ${scene.moving ? (scene.routeKind === 2 ? 'road' : 'direct') : 'idle'}`);
     }
   }
 
-  return { init, bind, unbind, update, showSettlement, closeMenu, setFollow, setPerf, setSpeed, toast };
+  return { init, bind, unbind, update, showParty, showSettlement, closeMenu, setFollow, setPerf, setSpeed, toast };
 })();
 // end of overworld-ui.js -- naya HUD element: init() mein DOM, update() mein value, CSS = overworld.css. Settlement actions = OverworldScene.action(act,id).

@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "goods": [
+    { "id": "grain",     "name": "Grain",           "base": 10,  "w": 1.0, "cons": 0.012  },
+    { "id": "livestock", "name": "Livestock",       "base": 40,  "w": 3.0, "cons": 0.003  },
+    { "id": "raw",       "name": "Raw materials",   "base": 25,  "w": 2.0, "cons": 0.0025 },
+    { "id": "tools",     "name": "Tools",           "base": 60,  "w": 2.0, "cons": 0.0012 },
+    { "id": "arms",      "name": "Weapons/Armour",  "base": 120, "w": 3.0, "cons": 0.0008 },
+    { "id": "luxury",    "name": "Luxury",          "base": 200, "w": 0.5, "cons": 0.0004 }
+  ],
+  "tierWeight": [1, 1.6, 2.5, 4, 6],
+  "wage": [2, 3, 5, 8, 12],
+  "recruitCost": [30, 60, 120, 220, 400],
+  "upgradeCost": [40, 90, 180, 360],
+  "upgradeXp": [60, 150, 320, 640],
+  "tierPrefix": ["Levy ", "", "Veteran ", "Elite ", "Royal "],
+  "roleNames": ["Infantry", "Archer", "Cavalry"],
+  "lords": {
+    "japanese": ["Daimyo Kazuhide", "Lady Tomoe"], "indian": ["Raja Vikrant", "Rani Devika"], "arab": ["Emir Tariq", "Sheikha Layla"], "egyptian": ["Pharaoh Neferkhet", "Vizier Amunet"],
+    "persian": ["Shah Dariush"], "spanish": ["Don Alvaro"], "english": ["Sir Aldric"], "roman": ["Legate Cassius"]
+  },
+  "caps": { "parties": 80, "lords": 12, "caravans": 16, "villagers": 20, "patrols": 8, "hideouts": 6, "perHideout": 3, "quests": 6, "settlements": 56 },
+  "player": { "gold": 1200, "renownTiers": [50, 150, 350, 900], "favorRanks": [100, 400, 1000], "rankNames": ["Vassal", "Warlord", "King"] }
+}

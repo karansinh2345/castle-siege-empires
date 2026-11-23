@@ -19,8 +19,9 @@
   background: var(--panel, rgba(20,14,10,.9)); border: 2px solid var(--c, #c9a227); border-radius: 8px; padding: 10px 52px 10px 12px; box-shadow: 0 4px 18px rgba(0,0,0,.55); }
 #ow-pop .ow-t { font: bold 20px Georgia, serif; color: var(--c, #e8c04a); text-shadow: 1px 1px 0 #000; }
 #ow-pop .ow-s { font-size: 13px; opacity: .85; margin: 2px 0 8px; }
-#ow-pop .ow-b { display: flex; flex-wrap: wrap; gap: 6px; }
-#ow-pop .ow-b .gk-btn { min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: 15px; }
+#ow-pop .ow-b { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }          /* 3x2 compact grid (6 buttons) */
+#ow-pop.ow-info .ow-b { display: none; }
+#ow-pop .ow-b .gk-btn { min-height: 44px; min-width: 0; padding: 6px 8px; font-size: 15px; }
 #ow-pop .ow-x { position: absolute; right: 6px; top: 6px; min-width: 44px; min-height: 44px; padding: 0; font-size: 26px; line-height: 1; }
 #ow-toast { position: absolute; left: 50%; top: calc(64px + var(--ost)); transform: translateX(-50%); font: bold 16px Georgia, serif; color: var(--gold, #e8c04a); background: rgba(0,0,0,.6); padding: 6px 14px; border-radius: 16px; opacity: 0; transition: opacity .35s; max-width: 80vw; text-align: center; }
 #ow-toast.show { opacity: 1; }
@@ -28,7 +29,7 @@
 /* chhoti landscape screen (phone 844x390): minimap + popup compact */
 @media (max-height: 460px) {
   #ow-mini { width: 112px; height: 112px; }
-  #ow-pop { width: min(600px, calc(100vw - 150px)); padding: 6px 52px 6px 10px; }   /* 5 buttons ek row mein */
+  #ow-pop { width: min(480px, calc(100vw - 150px)); padding: 6px 52px 6px 10px; }
   #ow-pop .ow-t { font-size: 17px; } #ow-pop .ow-s { margin-bottom: 4px; }
   #ow-top { padding: 4px 10px; } #ow-clock { font-size: 16px; }
   #ow-time { top: calc(56px + var(--ost)); }

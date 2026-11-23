@@ -73,6 +73,7 @@
     const posXY = (e, p, o) => { const c = eCum[e], a = ePts[e], n = c.length; if (p <= 0) { o.x = a[0]; o.y = a[1]; return; } if (p >= c[n - 1]) { o.x = a[2 * n - 2]; o.y = a[2 * n - 1]; return; }
       let i = 0; while (i + 2 < n && c[i + 1] < p) i++; const u = (p - c[i]) / (c[i + 1] - c[i] || 1); o.x = a[2 * i] + (a[2 * i + 2] - a[2 * i]) * u; o.y = a[2 * i + 1] + (a[2 * i + 3] - a[2 * i + 1]) * u; };
     const tmp = { x: 0, y: 0 };
+    nav.edgeXY = posXY;                      // world-sim: edge e par distance p ka (x,y) -> out{x,y} (party movement)
     /* edge e par position p0 se p1 tak ke beech ke vertices (strictly between) + p1 ka point */
     const emit = (e, p0, p1) => { const c = eCum[e], a = ePts[e], n = c.length;
       if (p1 >= p0) { for (let i = 0; i < n; i++) if (c[i] > p0 + 1e-4 && c[i] < p1 - 1e-4) push(a[2 * i], a[2 * i + 1]); }

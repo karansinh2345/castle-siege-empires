@@ -68,6 +68,8 @@ console.log(`open world: build ${wa.buildMs.toFixed(0)} ms (${wa.objN} objects) 
 console.log(`  behaviours: spawn ${S[0]} despawn ${S[1]} shop ${S[2]} work ${S[3]} play ${S[4]} chat ${S[5]} ride ${S[6]} route-end ${S[7]} repick ${S[8]} | NPC inside solid: ${wa.inSolid}`);
 console.log('determinism (open world):', wa.hash === wb.hash ? 'OK' : 'FAIL (same seed+player path, different result!)');
 if (wa.hash !== wb.hash || wa.nan || wa.inSolid > 0 || wa.maxCount > NpcSim.C.MAXN || wa.avg > 1 || wa.max > 8 || wa.buildMs > 500 || S[2] === 0 || S[3] === 0 || S[4] === 0 || S[5] === 0 || S[6] === 0) bad = true;
-process.exit(bad ? 1 : 0);
+// Campaign benches (ek command se sab): bench-nav (route + crossing time) + bench-world (sim 365 din, determinism, leak)
+let extra = 0; for (const f of ['bench-nav.js', 'bench-world.js']) { const r = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, f)], { stdio: 'inherit' }); if (r.status) extra = 1; }
+process.exit(bad || extra ? 1 : 0);
 // end of bench-sim.js -- naya sim feature (human-only) ho to drive() mein uska script jodo, warna bench use cover nahi karega.
 // Open world: naya NPC behaviour ho to uska counter (NpcSim.stat) yahan check mein jodo (0 aaye to fail = behaviour kabhi chala hi nahi).

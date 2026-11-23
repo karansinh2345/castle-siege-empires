@@ -9,6 +9,8 @@
  *   - LABELS: 22 Text objects ka pool, zoom + kind ke hisaab se (capital/town/castle/village), setText sirf assign badalne par. Off-screen icons/labels hide.
  *   - Route line = ek Graphics, sirf route badalne / waypoint aage badhne / ~6 frame par redraw (movement ke dauran). Night overlay + HUD + minimap = DOM (~4 Hz, change-only).
  *   - Movement: waypoint list (Float32Array 512 pairs, ek baar), speed = WorldNav.partySpeed / cell cost; clock 1 din = DAY_SEC real seconds. Koi per-frame allocation nahi.
+ * WORLD SIM (Phase 2): OverworldScene.SIM = WorldSim (pure logic, src/systems/world-sim.js) -- AI parties (lords/caravans/villagers/patrols), economy, wars. Scene sirf `sim.advance(dt*ts)` chalata hai,
+ *   party icons (pool 79, frames 'pb_<type>_<faction>') sim.partyXY() se interpolated draw karta hai, party tap -> info popup. Clock = sim.time (st.time sync).
  * TIME CONTROL (1C): st.ts = 0 (pause) / 1 / 2 / 4 / 8 -- clock (st.time) aur party movement dono `dt * ts` se; camera/HUD real dt se. Keys: Space = pause/resume, 1-4 = 1x/2x/4x/8x. Sirf dt use hota hai
  *   (Math.random / Date.now nahi) => same input + same dt = same result (deterministic).
  * AUTO-TRAVEL: settlement popup 'Travel here (auto)' -> party road graph par chalti rahe; map tap (ya future event hook `OverworldScene.eventHook`) par ruk jaye + speed 1x. Event hook abhi stub.
@@ -20,6 +22,7 @@ class OverworldScene extends Phaser.Scene {
 
   preload() {
     const t = this.add.text(20, 20, 'Loading Crown Basin...', { color: '#fff', fontSize: '18px' }); this.load.once('complete', () => t.destroy());
+    if (!OverworldScene.D) this.load.json('wm_camp', 'data/campaign.json');
     if (!OverworldScene.NAV) { this.load.json('wm_json', 'data/worldmap.json'); this.load.binary('wm_bin', 'data/worldmap.bin', Uint8Array); }        // data sirf pehli baar (static cache)
     this.load.image('wm_overview', 'assets/worldmap/overview.png');
   }
@@ -29,10 +32,13 @@ class OverworldScene extends Phaser.Scene {
       const J = this.cache.json.get('wm_json'); let b = this.cache.binary.get('wm_bin'); if (!(b instanceof Uint8Array)) b = new Uint8Array(b);
       OverworldScene.J = J; OverworldScene.NAV = WorldNav.create(J, b);
     }
+    if (!OverworldScene.D) OverworldScene.D = this.cache.json.get('wm_camp');
     const nav = this.nav = OverworldScene.NAV, J = this.J = OverworldScene.J, cam = this.cameras.main, S = J.settlements.length;
+    if (!OverworldScene.SIM) OverworldScene.SIM = new WorldSim(J, nav, OverworldScene.D, 722);        // seed 722 (Phase 6: New Campaign random seed); static => Explore se wapas aane par sim wahin se
+    const sim = this.sim = OverworldScene.SIM;
     if (!OverworldScene.S) {                                                    // pehli baar: Pelayo Asturia Regia (Spanish capital) se shuru
       const st = J.settlements.find(s => s.name === 'Asturia Regia') || J.settlements[0];
-      OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0, ts: 1, region: -1 };      // time = game-days (0.333 = 08:00)
+      OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0, ts: 1, region: -1 };   // size/mounted/morale ab sim se (sim.size(0) etc.); yeh fields sirf purani compat      // time = game-days (0.333 = 08:00)
     }
     const st = this.st = OverworldScene.S, hm = /#campaign(?:@(\d+),(\d+))?(,debug)?/.exec(location.hash);
     if (hm && hm[1]) { st.x = +hm[1] + .5; st.y = +hm[2] + .5; } if (hm && hm[3]) this.perfOn = true;
@@ -54,6 +60,9 @@ class OverworldScene extends Phaser.Scene {
       this.setSpr.push(this.add.image(s.x * 16 + 8, s.y * 16 + 8, 'wm_icons', 'k' + row + '_' + col).setOrigin(0.5, 0.85).setDepth(10)); }
     for (let i = 0; i < C.NLBL; i++) this.lbl.push(this.add.text(0, 0, '', { fontFamily: 'system-ui, "Segoe UI", Arial, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(30).setResolution(2).setVisible(false));
     this.routeG = this.add.graphics().setDepth(6);
+    // AI party icons (pool = MAXP-1 = 79; slot i = sim party i). frame sirf badalne par; hide/show change-only
+    this.pSpr = []; this.pFrame = new Int16Array(WorldSim.C.MAXP).fill(-1); this.pOn = new Uint8Array(WorldSim.C.MAXP); this.pXY = { x: 0, y: 0 };
+    for (let i = 0; i < WorldSim.C.MAXP; i++) this.pSpr.push(i === 0 ? null : this.add.image(0, 0, 'wm_icons', 'pb_0_0').setOrigin(0.5, 0.85).setDepth(15).setVisible(false));
     this.party = this.add.image(st.x * 16, st.y * 16, 'wm_icons', 'party').setOrigin(0.5, 0.82).setDepth(20);
     // ---- camera ----
     const z0 = Math.min(window.innerWidth, window.innerHeight) < 600 ? 1.0 : 1.2; this.zoom = 0; cam.setBackgroundColor('#0b1626').setRoundPixels(true);
@@ -87,7 +96,7 @@ class OverworldScene extends Phaser.Scene {
 
   /* ---------- procedural icons (CanvasTexture; ek baar) ---------- */
   _makeIcons(J) {
-    const C = OverworldScene.C, W = 9 * 32, H = (C.KINDS.length + 1) * 32, tex = this.textures.createCanvas('wm_icons', W, H), g = tex.context;
+    const C = OverworldScene.C, W = 10 * 32, H = (C.KINDS.length + 6) * 32, tex = this.textures.createCanvas('wm_icons', W, H), g = tex.context;
     const cols = J.civs.map(c => c.color).concat(['#e8e4d8']);                                  // 8 civ + neutral (index 8)
     const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16), r = Math.min(255, ((n >> 16) & 255) * f) | 0, gg = Math.min(255, ((n >> 8) & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return `rgb(${r},${gg},${b})`; };
     const poly = (pts, fill) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fillStyle = fill; g.fill(); g.stroke(); };
@@ -112,6 +121,19 @@ class OverworldScene extends Phaser.Scene {
     g.save(); g.translate(0, C.KINDS.length * 32); g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(16, 28, 11, 3.2, 0, 0, 6.3); g.fill();
     g.lineWidth = 2; g.strokeStyle = '#f4efe0'; poly([6, 6, 26, 6, 26, 17, 16, 28, 6, 17], '#b3262e'); g.strokeStyle = '#1a1410'; g.lineWidth = 1.2; g.stroke();
     g.fillStyle = '#f1c40f'; g.fillRect(14.5, 8.5, 3, 14); g.fillRect(10, 12.5, 12, 3); g.restore(); tex.add('party', 0, 0, C.KINDS.length * 32, 32, 32);
+    // party banner icons: row KINDS.length+1+type (0 lord, 1 caravan, 2 villager, 3 patrol, 4 bandit), col = faction (0..7 civ, 8 neutral, 9 player)
+    const pcols = cols.concat(['#f1c40f']);
+    for (let ty = 0; ty < 5; ty++) for (let c = 0; c < 10; c++) {
+      const ox = c * 32, oy = (C.KINDS.length + 1 + ty) * 32, col = ty === 4 ? '#3a2222' : pcols[c]; g.save(); g.translate(ox, oy); g.lineWidth = 1.5; g.strokeStyle = '#1a1410';
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(14, 29, 9, 2.6, 0, 0, 6.3); g.fill();
+      g.beginPath(); g.moveTo(9, 29); g.lineTo(9, 5); g.stroke(); poly([9, 5, 25, 9, 9, 15], col);                                // pole + pennant (faction banner)
+      if (ty === 0) { g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(17, 21, 4.5, 0, 6.3); g.fill(); g.stroke(); }                         // lord: gold crown dot
+      else if (ty === 1) { rect(12, 20, 12, 7, '#8a5a2b'); g.fillStyle = '#222'; g.beginPath(); g.arc(14, 28, 2.5, 0, 6.3); g.arc(22, 28, 2.5, 0, 6.3); g.fill(); }   // caravan: cart
+      else if (ty === 2) { g.fillStyle = '#d9c9a2'; g.beginPath(); g.arc(17, 24, 3.5, 0, 6.3); g.fill(); g.stroke(); }                   // villagers: chhota dot
+      else if (ty === 3) { poly([12, 18, 24, 18, 24, 25, 18, 30, 12, 25], '#c9c9d2'); }                                                    // patrol: shield
+      else { g.strokeStyle = '#ff5a4a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(12, 19); g.lineTo(24, 29); g.moveTo(24, 19); g.lineTo(12, 29); g.stroke(); }   // bandit: laal X
+      g.restore(); tex.add('pb_' + ty + '_' + c, 0, ox, oy, 32, 32);
+    }
     tex.refresh(); tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
@@ -168,7 +190,10 @@ class OverworldScene extends Phaser.Scene {
   _tap(sx, sy) {
     if (this.auto && this.moving) { this._interrupt('Auto-travel stopped'); return; }   // auto-travel mein koi bhi tap = ruk jao (+ speed 1x)
     const cam = this.cameras.main, z = this.zoom, wx = this.vcx + (sx - cam.width / 2) / z, wy = this.vcy + (sy - cam.height / 2) / z, J = this.J;
-    let best = -1, bd = (28 / z) * (28 / z);                                     // settlement hit radius = 28 screen px
+    let pb = -1; const sim = this.sim, xy = this.pXY; let bd = (24 / z) * (24 / z);                  // AI party hit radius 24 screen px -- pehle CHALTI parties (settlement par khadi party = settlement tap)
+    for (let i = 1; i < WorldSim.C.MAXP; i++) if (this.pOn[i] && sim.pState[i] === 1) { sim.partyXY(i, xy); const dx = xy.x * 16 - wx, dy = xy.y * 16 - 4 - wy, d = dx * dx + dy * dy; if (d < bd) { bd = d; pb = i; } }
+    if (pb >= 0) { GKOW.showParty(sim.partyInfo(pb)); return; }
+    let best = -1; bd = (28 / z) * (28 / z);                                     // settlement hit radius = 28 screen px
     for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], dx = s.x * 16 + 8 - wx, dy = s.y * 16 + 4 - wy, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
     if (best >= 0) { this._openMenu(best); return; }
     GKOW.closeMenu(); this._order(wx / 16, wy / 16, -1);
@@ -218,7 +243,7 @@ class OverworldScene extends Phaser.Scene {
   }
 
   /* ---------- clock / speed ---------- */
-  _speed() { const st = this.st, f = st.time - Math.floor(st.time); return WorldNav.partySpeed(st.size, st.mounted, WorldNav.isNight(f), st.morale); }   // cells/s (terrain cost alag, update mein)
+  _speed() { const sm = this.sim; return WorldNav.partySpeed(sm.size(0), sm.pMount[0] / 100, sm.isNight(), 0.8 + 0.4 * sm.pMorale[0] / 100); }   // cells/s (terrain cost alag, update mein)
   _drawRoute() {
     const g = this.routeG, z = this.zoom, R = this.route; g.clear(); this.dirtyRoute = false; if (!this.moving || this.rI >= this.rN) return;
     g.lineStyle(Math.max(2, 3.2 / z), 0xffe08a, 0.9); g.beginPath(); g.moveTo(this.st.x * 16, this.st.y * 16);
@@ -229,7 +254,7 @@ class OverworldScene extends Phaser.Scene {
   /* ---------- main loop ---------- */
   update(time, delta) {
     const C = OverworldScene.C, st = this.st, nav = this.nav, cam = this.cameras.main, dt = Math.min(delta, 100) / 1000, sdt = dt * st.ts; this.frameN++;       // dt = real (camera/HUD), sdt = game time (time control 0/1/2/4/8x)
-    st.time += sdt / C.DAY_SEC;                                                 // world clock: 1 din = DAY_SEC (100 s) @1x
+    this.sim.advance(sdt); st.time = this.sim.time;                             // world sim (10 Hz fixed step) + clock: 1 din = 100 s @1x (sdt = game seconds)
     if (this.moving) {
       let rem = this._speed() * sdt / Math.max(0.5, nav.cost(st.x, st.y)), R = this.route;   // sdt: pause (0) mein party bhi ruki
       while (rem > 0 && this.rI < this.rN) {
@@ -243,13 +268,14 @@ class OverworldScene extends Phaser.Scene {
       } else if (this.frameN % 6 === 0) this.dirtyRoute = true;
     }
     if (this.frameN % 10 === 0) { this._pollEvents(); this._checkRegion(); }
+    this.sim.setPlayer(st.x, st.y);
     this.party.setPosition(st.x * 16, st.y * 16).setFlipX(this.facing < 0).setDepth(20);
     if (this.follow) { const k = 1 - Math.exp(-dt * 7); cam.scrollX += (st.x * 16 - cam.width / 2 - cam.scrollX) * k; cam.scrollY += (st.y * 16 - cam.height / 2 - cam.scrollY) * k; this.dirtyChunks = true; }
     cam.scrollX = Math.max(-cam.width / 2, Math.min(C.WPX - cam.width / 2, cam.scrollX)); cam.scrollY = Math.max(-cam.height / 2, Math.min(C.WPX - cam.height / 2, cam.scrollY));
     this._viewRect();
     if (this.dirtyRoute) this._drawRoute();
     if (this.dirtyChunks && this.frameN % 3 === 0 || this.frameN % 20 === 0) this._updateChunks();
-    this._icons();
+    this._icons(); this._parties();
     this.fpsAcc += delta; this.fpsN++; if (this.fpsAcc > 1000) { this.fps = this.fpsN * 1000 / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
     if (this.frameN % 15 === 0) GKOW.update(this);
   }
@@ -269,6 +295,20 @@ class OverworldScene extends Phaser.Scene {
     this.iconVis = vis; this.lblVis = lv;
   }
 
+  /* AI party icons: sim.partyXY (interpolated) -> pool sprite; off-screen hide; z<0.35 par sirf lords. Frame change-only. */
+  _parties() {
+    const sim = this.sim, z = this.zoom, m = 30 / z, x0 = this.vx0 - m, x1 = this.vx1 + m, y0 = this.vy0 - m, y1 = this.vy1 + m, sc = this.iconSc * 0.62, xy = this.pXY; let vis = 0;
+    for (let i = 1; i < WorldSim.C.MAXP; i++) {
+      const spr = this.pSpr[i];
+      if (!sim.pAlive[i]) { if (this.pOn[i]) { spr.setVisible(false); this.pOn[i] = 0; } continue; }
+      sim.partyXY(i, xy); const px = xy.x * 16, py = xy.y * 16, on = px > x0 && px < x1 && py > y0 && py < y1 && (z >= 0.35 || sim.pType[i] === 0);
+      if (!on) { if (this.pOn[i]) { spr.setVisible(false); this.pOn[i] = 0; } continue; }
+      const f = sim.pType[i] * 16 + sim.pFac[i]; if (this.pFrame[i] !== f) { spr.setFrame('pb_' + sim.pType[i] + '_' + sim.pFac[i]); this.pFrame[i] = f; }
+      spr.setPosition(px, py).setScale(sc); if (!this.pOn[i]) { spr.setVisible(true); this.pOn[i] = 1; } vis++;
+    }
+    this.partyVis = vis;
+  }
+
   _cleanup() {
     GKOW.unbind(); this.load.off(Phaser.Loader.Events.FILE_COMPLETE, this._onFile, this); this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, this._onFileErr, this);
     const NC = this.NC; for (let c = 0; c < NC * NC; c++) if (this.chState[c] === 2) { const k = 'wmc_' + (c % NC) + '_' + ((c / NC) | 0); if (this.textures.exists(k)) this.textures.remove(k); }
@@ -278,5 +318,5 @@ class OverworldScene extends Phaser.Scene {
 OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 56, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5, SPEEDS: [0, 1, 2, 4, 8],       // POOL/TEXMAX = chunk memory (40 slot, 56 x 256 KB = 14 MB max); DAY_SEC = 1 game-day real seconds
   KINDS: ['village', 'town', 'castle', 'capital', 'free_town', 'vale'] };
 OverworldScene.eventHook = null;                                                // future: (scene) => 'Bandits ahead!' | null (auto-travel/chalti party rokne ke liye)
-OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
+OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null; OverworldScene.D = null; OverworldScene.SIM = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
 // end of OverworldScene.js -- caps: chunk POOL 40 / TEXMAX 56, labels 22, route 512 wp, party 1. Phase 2: world-sim parties yahin icon pool se (MAXP 80) draw honge. Day length = C.DAY_SEC.
