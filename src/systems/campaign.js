@@ -1,0 +1,89 @@
+/* campaign.js -- CAMPAIGN PLAYER ACTIONS (pure logic: na Phaser, na DOM, na Math.random) -- WorldSim ke upar.
+ * KYA KARTA HAI: player ka inventory (6 goods), trade (buy/sell + slippage), recruit (settlement ke pool se, civ ke apne unit), party management (upgrade/disband), wages summary.
+ *   (Phase 4: quests; Phase 5: battle/capture/favor yahin jodte hain -- neeche marked sections.)
+ * KAISE KAAM KARTA HAI:
+ *   - TRADE: market price = sim.price (base*clamp((demand+1)/(stock+1), .5, 2.5)). Ek transaction mein har unit par +-3% slippage: buy price *1.03 har unit, sell *0.97 har unit.
+ *     Sell par 5% spread (SELL_SPREAD) -- caravans ki price-gap se munafa phir bhi possible. Trade ke baad stock badalta hai => price turant recompute (sim._p).
+ *     CARGO: weight limit = 60 + 4*partySize (GOODS w[] se). bestSell(g, from) = road-cost <= 140 ke andar sabse achha sell price (UI "profit hint").
+ *   - RECRUIT: settlement pool (sim.pool: role x tier1-3, daily refill prosperity se). Unit us settlement ke owner civ ka (neutral = s%8). Village volunteers sasta (x0.8, T1);
+ *     town/castle "tavern" mercenary T2-3 x1.5 mehnga. Relation se +-25% daily discount; relation < -30 => bhartee band. Party size cap = sim.partySizeCap() (20+25*clanTier+5*lead).
+ *   - PARTY: player troops = sim.plTroops[civ*15 + role*5 + tier-1] + plXp. Upgrade: gold (upgradeCost) + xp (upgradeXp) per unit; Disband: seedha kam.
+ * Sab event-level (button click) -- per-frame nahi, isliye chhote array alloc theek. Constants: data/campaign.json. */
+(function (root) {
+  'use strict';
+  const SELL_SPREAD = 0.95, SLIP = 0.03, NG = 6;               // SELL_SPREAD/SLIP badlo to trading ka munafa badlega (bench-world "arbitrage" check dekho)
+  class Campaign {
+    constructor(sim, roster) { this.sim = sim; this.D = sim.D; this.roster = roster || null; this.inv = new Float32Array(NG); this.stats = { traded: 0, profit: 0 }; this._ext && this._ext(); }
+
+    /* ---------- cargo ---------- */
+    cargoWeight() { let w = 0; for (let g = 0; g < NG; g++) w += this.inv[g] * this.D.goods[g].w; return w; }
+    cargoLimit() { return 60 + 4 * this.sim.size(0); }
+    gold() { return this.sim.pGold[0]; }
+
+    /* ---------- trade ---------- */
+    buyPrice(s, g) { return this.sim.price[s * NG + g]; }
+    sellPrice(s, g) { return this.sim.price[s * NG + g] * SELL_SPREAD; }
+    /* n unit khareedne ka kul daam (slippage ke saath), stock se zyada nahi */
+    buyQuote(s, g, n) { let c = 0, q = 1; const p = this.buyPrice(s, g); for (let k = 0; k < n; k++) { c += p * q; q *= 1 + SLIP; } return c; }
+    sellQuote(s, g, n) { let c = 0, q = 1; const p = this.sellPrice(s, g); for (let k = 0; k < n; k++) { c += p * q; q *= 1 - SLIP; } return c; }
+    maxBuy(s, g) {
+      const w = this.D.goods[g].w; let n = Math.min(Math.floor(this.sim.stock[s * NG + g]), Math.floor((this.cargoLimit() - this.cargoWeight()) / w)); if (n < 0) n = 0;
+      while (n > 0 && this.buyQuote(s, g, n) > this.sim.pGold[0]) n--; return n;
+    }
+    buy(s, g, n) {
+      const sim = this.sim; n = Math.min(n, this.maxBuy(s, g)); if (n <= 0) return { ok: false, msg: this.sim.stock[s * NG + g] < 1 ? 'Out of stock' : (this.cargoWeight() >= this.cargoLimit() - 0.01 ? 'Cargo full' : 'Not enough gold') };
+      const cost = this.buyQuote(s, g, n); sim.pGold[0] -= cost; this.inv[g] += n; const o = s * NG + g; sim.stock[o] -= n; sim.price[o] = sim._p(o, g); this.stats.traded += n; return { ok: true, n, cost, msg: 'Bought ' + n + ' ' + this.D.goods[g].name };
+    }
+    sell(s, g, n) {
+      const sim = this.sim; n = Math.min(n, Math.floor(this.inv[g])); if (n <= 0) return { ok: false, msg: 'Nothing to sell' };
+      const gain = this.sellQuote(s, g, n); sim.pGold[0] += gain; this.inv[g] -= n; const o = s * NG + g; sim.stock[o] += n; sim.price[o] = sim._p(o, g); this.stats.traded += n; return { ok: true, n, gain, msg: 'Sold ' + n + ' ' + this.D.goods[g].name };
+    }
+    /* g ka sabse achha sell price (spread ke baad) jo `from` se road-cost <= 140 par ho. Return {s, price} ya s=-1 */
+    bestSell(g, from) {
+      const sim = this.sim, S = sim.S, nav = sim.nav; let b = -1, bp = 0;
+      for (let d = 0; d < S; d++) { if (d === from || nav.dist[from * S + d] > 140) continue; const p = this.sellPrice(d, g); if (p > bp) { bp = p; b = d; } } return { s: b, price: bp };
+    }
+
+    /* ---------- recruit ---------- */
+    civOf(s) { const o = this.sim.sOwner[s]; return o < 8 ? o : s % 8; }                       // neutral settlement (Crossing/Vale): s%8 civ ke mercenary
+    unitName(civ, role, tier) {
+      const r = this.roster && this.roster[this.sim.J.civs[civ].id]; const base = r ? r.roles[role].name : (this.sim.J.civs[civ].name + ' ' + this.D.roleNames[role]);
+      return this.D.tierPrefix[tier - 1] + base;
+    }
+    recruitCost(s, tier) {
+      const k = this.sim.sKind[s], village = (k === 0 || k === 5), rel = this.sim.plRel[this.sim.sOwner[s]] || 0;
+      const m = village ? 0.8 : (tier >= 2 ? 1.5 : 1.2);                                         // village volunteers x0.8; tavern mercenary T1 x1.2 / T2+ x1.5
+      return Math.max(5, Math.round(this.D.recruitCost[tier - 1] * m * (1 - rel / 400)));
+    }
+    /* settlement s ke recruit options: [{role,tier,count,cost,wage,name,civ}] -- relation < -30 => [] */
+    recruitList(s) {
+      const sim = this.sim, out = []; if ((sim.plRel[sim.sOwner[s]] || 0) < -30) return out; const civ = this.civOf(s);
+      for (let r = 0; r < 3; r++) for (let t = 1; t <= 3; t++) { const n = sim.pool[s * 9 + r * 3 + t - 1]; if (n > 0) out.push({ role: r, tier: t, count: n, cost: this.recruitCost(s, t), wage: this.D.wage[t - 1], name: this.unitName(civ, r, t), civ }); }
+      return out;
+    }
+    recruit(s, role, tier, n) {
+      const sim = this.sim, pi = s * 9 + role * 3 + tier - 1, cost1 = this.recruitCost(s, tier), room = sim.partySizeCap() - sim.size(0);
+      n = Math.min(n, sim.pool[pi], room, Math.floor(sim.pGold[0] / cost1)); if (n <= 0) return { ok: false, msg: room <= 0 ? 'Party is full (raise your clan tier)' : (sim.pGold[0] < cost1 ? 'Not enough gold' : 'No recruits left') };
+      sim.pool[pi] -= n; sim.pGold[0] -= n * cost1; sim.plTroops[this.civOf(s) * 15 + role * 5 + tier - 1] += n; sim.syncPlayer(); return { ok: true, n, msg: 'Recruited ' + n + ' ' + this.unitName(this.civOf(s), role, tier) };
+    }
+
+    /* ---------- party ---------- */
+    stacks() {
+      const sim = this.sim, T = sim.plTroops, out = [];
+      for (let c = 0; c < 120; c++) if (T[c] > 0) { const civ = (c / 15) | 0, role = ((c % 15) / 5) | 0, tier = (c % 5) + 1; out.push({ idx: c, civ, role, tier, count: T[c], xp: sim.plXp[c], name: this.unitName(civ, role, tier), wage: this.D.wage[tier - 1],
+        upCost: tier < 5 ? this.D.upgradeCost[tier - 1] : 0, upXp: tier < 5 ? this.D.upgradeXp[tier - 1] : 0, canUp: tier < 5 ? Math.min(T[c], Math.floor(sim.plXp[c] / this.D.upgradeXp[tier - 1])) : 0 }); }
+      return out;
+    }
+    wagesPerDay() { const sim = this.sim; let w = 0; for (let t = 0; t < 5; t++) w += sim.pTier[t] * this.D.wage[t]; return w; }
+    upgrade(idx, n) {
+      const sim = this.sim, T = sim.plTroops, tier = (idx % 5) + 1; if (tier >= 5) return { ok: false, msg: 'Max tier' };
+      const cu = this.D.upgradeCost[tier - 1], xu = this.D.upgradeXp[tier - 1]; n = Math.min(n, T[idx], Math.floor(sim.plXp[idx] / xu), Math.floor(sim.pGold[0] / cu));
+      if (n <= 0) return { ok: false, msg: sim.plXp[idx] < xu ? 'Not enough experience yet' : 'Not enough gold' };
+      T[idx] -= n; T[idx + 1] += n; sim.plXp[idx] -= n * xu; sim.plXp[idx + 1] += 0; sim.pGold[0] -= n * cu; sim.syncPlayer(); return { ok: true, n, msg: 'Upgraded ' + n + ' troops' };
+    }
+    disband(idx, n) { const sim = this.sim; n = Math.min(n, sim.plTroops[idx]); if (n <= 0) return { ok: false, msg: 'None' }; const per = sim.plXp[idx] / sim.plTroops[idx]; sim.plTroops[idx] -= n; sim.plXp[idx] -= per * n; sim.syncPlayer(); return { ok: true, n, msg: 'Disbanded ' + n }; }
+  }
+  root.Campaign = Campaign;
+  if (typeof module !== 'undefined') module.exports = { Campaign };
+})(typeof window !== 'undefined' ? window : globalThis);
+// end of campaign.js -- Phase 4 (quests), Phase 5 (battle/capture/favor/story) isi class mein; UI = src/ui/campaign-ui.js (GKCamp). Numbers: data/campaign.json.

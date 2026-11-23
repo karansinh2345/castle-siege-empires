@@ -45,7 +45,7 @@
       this.pMode = new Uint8Array(MP); this.pTX = new Float32Array(MP); this.pTY = new Float32Array(MP);
       this.free = new Int16Array(MP); this.nFree = 0; this.nType = new Int16Array(8);
       // ---- player troop matrix: role(0 inf,1 archer,2 cav) x tier(1..5) ----
-      this.plTroops = new Uint16Array(15); this.plXp = new Float32Array(15); this.plRenown = 0; this.plLevel = 1;
+      this.plTroops = new Uint16Array(120); this.plXp = new Float32Array(120);          // index = civ*15 + role*5 + (tier-1)  (8 civ x 3 role x 5 tier) this.plRenown = 0; this.plLevel = 1;
       // ---- events ring (UI drain) ----
       this.evq = new Int32Array(64 * 4); this.evHead = 0; this.evTail = 0;
       this.names = [];                                                  // lord names (party slot -> pName idx)
@@ -69,8 +69,11 @@
         else { pop = 6000 + (R() * 3000 | 0); H = pop / 40 | 0; pr = 5000 + R() * 2500; gar = 120 + (R() * 60 | 0); }
         this.sHearth[s] = H; this.sHCap[s] = Math.max(120, (H * 1.15) | 0); this.sPop[s] = pop; this.sProsp[s] = pr; this.sGar[s] = gar; this.sLoy[s] = 55 + R() * 30; this.sMil[s] = (k === C.K_VILLAGE || k === C.K_VALE) ? (H * 0.05) | 0 : (pop * 0.01) | 0;
         this._recalc(s); for (let g = 0; g < NG; g++) { const o = s * NG + g; this.stock[o] = this.dem[o] * (0.8 + R() * 0.6); this.price[o] = this.lastPrice[o] = this._p(o, g); }
+        for (let r = 0; r < 3; r++) for (let t = 0; t < 3; t++) if (this._poolAllow(k, t)) this.pool[s * 9 + r * 3 + t] = 1 + ((R() * (t === 0 ? 4 : 2)) | 0);   // shuru se thode recruits (Day 1 par bhi bhartee)
       }
     }
+    /* recruit pool: village sirf tier1; town/free tier1-2; castle/capital tier1-3 (t = 0..2) */
+    _poolAllow(k, t) { return t === 0 ? true : (k === C.K_TOWN || k === C.K_CAPITAL || k === C.K_FREE || k === C.K_CASTLE) && (t === 1 || k === C.K_CAPITAL || k === C.K_CASTLE); }
     _p(o, g) { const r = (this.dem[o] + 1) / (this.stock[o] + 1); return this.D.goods[g].base * (r < 0.5 ? 0.5 : (r > 2.5 ? 2.5 : r)); }   // PRICE = base * clamp((demand+1)/(stock+1), 0.5, 2.5)
     /* production + demand level (10 din ki khapat) -- pop/hearth badalne par dobara */
     _recalc(s) {
@@ -93,8 +96,8 @@
     _initParties() {
       const MP = C.MAXP; for (let i = MP - 1; i >= 1; i--) this.free[this.nFree++] = i;                      // slot 0 = player
       const P = C.PL; this.pAlive[P] = 1; this.pType[P] = C.P_PLAYER; this.pFac[P] = 9; this.pMorale[P] = 80; this.pGold[P] = this.D.player.gold;
-      const T = this.plTroops; T[0] = 12; T[1] = 6; T[5] = 6; T[6] = 2; T[11] = 2; T[12] = 2;                      // inf T1 12 T2 6 | arch T1 6 T2 2 | cav T1 2 T2 2  (30 men)
-      this.pClan[P] = 0; this.pLead[P] = 1; this.syncPlayer();
+      const T = this.plTroops; T[75] = 12; T[76] = 6; T[80] = 6; T[81] = 2; T[85] = 2; T[86] = 2;                      // inf T1 12 T2 6 | arch T1 6 T2 2 | cav T1 2 T2 2  (30 men)
+      this.pClan[P] = 1; this.pLead[P] = 1;   /* clanTier 1 se shuru => party cap 50; renown 50/150/350/900 par tier 2..5 */ this.syncPlayer();
       const caps = this.D.caps, R = this.rng; let li = 0;
       for (let ci = 0; ci < 8; ci++) {
         const nm = this.D.lords[this.J.civs[ci].id], cap = this.J.civs[ci].capital;
@@ -122,7 +125,7 @@
     /* power = sum(tierWeight * count) * (0.6 + 0.4*morale/100) -- auto-resolve aur raid ka aadhaar */
     power(i) { const o = i * 5, w = this.D.tierWeight; let p = 0; for (let t = 0; t < 5; t++) p += this.pTier[o + t] * w[t]; return p * (0.6 + 0.4 * this.pMorale[i] / 100); }
     /* player ki troop matrix -> party tier counts (har troop badlav ke baad) */
-    syncPlayer() { const T = this.plTroops, o = 0; for (let t = 0; t < 5; t++) this.pTier[o + t] = T[t] + T[5 + t] + T[10 + t]; const n = this.size(0); this.pMount[0] = n ? Math.round(100 * (T[10] + T[11] + T[12] + T[13] + T[14]) / n) : 0; }
+    syncPlayer() { const T = this.plTroops; let cav = 0; for (let t = 0; t < 5; t++) this.pTier[t] = 0; for (let c = 0; c < 120; c++) { const v = T[c]; if (!v) continue; this.pTier[c % 5] += v; if (((c / 5) | 0) % 3 === 2) cav += v; } const n = this.size(0); this.pMount[0] = n ? Math.round(100 * cav / n) : 0; }
     partySizeCap() { return 20 + 25 * this.pClan[0] + 5 * this.pLead[0] + (this.plRank >= 3 ? 50 : 0); }
     setPlayer(x, y) { this.pX[0] = this.pPX[0] = x; this.pY[0] = this.pPY[0] = y; }
     /* time of day: 0..1 (start 08:00). night = 20:00-06:00 */
@@ -199,7 +202,7 @@
     _lose(i, frac) { const n = Math.max(1, Math.round(this.size(i) * frac)); return this.removeTroops(i, n); }
     removeTroops(i, n) {
       let left = n; if (i === 0) {                                                       // player: matrix, tier 1 se upar
-        const T = this.plTroops; for (let t = 0; t < 5 && left > 0; t++) for (let r = 0; r < 3 && left > 0; r++) { const c = r * 5 + t, d = Math.min(T[c], left); T[c] -= d; left -= d; } this.syncPlayer(); return n - left;
+        const T = this.plTroops; for (let t = 0; t < 5 && left > 0; t++) for (let r = 0; r < 24 && left > 0; r++) { const c = ((r / 3) | 0) * 15 + (r % 3) * 5 + t, d = Math.min(T[c], left); T[c] -= d; left -= d; } this.syncPlayer(); return n - left;
       }
       const o = i * 5; for (let t = 0; t < 5 && left > 0; t++) { const d = Math.min(this.pTier[o + t], left); this.pTier[o + t] -= d; left -= d; }
       if (this.size(i) === 0 && this.pType[i] !== C.P_LORD) this._kill(i); return n - left;
@@ -227,8 +230,7 @@
         this._recalc(s);
         const pl = s * 9, ps = this.sProsp[s], rate = (this.sRaid[s] > 0 ? 0.1 : 0.25) * (ps / 3000), cap = 2 + ((k === C.K_VILLAGE ? this.sHearth[s] / 90 : 6) | 0);     // recruit pool refill (Phase 3)
         for (let r = 0; r < 3; r++) for (let t = 0; t < 3; t++) {
-          const allow = t === 0 ? true : (k === C.K_TOWN || k === C.K_CAPITAL || k === C.K_FREE || k === C.K_CASTLE) && (t === 1 || k === C.K_CAPITAL || k === C.K_CASTLE);
-          if (!allow) continue; if (R() < rate / (t + 1) && this.pool[pl + r * 3 + t] < cap) this.pool[pl + r * 3 + t]++;
+          if (!this._poolAllow(k, t)) continue; if (R() < rate / (t + 1) && this.pool[pl + r * 3 + t] < cap) this.pool[pl + r * 3 + t]++;
         }
       }
     }
@@ -253,7 +255,7 @@
         if (i > 0 && ty === C.P_PATROL) this._patrolThink(i, R);
       }
       // player: training xp +1/din (Phase 3 upgrade), unpaid warning event
-      if (this.pGold[0] <= 0 && this.size(0) > 0) this.emit(C.EV_DESERT, 0, 1); for (let c = 0; c < 15; c++) if (this.plTroops[c]) this.plXp[c] += this.plTroops[c];
+      if (this.pGold[0] <= 0 && this.size(0) > 0) this.emit(C.EV_DESERT, 0, 1); for (let c = 0; c < 120; c++) if (this.plTroops[c]) this.plXp[c] += this.plTroops[c];
     }
     /* LORD AI (daily, sirf idle par): recruit -> jung ho to enemy village raid, warna apni settlement visit. Complex planning nahi. */
     _lordThink(i, R) {

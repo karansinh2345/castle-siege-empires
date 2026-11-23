@@ -35,6 +35,17 @@ console.log(`parties @day ${DAYS}: lords ${a.cnt[0]} caravans ${a.cnt[1]} villag
 console.log(`events: wars ${a.ev[1]} peace ${a.ev[2]} raids ${a.ev[3]} captures ${a.ev[4]} desert ${a.ev[5]} bandit ${a.ev[6]} | wars now ${S.nWars} | hearth min/max ${Math.min(...Array.from(S.sHearth))}/${Math.max(...Array.from(S.sHearth))}`);
 console.log(`invariants: ${a.bad === 0 ? 'OK' : 'FAIL (' + a.bad + ')'} | heap MB @100/200/${DAYS}: ${a.heap.map(h => h.toFixed(1)).join(' / ')} ${a.heap[2] - a.heap[0] < 6 ? '(no leak)' : '(LEAK?)'}`);
 const det = a.hash === b.hash && a.hash !== c.hash; console.log(`determinism (world-sim): ${det ? 'OK' : 'FAIL'} (hash ${a.hash} == ${b.hash}, other seed ${c.hash})`);
-const ok = a.bad === 0 && det && msDay < 60 && a.maxStep < 50 && (a.heap[2] - a.heap[0]) < 6 && a.cnt[0] > 0 && a.cnt[1] + a.cnt[2] > 0;
+// ---- Campaign (trade/recruit/party) sanity: 40 din sim ke baad ----
+let campOK = true;
+if (Campaign) {
+  const sim = new WorldSim(J, nav, D, 77), cp = new Campaign(sim, null); for (let k = 0; k < 40 * C.DAY_STEPS; k++) sim.step();
+  let best = { m: 0 }; for (let s = 0; s < sim.S; s++) for (let g = 0; g < 6; g++) { const bs = cp.bestSell(g, s), m = bs.s >= 0 ? (bs.price - cp.buyPrice(s, g)) / cp.buyPrice(s, g) : 0; if (m > best.m && sim.stock[s * 6 + g] > 15) best = { m, s, g, d: bs.s }; }
+  sim.pGold[0] = 5000; const g0 = sim.pGold[0]; let rt = 0;   // 40 din ki wages se gold khatam ho jata hai -- test ke liye refill
+  if (best.m > 0) { const r1 = cp.buy(best.s, best.g, 10); const r2 = cp.sell(best.d, best.g, 10); rt = (sim.pGold[0] - g0); campOK = campOK && r1.ok && r2.ok && rt > 0; }
+  const rs = (() => { for (let s = 0; s < sim.S; s++) { const l = cp.recruitList(s); if (l.length) { const n0 = sim.size(0), r = cp.recruit(s, l[0].role, l[0].tier, 2); return r.ok && sim.size(0) === n0 + r.n; } } return false; })();
+  const st = cp.stacks(); sim.plXp[st[0].idx] = 1000; let up = cp.upgrade(st[0].idx, 1); campOK = campOK && rs && st.length > 0 && up.ok && cp.disband(st[0].idx, 1).ok;
+  console.log(`campaign: arbitrage best margin ${(best.m * 100).toFixed(0)}% -> 10-unit round trip profit ${rt.toFixed(0)}g | recruit ${rs ? 'OK' : 'FAIL'} | upgrade ${up.ok ? 'OK' : 'FAIL (' + up.msg + ')'} | ${campOK ? 'OK' : 'FAIL'}`);
+}
+const ok = campOK && a.bad === 0 && det && msDay < 60 && a.maxStep < 50 && (a.heap[2] - a.heap[0]) < 6 && a.cnt[0] > 0 && a.cnt[1] + a.cnt[2] > 0;
 if (!ok) console.log('FAIL: world-sim budget/determinism/invariants'); process.exit(ok ? 0 : 1);
 // end of bench-world.js

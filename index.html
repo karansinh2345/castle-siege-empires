@@ -18,6 +18,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="src/ui/ui.css">
   <link rel="stylesheet" href="src/ui/overworld.css">   <!-- Campaign overworld HUD (mobile.css se pehle: safe-area override mobile.css karta hai) -->
+  <link rel="stylesheet" href="src/ui/campaign.css">   <!-- Trade/Recruit/Party modal -->
   <link rel="stylesheet" href="src/ui/mobile.css">   <!-- phone layer: safe-area, touch pad, rotate hint (ui.css ke baad) -->
   <style>
     html, body { margin: 0; height: 100%; background: #111a11; overflow: hidden; }
@@ -38,12 +39,14 @@
   <script src="src/systems/world-map.js"></script>   <!-- pure logic: map generator (Node mein bhi chalta hai) -->
   <script src="src/systems/world-nav.js"></script>   <!-- pure logic: Overworld raasta/speed (Crown Basin road graph) -->
   <script src="src/systems/world-sim.js"></script>   <!-- pure logic: Campaign world sim (parties, economy, factions) -->
+  <script src="src/systems/campaign.js"></script>    <!-- pure logic: player trade/recruit/party actions (world-sim ke baad) -->
   <script src="src/systems/npc-sim.js"></script>     <!-- pure logic: NPC simulation (world-map ke baad) -->
   <script src="src/entities/Player.js"></script>
   <script src="src/systems/battle-sim.js"></script>
   <script src="src/ui/mobile.js"></script>   <!-- GKMobile: haptics, fullscreen, pinch, PWA (ui.js se pehle) -->
   <script src="src/ui/ui.js"></script>
   <script src="src/ui/overworld-ui.js"></script>   <!-- GKOW: overworld DOM HUD -->
+  <script src="src/ui/campaign-ui.js"></script>    <!-- GKCamp: Trade/Recruit/Party screens -->
   <script src="src/scenes/MenuScene.js"></script>
   <script src="src/scenes/GameScene.js"></script>
   <script src="src/scenes/BattleScene.js"></script>

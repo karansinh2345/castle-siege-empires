@@ -20,5 +20,5 @@
     "persian": ["Shah Dariush"], "spanish": ["Don Alvaro"], "english": ["Sir Aldric"], "roman": ["Legate Cassius"]
   },
   "caps": { "parties": 80, "lords": 12, "caravans": 16, "villagers": 20, "patrols": 8, "hideouts": 6, "perHideout": 3, "quests": 6, "settlements": 56 },
-  "player": { "gold": 1200, "renownTiers": [50, 150, 350, 900], "favorRanks": [100, 400, 1000], "rankNames": ["Vassal", "Warlord", "King"] }
+  "player": { "gold": 2500, "renownTiers": [50, 150, 350, 900], "favorRanks": [100, 400, 1000], "rankNames": ["Vassal", "Warlord", "King"] }
 }

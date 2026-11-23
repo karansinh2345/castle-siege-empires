@@ -1,0 +1,26 @@
+/* campaign.css -- GKCamp modal (Trade / Recruit / Party / Journal / Factions). Mobile pehle: full-screen card, scroll body, buttons >= 44 px.
+   KYA KARTA HAI: #cp overlay (z-index 40: HUD z20 ke upar, menu z50 ke neeche), .cp-row = ek item (naam+price line, neeche buttons wrap).
+   KAISE: rang ui.css ke :root vars (--gold --ink --panel --edge); .good/.bad = price hint (green/red). Safe-area padding env(). */
+#cp { position: fixed; inset: 0; z-index: 40; background: rgba(6,10,6,.78); display: flex; align-items: stretch; justify-content: center; font-family: Georgia, 'Times New Roman', serif; color: var(--ink, #f3ead2);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); touch-action: pan-y; }
+#cp .cp-card { width: min(760px, 100%); display: flex; flex-direction: column; background: #141a12; border: 2px solid var(--edge, #c9a227); border-radius: 8px; margin: 6px; min-height: 0; flex: 1; }
+.cp-head { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-bottom: 1px solid #c9a22755; }
+.cp-title { flex: 1; font: bold 20px Georgia, serif; color: var(--gold, #e8c04a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-gold { font: bold 18px Georgia, serif; color: #ffd34a; white-space: nowrap; }
+.cp-x { min-width: 44px; min-height: 44px; padding: 0; font-size: 26px; line-height: 1; }
+.cp-tabs { display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; flex: none; }
+.cp-tabs .gk-btn { min-height: 44px; min-width: 44px; padding: 6px 14px; font-size: 15px; white-space: nowrap; }
+.cp-tabs .gk-btn.on { background: #8a6b12; border-color: #e8c04a; }
+.cp-msg { min-height: 20px; padding: 0 12px; font-size: 14px; color: #9fe39f; flex: none; }
+.cp-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 8px 10px; touch-action: pan-y; }
+.cp-sub { font-size: 13px; opacity: .85; padding: 2px 4px 8px; }
+.cp-row { background: rgba(255,255,255,.04); border: 1px solid #ffffff18; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
+.cp-main { font-size: 15px; } .cp-main small { display: block; opacity: .75; font-size: 12px; margin-top: 2px; }
+.cp-p { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: rgba(255,255,255,.08); font-size: 13px; }
+.cp-p.good { color: #8df08d; background: rgba(60,160,60,.2); } .cp-p.bad { color: #ff8a7a; background: rgba(180,60,40,.22); }
+.cp-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cp-btns .gk-btn { min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: 14px; flex: 1 1 0; white-space: nowrap; }
+.cp-btns .gk-btn.dis { opacity: .45; }
+.cp-empty { opacity: .8; padding: 14px 6px; }
+@media (max-height: 460px) { #cp .cp-card { margin: 2px; } .cp-title { font-size: 17px; } .cp-row { padding: 4px 8px; } .cp-main { font-size: 14px; } }
+/* end of campaign.css */

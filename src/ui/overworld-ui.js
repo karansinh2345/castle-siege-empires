@@ -23,6 +23,7 @@ const GKOW = (function () {
     S.bFollow = mk('&#8982;', 'Recenter (Space)', () => S.scene && S.scene._recenter());
     mk('+', 'Zoom in', () => S.scene && S.scene._setZoom(S.scene.zoom * 1.3)); mk('&minus;', 'Zoom out', () => S.scene && S.scene._setZoom(S.scene.zoom / 1.3));
     const fs = mk('&#9974;', 'Fullscreen', GKMobile.toggleFullscreen); if (!GKMobile.fsSupported) fs.classList.add('gk-hide');
+    mk('\u2694', 'Party (P)', () => S.scene && !GKCamp.isOpen() && GKCamp.open(S.scene, 'party', -1));
     mk('Menu', 'Main menu (Esc)', () => GKUI.toMenu());
     // time control: Pause + 1x/2x/4x/8x (>=44 px). Click = scene.setSpeed(); highlight setSpeed() se
     S.tb = []; [['\u23F8', 0], ['1x', 1], ['2x', 2], ['4x', 4], ['8x', 8]].forEach(([t, v]) => { const b = el('button', 'gk-btn alt', t); b.dataset.ts = v; b.title = v ? v + 'x speed' : 'Pause (Space)'; b.onclick = () => S.scene && S.scene.setSpeed(v); $('ow-time').appendChild(b); S.tb.push(b); });

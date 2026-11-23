@@ -35,7 +35,7 @@ class OverworldScene extends Phaser.Scene {
     if (!OverworldScene.D) OverworldScene.D = this.cache.json.get('wm_camp');
     const nav = this.nav = OverworldScene.NAV, J = this.J = OverworldScene.J, cam = this.cameras.main, S = J.settlements.length;
     if (!OverworldScene.SIM) OverworldScene.SIM = new WorldSim(J, nav, OverworldScene.D, 722);        // seed 722 (Phase 6: New Campaign random seed); static => Explore se wapas aane par sim wahin se
-    const sim = this.sim = OverworldScene.SIM;
+    const sim = this.sim = OverworldScene.SIM; this.camp = OverworldScene.CAMP || (OverworldScene.CAMP = new Campaign(sim, window.ROSTER));   // Campaign = player trade/recruit/party (static: Explore ke baad bhi)
     if (!OverworldScene.S) {                                                    // pehli baar: Pelayo Asturia Regia (Spanish capital) se shuru
       const st = J.settlements.find(s => s.name === 'Asturia Regia') || J.settlements[0];
       OverworldScene.S = { x: st.x + .5, y: st.y + .5, time: 1 / 3, size: 30, mounted: 0.2, morale: 1, day0: 0, ts: 1, region: -1 };   // size/mounted/morale ab sim se (sim.size(0) etc.); yeh fields sirf purani compat      // time = game-days (0.333 = 08:00)
@@ -84,7 +84,8 @@ class OverworldScene extends Phaser.Scene {
     this.input.on('wheel', (p, o, dx, dy) => this._setZoom(this.zoom * (dy < 0 ? 1.15 : 1 / 1.15)));
     GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));
     this.input.keyboard.on('keydown-F3', e => { if (e && e.preventDefault) e.preventDefault(); this.perfOn = !this.perfOn; GKOW.setPerf(this.perfOn); });
-    this.input.keyboard.on('keydown-ESC', () => { if (GKOW.closeMenu()) return; GKUI.toMenu(); });
+    this.input.keyboard.on('keydown-ESC', () => { if (GKCamp.close()) return; if (GKOW.closeMenu()) return; GKUI.toMenu(); });
+    this.input.keyboard.on('keydown-P', () => { if (!GKCamp.isOpen()) GKCamp.open(this, 'party', -1); });                              // P = Party screen
     this.input.keyboard.on('keydown-SPACE', () => this.togglePause());                  // Space = pause / resume
     this.input.keyboard.on('keydown-C', () => this._recenter());                         // C = camera wapas party par
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this.setSpeed(OverworldScene.C.SPEEDS[i + 1])));   // 1-4 = 1x 2x 4x 8x (SPEEDS badlo to keys ka speed badlega)
@@ -215,7 +216,10 @@ class OverworldScene extends Phaser.Scene {
     if (act === 'enter') { if (Math.hypot(this.nav.sx[id] - this.st.x, this.nav.sy[id] - this.st.y) < 2.2) this._enter(id); else if (this._order(0, 0, id)) this.pendingEnter = id; }
     else if (act === 'go') { this.pendingEnter = -1; this._order(0, 0, id); }
     else if (act === 'auto') { this.pendingEnter = -1; if (this._order(0, 0, id, true)) GKOW.toast('Auto-travel to ' + s.name + ' \u2014 tap the map to stop'); }
-    else GKOW.toast((act === 'attack' ? 'Attack' : act === 'trade' ? 'Trade' : 'Recruit') + ' - coming soon (' + s.name + ')');
+    else if (act === 'trade' || act === 'recruit') {
+      if (Math.hypot(this.nav.sx[id] - this.st.x, this.nav.sy[id] - this.st.y) >= 2.2) { GKOW.toast('Travel to ' + s.name + ' first'); return; }          // market/tavern ke liye gaon ke paas hona zaroori
+      GKCamp.open(this, act, id);
+    } else GKOW.toast('Attack - coming soon (' + s.name + ')');                                                                                  // Phase 5
   }
   _enter(id) {
     const s = this.J.settlements[id], k = s.kind, town = (k === 'capital' || k === 'town' || k === 'free_town'), civ = s.civ === 'neutral' ? (k === 'vale' ? 'english' : 'roman') : s.civ;   // neutral: Crossing = roman style, Hollow Vale = english
@@ -318,5 +322,5 @@ class OverworldScene extends Phaser.Scene {
 OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 56, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5, SPEEDS: [0, 1, 2, 4, 8],       // POOL/TEXMAX = chunk memory (40 slot, 56 x 256 KB = 14 MB max); DAY_SEC = 1 game-day real seconds
   KINDS: ['village', 'town', 'castle', 'capital', 'free_town', 'vale'] };
 OverworldScene.eventHook = null;                                                // future: (scene) => 'Bandits ahead!' | null (auto-travel/chalti party rokne ke liye)
-OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null; OverworldScene.D = null; OverworldScene.SIM = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
+OverworldScene.CAMP = null; OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null; OverworldScene.D = null; OverworldScene.SIM = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
 // end of OverworldScene.js -- caps: chunk POOL 40 / TEXMAX 56, labels 22, route 512 wp, party 1. Phase 2: world-sim parties yahin icon pool se (MAXP 80) draw honge. Day length = C.DAY_SEC.
