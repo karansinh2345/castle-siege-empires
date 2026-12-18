@@ -48,6 +48,8 @@ class BattleScene extends Phaser.Scene {
     cam.setBounds(0, 0, w, h);
     this.zoom = Math.min(window.innerWidth, window.innerHeight) < 600 ? 1.5 : GK.ZOOM; cam.setZoom(this.zoom).setRoundPixels(true);
     const k = this.sim.cmdId[0]; const p = this._scr(this.sim.x[k], this.sim.y[k]); cam.centerOn(p.x, p.y);
+    this.tac = false; this.tacX = p.x; this.tacY = p.y; this.tacZ = 0; this.tacAcc = 0; this.tacMin = 0.5;   // Phase 8 tactical view (tacMin = sabse door zoom; 0.5 se kam = sprites bahut chhote)
+    this.camFight = /[?&]cam=fight\b/.test(window.location.search);                                     // testing: ?cam=fight
     this.events.once('shutdown', () => this._cleanup());
     GKUI.bindBattle(this);
     if (window.GKAudio) { GKAudio.setAmbient(this.sim.weather === C.WX_RAIN ? 'rain' : 'wind'); GKAudio.play('horn', 0.8); }
@@ -190,6 +192,7 @@ class BattleScene extends Phaser.Scene {
     kb.on('keydown-F', () => this._setForm((this.sim.formation[0] + 1) % G.N_FORM));
     kb.on('keydown-F3', () => { this.showPerf = !this.showPerf; GKUI.showPerf(this.showPerf); });
     kb.on('keydown-M', () => GKUI.toggleSound());                                       // M = mute/unmute
+    kb.on('keydown-V', e => { if (!(e && e.repeat)) this.setTactical(!this.tac); });           // V = tactical view (fight par camera) / commander follow
     // FIX (Esc bug): key auto-repeat (Esc dabaye rakho) pause ko on/off/on karta tha + result screen ke baad bhi toggle hota tha => repeat ignore, sim.over par no-op
     kb.on('keydown-P', e => { if (!(e && e.repeat)) this.setPaused(!this.paused); });
     kb.on('keydown-ESC', e => { if ((e && e.repeat) || this.sim.over) return; if (window.GKBanner && GKBanner.close()) return; this.setPaused(!this.paused); });
@@ -198,7 +201,7 @@ class BattleScene extends Phaser.Scene {
     this.input.on('wheel', (p, o, dx, dy) => this._zoomBy(dy < 0 ? .25 : -.25));
     GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));
   }
-  _setZoom(z) { this.zoom = Math.max(1, Math.min(3, z)); this.cameras.main.setZoom(this.zoom); }
+  _setZoom(z) { this.zoom = Math.max(1, Math.min(3, z)); if (!this.tac) this.cameras.main.setZoom(this.zoom); }   // tactical mein zoom camera khud chalata hai
   _zoomBy(d) { this._setZoom(this.zoom + d); }
   _order(o) { this.sim.setOrder(0, o); GKUI.refreshControls(this); if (window.GKAudio) GKAudio.play(o === 2 ? 'horn' : 'click', o === 2 ? 0.6 : 0.7); }
   _selectGroup(mask) { this.sim.selectGroups(0, mask); GKUI.refreshControls(this); if (window.GKAudio) GKAudio.play('click', 0.5); }
@@ -328,13 +331,41 @@ class BattleScene extends Phaser.Scene {
     }
   }
 
+  /* Camera: OFF = commander follow (purana). TACTICAL (Phase 8, key V / HUD button / ?cam=fight): fight ke centroid par + zoom jisme dono armies aayein.
+   * Fight target 4 Hz par (_tacPlan, O(n), koi allocation nahi -- sirf scalar fields); har frame sirf lerp. */
   _camera(dt) {
-    const sim = this.sim, cam = this.cameras.main; let gx, gy; const k = sim.cmdId[0];
-    if (k >= 0) { gx = sim.x[k]; gy = sim.y[k]; } else { gx = sim.keepX[0]; gy = sim.keepY[0]; }
-    const p = this._scr(gx, gy), tx = p.x - cam.width / 2, ty = p.y - 20 - cam.height / 2;
-    const f = 1 - Math.pow(0.001, dt);
+    const sim = this.sim, cam = this.cameras.main; let px, py, z;
+    if (this.camFight && sim.time >= 10) { this.camFight = false; this.setTactical(true); }   // ek hi baar (FIX: V se off karne par dobara on ho jaata tha)          // ?cam=fight: ~10 s baad fight par ruk jao (testing/screenshots)
+    if (this.tac) {
+      this.tacAcc += dt; if (this.tacAcc >= 0.25 || this.tacZ <= 0) { this.tacAcc = 0; this._tacPlan(); }   // 4 Hz recompute (0.25 badlo = kitni baar target update)
+      px = this.tacX; py = this.tacY; z = this.tacZ;
+    } else {
+      let gx, gy; const k = sim.cmdId[0];
+      if (k >= 0) { gx = sim.x[k]; gy = sim.y[k]; } else { gx = sim.keepX[0]; gy = sim.keepY[0]; }
+      px = this.ox + (gx - gy) * 32; py = this.oy + (gx + gy) * 16 - 20; z = this.zoom;
+    }
+    const f = 1 - Math.pow(0.001, dt);                                                 // lerp (0.001 chhota = tez camera)
+    if (Math.abs(cam.zoom - z) > 0.002) cam.setZoom(cam.zoom + (z - cam.zoom) * f * 0.6); else if (cam.zoom !== z) cam.setZoom(z);
+    const tx = px - cam.width / 2, ty = py - cam.height / 2;
     cam.scrollX += (tx - cam.scrollX) * f; cam.scrollY += (ty - cam.scrollY) * f;
   }
+  /* fight target: player army (team 0) ka centroid + sabse paas wali dushman army ka centroid; zoom = dono ka spread (2 sigma) fit.
+   * Stragglers (door ke akele units) sigma se kam asar karte hain (bbox jaisa poora map nahi). */
+  _tacPlan() {
+    const sim = this.sim, cam = this.cameras.main, hi = sim.hi, al = sim.alive, T = sim.team, X = sim.x, Y = sim.y;
+    let n0 = 0, x0 = 0, y0 = 0; for (let i = 0; i < hi; i++) if (al[i] && T[i] === 0) { n0++; x0 += X[i]; y0 += Y[i]; }
+    if (n0) { x0 /= n0; y0 /= n0; } else { x0 = sim.keepX[0]; y0 = sim.keepY[0]; }
+    let be = -1, bd = 1e9; for (let t = 1; t < 4; t++) if (sim.cenN[t] > 0 && sim.isEnemy(0, t)) { const dx = sim.cenX[t] - x0, dy = sim.cenY[t] - y0, d = dx * dx + dy * dy; if (d < bd) { bd = d; be = t; } }
+    let x1 = x0, y1 = y0; if (be >= 0) { x1 = sim.cenX[be]; y1 = sim.cenY[be]; }
+    const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, sx0 = this.ox + (cx - cy) * 32, sy0 = this.oy + (cx + cy) * 16;
+    let vx = 0, vy = 0, n = 0;                                                         // screen-space variance (dono armies)
+    for (let i = 0; i < hi; i++) if (al[i] && (T[i] === 0 || T[i] === be)) { const dx = (X[i] - Y[i]) * 32 + this.ox - sx0, dy = (X[i] + Y[i]) * 16 + this.oy - sy0; vx += dx * dx; vy += dy * dy; n++; }
+    const hw = n ? 2 * Math.sqrt(vx / n) + 96 : 200, hh = n ? 2 * Math.sqrt(vy / n) + 80 : 140;   // +96/+80 px = margin (sprite height/HUD)
+    let z = Math.min(cam.width / (2 * hw), cam.height / (2 * hh));
+    z = Math.max(this.tacMin, Math.min(this.zoom, Math.round(z * 4) / 4));            // 0.25 steps (pixel art chamak kam), clamp [tacMin, normal zoom]
+    this.tacX = sx0; this.tacY = sy0 - 16; this.tacZ = z;
+  }
+  setTactical(on) { this.tac = !!on; this.tacZ = 0; this.tacAcc = 0; if (!on) this.cameras.main.setZoom(this.cameras.main.zoom); GKUI.refreshTactical && GKUI.refreshTactical(this.tac); }
   /* HUD objective line (story chapters) -- GKUI.update 4 Hz par padhta hai */
   objText() {
     const sim = this.sim, sc = this.cfg.scenario; if (!sc) return ''; let s = sc.goal || '';
@@ -355,3 +386,4 @@ class BattleScene extends Phaser.Scene {
 // end of BattleScene.js -- zoom: GK.ZOOM / mobile 1.5; pools sizes (96 arrows, 128 corpses, 128 rings, 120 weather) upar _buildPools/_buildWeather mein.
 // Update Phase 7: 16D mirror rows (rowS/rowD/rowC tables), special sheets (s_<civ>), palisade/trees/river from sim.blk, weather tint+particles,
 //   GKAudio cues, clan banner recolor + flag, rout/burn/hollow tint (change-only), story objective text + timed tips. FIX: Esc/P auto-repeat toggle bug.
+// Update Phase 8: tactical camera (V / HUD button / ?cam=fight): fight centroid + fit zoom, 4 Hz plan, per-frame sirf lerp (zero alloc).

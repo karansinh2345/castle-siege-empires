@@ -17,7 +17,11 @@ const GKStory = (function () {
   const CH = () => window.CHAPTERS || [];
   const isDone = n => ((S.done >> (n - 1)) & 1) === 1;
   const available = n => n === 1 || isDone(n - 1);                            // chapter n tab khulta hai jab n-1 jeet liya
-  const unlocked = civ => S.civs.indexOf(civ) >= 0;
+  /* Phase 8: UNLOCK_GATES_BATTLE = false => Battle mode (4 Castles) aur Campaign mein saari civs khuli. Story phir bhi unlock record karti hai
+   * (chapter select + "Story" badge ke liye). true karo to purana behaviour: Battle grid sirf story-unlocked civs. */
+  const UNLOCK_GATES_BATTLE = false;
+  const unlocked = civ => S.civs.indexOf(civ) >= 0;                          // story progress (chapters ne kya khola)
+  const battleOpen = civ => !UNLOCK_GATES_BATTLE || unlocked(civ);           // Battle grid isko use karta hai
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -85,7 +89,8 @@ const GKStory = (function () {
   function isOpen() { const a = $('gk-cut'), b = $('gk-chap'); return !!((a && !a.classList.contains('gk-hide')) || (b && !b.classList.contains('gk-hide'))); }
   /* campaign.json story index k -> chapter number (k+1) agar chapters mein world === k */
   function chapterForWorld(k) { const L = CH(); for (let i = 0; i < L.length; i++) if (L[i].world === k) return L[i].id; return 0; }
-  return { get state() { return S; }, isDone, available, unlocked, complete, exportState, mergeState, unlockAll, battleCfg, openChapters, closeChapters, launch, onResult, outro, cutscene, escape, isOpen, chapterForWorld, civName, ALL };
+  return { get state() { return S; }, UNLOCK_GATES_BATTLE, battleOpen, isDone, available, unlocked, complete, exportState, mergeState, unlockAll, battleCfg, openChapters, closeChapters, launch, onResult, outro, cutscene, escape, isOpen, chapterForWorld, civName, ALL };
 })();
 window.GKStory = GKStory;   // FIX Phase 7: top-level const window par nahi hota -- 'window.GKStory' checks (Esc router, save.js) ke liye zaroori
 // end of story.js -- progress key 'gk-story-v1' (+ campaign save st.chap). Chapter data = src/data/chapters.js. CSS = .gk-story / .gk-chap / .gk-cut* in ui.css.
+// Update Phase 8: UNLOCK_GATES_BATTLE (default false = Battle/Campaign mein sab civs khule), battleOpen().

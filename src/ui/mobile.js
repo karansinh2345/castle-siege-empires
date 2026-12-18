@@ -29,6 +29,7 @@ const GKMobile = (function () {
     const on = settings.saver;
     L.hasFpsLimit = on; L.fpsLimit = on ? 30 : 0; L._limitRate = on ? 1000 / 30 : 0;      // Phaser fps.limit ka runtime roop
     if (L.running) { L.sleep(); L.wake(); }                    // wake() sahi (limit/non-limit) step function bind karta hai
+    if (window.GKAudio && GKAudio.refreshAmbient) GKAudio.refreshAmbient();   // Phase 8: saver ON = ambient band, OFF = wapas
   }
   function bootFps() { return settings.saver ? { limit: 30 } : {}; }                     // Phaser config 'fps' ke liye (main.js)
 

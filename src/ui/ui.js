@@ -25,7 +25,7 @@ const GKUI = (function () {
     CIVS.forEach(c => {                                                       // Phase 7: story unlocks -- locked civ par 🔒 (GKStory), Dev panel 'Unlock all'
       const card = el('div', 'gk-civ' + (c === S.sel ? ' sel' : ''), `<img src="${man.images['banner_' + c].path}" alt=""><b>${R[c].name.replace(' Empire', '').replace(' Kingdom', '')}</b><small>${R[c].tagline}</small><i class="gk-lock">&#128274; Story</i>`);
       card.dataset.civ = c;
-      card.onclick = () => { if (window.GKStory && !GKStory.unlocked(c)) { setTxt($('gk-menumsg'), R[c].name + ' is locked - win Story chapters to unlock it (or Dev / Sandbox: Unlock all civs).'); return; } S.sel = c; [...grid.children].forEach(x => x.classList.remove('sel')); card.classList.add('sel'); if (window.GKAudio) GKAudio.play('click', 0.5); };
+      card.onclick = () => { if (window.GKStory && !GKStory.battleOpen(c)) { setTxt($('gk-menumsg'), R[c].name + ' is locked - win Story chapters to unlock it (or Dev / Sandbox: Unlock all civs).'); return; } S.sel = c; [...grid.children].forEach(x => x.classList.remove('sel')); card.classList.add('sel'); if (window.GKAudio) GKAudio.play('click', 0.5); };
       grid.appendChild(card);
     }); S.grid = grid;
     const row = el('div', 'gk-row', `Army: <select class="gk-sel" id="gk-army"><option value="40">Small (40)</option><option value="70" selected>Medium (70)</option><option value="100">Large (100)</option></select>
@@ -55,7 +55,7 @@ const GKUI = (function () {
     const dv = el('div', 'gk-row gk-dev'), dtg = el('button', 'gk-btn alt gk-small', 'Dev / Sandbox \u25BE'), dpn = el('div', 'gk-row gk-hide'), b2 = el('button', 'gk-btn alt gk-small', 'Explore Sandbox (old village)');
     b2.onclick = startExplore; dpn.appendChild(b2);
     const bUn = el('button', 'gk-btn alt gk-small', 'Unlock all civs'); bUn.onclick = () => { GKStory.unlockAll(); refreshLocks(); setTxt($('gk-menumsg'), 'All civilizations unlocked (sandbox).'); }; dpn.appendChild(bUn); dtg.onclick = () => { dpn.classList.toggle('gk-hide'); dtg.textContent = 'Dev / Sandbox ' + (dpn.classList.contains('gk-hide') ? '\u25BE' : '\u25B4'); }; dv.appendChild(dtg); w.appendChild(dv); w.appendChild(dpn);
-    w.appendChild(el('div', 'gk-sub gk-keys', 'WASD / joystick: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; 1 Follow &nbsp; 2 Hold &nbsp; 3 Charge &nbsp;|&nbsp; Q Infantry &nbsp; E Archers &nbsp; R Cavalry &nbsp; T All &nbsp;|&nbsp; F formation &nbsp;|&nbsp; P pause &nbsp;|&nbsp; F3 perf &nbsp;|&nbsp; Wheel: zoom'));
+    w.appendChild(el('div', 'gk-sub gk-keys', 'WASD / joystick: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; 1 Follow &nbsp; 2 Hold &nbsp; 3 Charge &nbsp;|&nbsp; Q Infantry &nbsp; E Archers &nbsp; R Cavalry &nbsp; T All &nbsp;|&nbsp; F formation &nbsp;|&nbsp; P pause &nbsp;|&nbsp; V tactical view &nbsp;|&nbsp; M sound &nbsp;|&nbsp; F3 perf &nbsp;|&nbsp; Wheel: zoom'));
     document.body.appendChild(menu); refreshCampBtns(); refreshLocks();
     // ESC router (FIX Phase 7 Esc bug): popups (cutscene / chapter select / banner editor / load / campaign modal) PEHLE Esc lete hain aur event rok dete hain (capture phase,
     // Phaser ka window listener tak nahi pahunchta) => ek Esc = ek kaam. Auto-repeat Esc kabhi kuch toggle nahi karta.
@@ -89,7 +89,8 @@ const GKUI = (function () {
     const tap = (parent, label, fn) => { const b = el('button', 'gk-btn', label); b.onclick = () => S.scene && fn(); b.ontouchstart = e => { e.preventDefault(); S.scene && fn(); }; parent.appendChild(b); };
     GROUPS.forEach(g => tap($('gk-groups'), g[0], () => S.scene._selectGroup(g[1])));
     FORM_NAMES.forEach((n, f) => tap($('gk-forms'), (f === 0 ? 'F ' : '') + n, () => S.scene._setForm(f)));
-    const tb = $('gk-topbtns'); const pb = el('button', 'gk-btn alt', 'Pause'), mb = el('button', 'gk-btn alt', 'Menu'), fb = el('button', 'gk-btn alt', '&#9974; Full');
+    const tb = $('gk-topbtns'); const vb = el('button', 'gk-btn alt', '&#8982; View'); vb.id = 'gk-tacbtn'; vb.title = 'Tactical view (V): camera on the fight'; vb.onclick = () => S.scene && S.scene.setTactical(!S.scene.tac); tb.appendChild(vb);   // Phase 8: tactical camera (>=44 px gk-btn)
+    const pb = el('button', 'gk-btn alt', 'Pause'), mb = el('button', 'gk-btn alt', 'Menu'), fb = el('button', 'gk-btn alt', '&#9974; Full');
     pb.onclick = () => S.scene && S.scene.setPaused(!S.scene.paused); mb.onclick = toMenu; fb.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) fb.classList.add('gk-hide');
     const sb = el('button', 'gk-btn alt', ''); sb.id = 'gk-sndbtn'; sb.title = 'Sound on/off (M)'; sb.onclick = toggleSound; tb.append(pb, mb, fb, sb); refreshSoundBtn();   // MOBILE HUD: mute toggle (>= 44 px on touch)
     S.mini = $('gk-mini'); S.mctx = S.mini.getContext('2d');
@@ -241,7 +242,8 @@ const GKUI = (function () {
   function weatherHint(w) { return ['', 'Mud slows cavalry and weakens charges.', 'Everyone is slower, arrows fly shorter.', 'Foreign troops tire: their morale recovers slowly.'][w] || ''; }
   function refreshSoundBtn() { const b = $('gk-sndbtn'); if (b) b.innerHTML = GKMobile.settings.sound ? '&#128266;' : '&#128263;'; const c = $('gk-snd'); if (c) c.checked = GKMobile.settings.sound; if (window.GKOW && GKOW.refreshSound) GKOW.refreshSound(); }
   function toggleSound() { if (window.GKAudio) GKAudio.toggleMute(); else { GKMobile.settings.sound = !GKMobile.settings.sound; GKMobile.save(); } refreshSoundBtn(); toast(GKMobile.settings.sound ? 'Sound on' : 'Sound off'); }
-  function refreshLocks() { if (!S.grid || !window.GKStory) return; [...S.grid.children].forEach(c => c.classList.toggle('locked', !GKStory.unlocked(c.dataset.civ))); if (!GKStory.unlocked(S.sel)) { S.sel = 'spanish'; [...S.grid.children].forEach(x => x.classList.toggle('sel', x.dataset.civ === 'spanish')); } }
+  function refreshTactical(on) { const b = $('gk-tacbtn'); if (b) { b.classList.toggle('gold', !!on); b.innerHTML = on ? '&#8982; Tactical' : '&#8982; View'; } }
+  function refreshLocks() { if (!S.grid || !window.GKStory) return; [...S.grid.children].forEach(c => c.classList.toggle('locked', !GKStory.battleOpen(c.dataset.civ))); if (!GKStory.battleOpen(S.sel)) { S.sel = 'spanish'; [...S.grid.children].forEach(x => x.classList.toggle('sel', x.dataset.civ === 'spanish')); } }
   /* story chapter battle start (menu ya Crown Basin se). Overworld chal raha ho to pehle band (uska _cleanup autosave karta hai). */
   function startChapterBattle(cfg) {
     hideMenu(); S.lastCfg = cfg;
@@ -251,7 +253,7 @@ const GKUI = (function () {
   }
   /* Crown Basin se aaya chapter battle khatam: Overworld wapas + renown (OverworldScene.create battleResult.chapter padhta hai) */
   function returnToCampaign(scene, n, win) { OverworldScene.battleResult = { chapter: n, win }; if (S.scene) { S.game.scene.stop('BattleScene'); unbindBattle(); } hideMenu(); S.game.scene.start('OverworldScene'); }
-  return { init, randomTip, weatherHint, toggleSound, refreshSoundBtn, refreshLocks, startChapterBattle, showLocation, hideLocation, startExplore, startCampaign, newCampaign, continueCampaign, refreshCampBtns, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
+  return { init, refreshTactical, randomTip, weatherHint, toggleSound, refreshSoundBtn, refreshLocks, startChapterBattle, showLocation, hideLocation, startExplore, startCampaign, newCampaign, continueCampaign, refreshCampBtns, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
 })();
 window.GKUI = GKUI;   // FIX Phase 7: top-level const window par nahi hota -- 'window.GKUI' checks (Esc router, save.js) ke liye zaroori
 // end of ui.js -- naya HUD element: init() mein DOM, update() mein value. CSS = ui.css.

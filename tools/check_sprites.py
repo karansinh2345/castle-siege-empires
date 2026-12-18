@@ -47,5 +47,6 @@ def main():
     sys.exit(1 if bad else 0)
 
 
-main()
+if __name__ == '__main__':   # Phase 8: verify_assets.py isko import karta hai (import par main na chale)
+    main()
 # end of check_sprites.py -- MIN_PX / MAX_SIDE upar tune karo. Naya sheet type = main() mein ek check_sheet call.

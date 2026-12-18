@@ -183,7 +183,7 @@
   /* ===================== PHASE 5: capture / siege / favor / factions / defeat / story / AI battles ===================== */
   C.EV_CAPTURE = 4; C.EV_STORY = 8; C.EV_DEFEAT = 11;
   const ext0 = P._ext; P._ext = function () { ext0.call(this); this._ext5(); };
-  P._ext5 = function () { this.favor = new Int16Array(10); this.plFac = 9; this.plRank = 0; this.siege = null; this.storyFlags = 0; this.capPending = -1; this.lastDefeat = null; };
+  P._ext5 = function () { this.favor = new Int16Array(10); this.plFac = 9; this.plRank = 0; this.siege = null; this.storyFlags = 0; this.capPending = -1; this.lastDefeat = null; this.fiefs = 0; };   // fiefs = 0 (FIX Phase 8: pehle din 1 tak undefined => save corrupt)
   const KMUL = [1.0, 1.2, 1.5, 1.8, 1.2, 1.0];                                       // defence multiplier by settlement kind (village, town, castle, capital, free, vale)
   P.rankOf = function (f) { const R = this.D.player.favorRanks, v = this.favor[f]; return v >= R[2] ? 3 : (v >= R[1] ? 2 : (v >= R[0] ? 1 : 0)); };       // favor 100 / 400 / 1000 = Vassal / Warlord / King
   P.rankName = function (f) { const r = this.rankOf(f); return r ? this.D.player.rankNames[r - 1] : 'none'; };

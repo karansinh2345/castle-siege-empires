@@ -1,6 +1,6 @@
 {
   "name": "castle-siege-empires",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "2.5D isometric medieval pixel-art game (Phaser 3). No build step -- plain scripts.",
   "scripts": {

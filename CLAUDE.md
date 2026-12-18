@@ -11,6 +11,7 @@ Story: `docs/STORY.md`. Plan: `ROADMAP.md`. Kaam ki list: `TASKS.md`.
 ## Chalana / test karna
 - Game: `start-server.bat` (ya `python -m http.server 8000`) -> http://localhost:8000  (file:// se nahi chalega)
 - **Sim benchmark (har sim change ke baad zaroor):** `node tools/bench-sim.js`  — budget cross hua to fail hoga.
+- Phase 8 tests (bench-sim inhe bhi chalata hai): `node tools/test-save.js` (v1 fixture migrate, worst-case size, corrupt), `node tools/smoke-test.js` (headless: globals, script order, console errors; `--full` = chapters/camera/offline/3 sizes, `--shots previews`). Assets: `python tools/verify_assets.py` (frames, 16D/8D, battle GPU table). Naya `const GKx` UI module = file ke end mein `window.GKx = GKx` + smoke-test GLOBALS.
 - Assets dobara banana: `python tools/build_assets.py` (sprites + `src/core/manifest.js`), `python tools/build_roster.py` (`src/data/roster.js`). Python needs: `pip install pillow numpy`.
 - In-game perf overlay: **F3** (battle: fps, sim ms, units, heap). Open World mein **F2** (tile, fps, chunks, objs, NPC, sim ms).
 - Campaign: menu 'Campaign (Open World)' ya `index.html#campaign@x,y,debug` (cell x,y + F3 overlay). Overworld nav test + crossing-time check: `node tools/bench-nav.js` (speed tune = `SPEED_K` in world-nav.js). Campaign keys: Space pause, 1-4 = 1x/2x/4x/8x, C recenter, F3 perf. Map dobara: `python tools/build_worldmap.py` (+ `python tools/build_pwa.py`).

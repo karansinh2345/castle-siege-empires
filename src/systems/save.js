@@ -27,7 +27,7 @@
     const o = { v: VER, seed: sim.seed, a: {}, n: {}, names: sim.names.slice(), siege: sim.siege ? { s: sim.siege.s, day0: sim.siege.day0, days: sim.siege.days } : null, rng: sim.rng.state(),
       inv: Array.from(camp.inv, v => Math.round(v * 10) / 10), cs: camp.stats, chap: root.GKStory ? root.GKStory.exportState() : null, banner: root.GKBanner ? root.GKBanner.data : null, /* Phase 7: chapters + clan banner (~200 B) */ st: st ? { x: +st.x.toFixed(2), y: +st.y.toFixed(2), ts: st.ts, region: st.region, day0: st.day0 } : null };
     for (const f of FIELDS) { const [k, d] = f.split(':'), arr = sim[k]; o.a[k] = d ? b64enc(arr) : Array.from(arr); }
-    for (const k of SCALARS) o.n[k] = sim[k];
+    for (const k of SCALARS) o.n[k] = typeof sim[k] === 'number' && sim[k] === sim[k] ? sim[k] : 0;   // FIX Phase 8: day 0 par sim.fiefs undefined tha => JSON se key gayab => read() 'corrupt' => Continue = naya campaign
     return o;
   }
   /* shape check (sim ke saath): har field ki lambai/type sahi honi chahiye. Return decoded map ya null. */
@@ -48,6 +48,7 @@
     if (o.v === 1) { const MP = o.a.pAlive ? o.a.pAlive.length : 80, R = root.WorldSim && root.WorldSim.rngPct, ty = o.a.pType || [], fa = o.a.pFac || [];
       o.a.pRng = []; o.a.pHeld = []; o.a.pHeldT = []; for (let i = 0; i < MP; i++) { o.a.pRng.push(R && o.a.pAlive[i] ? R(ty[i], fa[i]) : 0); o.a.pHeld.push(-1); o.a.pHeldT.push(0); }
       const f = o.n.storyFlags | 0; o.n.storyFlags = (f & 1 ? 3 : 0) | (f & 2 ? 2 : 0) | (f & 4 ? 64 : 0) | (f & 8 ? 128 : 0); o.n.plPris = 0; o.n.lordCaps = 0; o.v = 2; }
+    if (o.v === 2) for (const k of ['fiefs', 'plPris', 'lordCaps']) if (typeof o.n[k] !== 'number') o.n[k] = 0;   // purane (bug wale) v2 saves bachao: gayab counter = 0
     return o.v === VER ? o : null;
   }
   function apply(o, sim, camp, st) {
@@ -87,3 +88,4 @@
 })(typeof window !== 'undefined' ? window : globalThis);
 // end of save.js -- naya mutable field: FIELDS/SCALARS mein jodo + VER bump + migrate(). Size check write() mein (60 KB).
 // Update Phase 7: VER 2 (pRng/pHeld/pHeldT, plPris/lordCaps, chap/banner) + migrate v1 (story flags remap 4 -> 8 milestones).
+// Update Phase 8: make() har scalar ko number (undefined => 0) -- 'new campaign day 0 save = corrupt' bug fix; migrate missing counters.

@@ -90,6 +90,7 @@ const GKAudio = (function () {
   function setAmbient(kind) {
     if (kind === ambKind) return; ambKind = kind; if (amb) { try { amb.src.stop(); amb.lfo.stop(); } catch (e) { /* already */ } amb = null; }
     if (!ensure() || kind === 'none') return;
+    if (S().saver) return;                                                                   // Phase 8: battery saver ON => ambient loop band (sirf short SFX); ambKind yaad rehta hai
     const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const f = filt(kind === 'rain' ? 'highpass' : 'lowpass', kind === 'rain' ? 1800 : 420, kind === 'rain' ? 0.5 : 0.8), g = ctx.createGain();
     g.gain.value = kind === 'rain' ? 0.18 : 0.22; const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = kind === 'rain' ? 0.3 : 0.12; lg.gain.value = kind === 'rain' ? 0.04 : 0.12;
     lfo.connect(lg); lg.connect(g.gain); if (kind === 'wind') { const lf = ctx.createGain(); lf.gain.value = 160; lfo.connect(lf); lf.connect(f.frequency); }   // jhonke: volume + filter dono ghoomte hain
@@ -97,13 +98,16 @@ const GKAudio = (function () {
   }
   function setVolume(v) { const st = S(); st.volume = Math.max(0, Math.min(1, v)); applyVolume(); if (window.GKMobile) GKMobile.save(); }
   function toggleMute() { const st = S(); st.sound = !st.sound; applyVolume(); if (window.GKMobile) GKMobile.save(); if (st.sound) { unlock(); play('click', 0.8); } return st.sound; }
+  /* battery saver toggle par ambient dobara lagao/hatao (GKMobile.applySaver se) */
+  function refreshAmbient() { const k = ambKind; ambKind = ''; setAmbient(k || 'none'); }
   function stats() { return { voices, state: ctx ? ctx.state : 'none', amb: ambKind }; }
 
   if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', unlock, { passive: true }); document.addEventListener('keydown', unlock);   // pehla tap/key = unlock (browser autoplay policy)
     document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); else if (ctx && S().sound) ctx.resume(); });
   }
-  return { play, setAmbient, setVolume, toggleMute, applyVolume, unlock, stats, MAXV };
+  return { play, setAmbient, refreshAmbient, setVolume, toggleMute, applyVolume, unlock, stats, MAXV };
 })();
 window.GKAudio = GKAudio;   // FIX Phase 7: top-level const window par nahi hota -- 'window.GKAudio' checks (Esc router, save.js) ke liye zaroori
 // end of audio.js -- naya sound: SYN mein function + GKAudio.play('naam', vol). Voice cap MAXV=8, throttle 80 ms (CLAUDE.md audio rule). Files = 0.
+// Update Phase 8: battery saver mein ambient band (refreshAmbient), window export.
