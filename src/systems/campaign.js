@@ -113,21 +113,41 @@
     if (lastWin) sim.clearHideout(h); return { win: lastWin, parties: won, loot, lost };
   };
   /* ---------- Phase 5: Fight (battle-sim), siege/capture, factions ---------- */
-  /* "Fight": existing battle-sim (BattleScene) ko 2-team skirmish config -- player vs us party; army <= 40 sprites/side (ratio barkarar). */
+  /* "Fight": existing battle-sim (BattleScene) ko 2-team skirmish config -- player vs us party; army <= 40 sprites/side (ratio barkarar).
+   * FIX Phase 7: pehle battle-sim har side ko hardcoded 55/28/17 (inf/rng/cav) deta tha. Ab comp = party ka ASLI mix (sim.compOf), largest-remainder se <= 40 tak scale. */
+  const SPC_IDS = { indian: 1, persian: 1, egyptian: 1, arab: 1 };                           // jin civs ke paas special sprite (hathi/chariot/oont) hai
+  function scaleComp(c, k, min) {                                                            // [inf,rng,cav,spc] * k -> integers, sum = max(min, round(total*k)); largest remainder
+    const tot = c[0] + c[1] + c[2] + c[3], want = Math.max(min, Math.round(tot * k)), out = [0, 0, 0, 0], fr = [0, 0, 0, 0]; if (tot <= 0) { out[0] = want; return out; }
+    let got = 0; for (let r = 0; r < 4; r++) { const v = c[r] * want / tot; out[r] = Math.floor(v); fr[r] = v - out[r]; got += out[r]; }
+    while (got < want) { let b = 0; for (let r = 1; r < 4; r++) if (fr[r] > fr[b]) b = r; out[b]++; fr[b] = -1; got++; } return out;
+  }
   Campaign.prototype.skirmishCfg = function (i) {
-    const sim = this.sim, J = sim.J, sp = sim.size(0), se = sim.size(i), k = Math.min(1, 40 / Math.max(sp, se, 1)), T = sim.plTroops; let bc = 5, bn = 0;
+    const sim = this.sim, J = sim.J, sp = sim.size(0), se = sim.size(i), k = Math.min(1, 40 / Math.max(sp, se, 1)), T = sim.plTroops; let bc = 5, bn = 0;   // 40 = sprites/side cap (badhao to mobile par bhaari)
     for (let c = 0; c < 8; c++) { let n = 0; for (let q = 0; q < 15; q++) n += T[c * 15 + q]; if (n > bn) { bn = n; bc = c; } }                               // player ka dominant civ
     let ec = sim.pFac[i] < 8 ? sim.pFac[i] : (i + 3) % 8; if (ec === bc) ec = (ec + 1) % 8; const others = []; for (let c = 0; c < 8 && others.length < 2; c++) if (c !== bc && c !== ec) others.push(c);
-    return { civs: [J.civs[bc].id, J.civs[ec].id, J.civs[others[0]].id, J.civs[others[1]].id], armies: [Math.max(8, Math.round(sp * k)), Math.max(6, Math.round(se * k)), 0, 0], army: Math.max(8, Math.round(sp * k)),
-      mapSize: 44, quality: 'auto', seed: (sim.stepN ^ (i * 7919)) & 0x7fffffff, skirmish: { i, armyP: Math.max(8, Math.round(sp * k)), armyE: Math.max(6, Math.round(se * k)) } };
+    const realP = Array.from(sim.compOf(0)), realE = Array.from(sim.compOf(i));
+    if (!SPC_IDS[J.civs[bc].id]) { realP[2] += realP[3]; realP[3] = 0; } if (!SPC_IDS[J.civs[ec].id]) { realE[2] += realE[3]; realE[3] = 0; }   // special sprite nahi => cavalry ki tarah ladenge
+    const cP = scaleComp(realP, k, 8), cE = scaleComp(realE, k, 6), aP = cP[0] + cP[1] + cP[2] + cP[3], aE = cE[0] + cE[1] + cE[2] + cE[3];
+    return { civs: [J.civs[bc].id, J.civs[ec].id, J.civs[others[0]].id, J.civs[others[1]].id], armies: [aP, aE, 0, 0], army: aP, comp: [cP, cE, [0, 0, 0, 0], [0, 0, 0, 0]],
+      mapSize: 44, quality: 'auto', seed: (sim.stepN ^ (i * 7919)) & 0x7fffffff, skirmish: { i, armyP: aP, armyE: aE, compP: cP, realP } };
   };
-  /* BattleScene result -> casualties party mein wapas (fraction lost/army), loot/renown/xp, haar => playerDefeated. Return resText-shape. */
+  /* BattleScene result -> casualties party mein wapas. Phase 7: ROLE-WISE (lostR[r] / sprites[r] * asli[r]) -- archers mare to archers hi ghatenge.
+   * Jeet par lord: capture chance (tryCapture, 60%) + soldier prisoners (25%). Purana fraction-based path fallback (purane battleResult ke liye). */
   Campaign.prototype.applyBattle = function (r) {
     const sim = this.sim, i = r.i, alive = sim.pAlive[i] === 1, sb = alive ? sim.size(i) : 0, fracP = Math.min(1, r.lost0 / Math.max(1, r.armyP)), fracE = Math.min(1, r.kills0 / Math.max(1, r.armyE));
-    const lossA = Math.min(sim.size(0), Math.round(sim.size(0) * fracP)); sim.removeTroops(0, lossA); const res = { win: r.win, lossA, lossB: Math.round(sb * (r.win ? 1 : fracE)), loot: 0, renown: 0 };
-    if (alive) { if (r.win) { res.loot = Math.round((sim.pGold[i] || 0) + sb * 12); res.renown = Math.max(1, Math.round(sb / 6)); sim.pGold[0] += res.loot; sim.addRenown(res.renown); sim.gainXp(sb * 3); sim.kills += sb; const ty = sim.pType[i]; if (ty === 4) sim.questEvent('kill', i); sim._defeated(i); } else { sim.removeTroops(i, res.lossB); } }
+    const s0 = sim.size(0); let lossA = 0;
+    if (r.lostR && r.compP && r.realP && sim.removeRole) { for (let q = 0; q < 4; q++) { const n = Math.min(r.realP[q], Math.round(r.realP[q] * Math.min(1, r.lostR[q] / Math.max(1, r.compP[q])))); if (n > 0) lossA += sim.removeRole(q, n); } }
+    else { lossA = Math.min(s0, Math.round(s0 * fracP)); sim.removeTroops(0, lossA); }
+    const res = { win: r.win, lossA, lossB: Math.round(sb * (r.win ? 1 : fracE)), loot: 0, renown: 0 };
+    if (alive) { if (r.win) { res.loot = Math.round((sim.pGold[i] || 0) + sb * 12); res.renown = Math.max(1, Math.round(sb / 6)); sim.pGold[0] += res.loot; sim.addRenown(res.renown); sim.gainXp(sb * 3); sim.kills += sb; const ty = sim.pType[i]; if (ty === 4) sim.questEvent('kill', i);
+        sim._defeated(i); if (sim.tryCapture && sim.tryCapture(i, 9)) res.captured = sim.partyName(i); if (sim.addPrisoners) sim.addPrisoners(sb); } else { sim.removeTroops(i, res.lossB); } }
     if (!r.win) { res.penalty = sim.playerDefeated().text; this.inv.fill(0, 0, 6); } sim.encImmune = sim.t + 25; return res;
   };
+  /* Prisoners (Phase 7): held lords list, ransom/release, soldier prisoners bechna (town/castle ke paas) */
+  Campaign.prototype.prisonInfo = function () { const sim = this.sim; return { lords: sim.heldLords ? sim.heldLords() : [], soldiers: sim.plPris | 0, canSell: sim.canSellPrisoners ? sim.canSellPrisoners() >= 0 : false }; };
+  Campaign.prototype.ransom = function (i) { return this.sim.ransomLord(i); };
+  Campaign.prototype.release = function (i) { return this.sim.releaseLord(i); };
+  Campaign.prototype.sellPrisoners = function () { return this.sim.sellPrisoners(this.sim.plPris | 0); };
   Campaign.prototype.siegeInfo = function (s) { const sim = this.sim; return { garrison: sim.sGar[s], militia: sim.sMil[s], defPower: Math.round(sim.defPower(s)), myPower: Math.round(sim.power(0)), owner: sim.factionName(sim.sOwner[s]), loyalty: Math.round(sim.sLoy[s]) }; };
   Campaign.prototype.factionList = function () {
     const sim = this.sim, out = []; for (let f = 0; f < 8; f++) { let wars = ''; for (let e = 0; e < 8; e++) if (sim.isWar(f, e)) wars += (wars ? ', ' : '') + sim.J.civs[e].name; let fie = 0; for (let s = 0; s < sim.S; s++) if (sim.sOwner[s] === f) fie++;

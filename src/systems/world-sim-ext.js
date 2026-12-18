@@ -259,9 +259,10 @@
   };
   P._respawnLords = function (R) { /* defeated lords marte nahi (rout) -- yahan sirf safety: cap se kam ho to kuch nahi */ };
   /* ---- story milestones (data/campaign.json story[]) ---- */
+  /* Phase 7: 8 milestones (= 8 story chapters). Types: day (+renown, ya 2x din), renown (alt = din), fiefs (alt = renown), vale (alt renown), rank. */
   P.storyCheck = function (vale) {
     const S = this.D.story; if (!S) return; for (let k = 0; k < S.length; k++) { if (this.storyFlags & (1 << k)) continue; const w = S[k].when; let ok = false;
-      if (w.type === 'day') ok = this.day >= w.v; else if (w.type === 'renown') ok = this.plRenown >= w.v || (w.alt && this.day >= w.alt); else if (w.type === 'vale') ok = !!vale || this.plRenown >= w.alt; else if (w.type === 'rank') ok = this.plRank >= w.v || this.fiefs >= (w.fiefs || 99);
+      if (w.type === 'day') ok = this.day >= w.v && (!w.renown || this.plRenown >= w.renown || this.day >= w.v * 2); else if (w.type === 'fiefs') ok = this.fiefs >= w.v || this.plRenown >= w.alt; else if (w.type === 'renown') ok = this.plRenown >= w.v || (w.alt && this.day >= w.alt); else if (w.type === 'vale') ok = !!vale || this.plRenown >= w.alt; else if (w.type === 'rank') ok = this.plRank >= w.v || this.fiefs >= (w.fiefs || 99);
       if (ok) { this.storyFlags |= 1 << k; this.emit(C.EV_STORY, k, 0); return; } }                                                   // ek baar mein ek milestone
   };
   P.advanceDays = function (n) { for (let k = 0; k < n * C.DAY_STEPS; k++) this.step(); };

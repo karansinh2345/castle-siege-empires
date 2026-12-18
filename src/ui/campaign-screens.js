@@ -82,7 +82,8 @@ const GKCampX = (function () {
       <div class="cp-btns">${btn('cap_dev', 'Develop')}${btn('cap_sack', 'Sack', '', 'alt')}</div></div>`;
   };
   X.story = function (sc, sim) {
-    const k = GKCamp.state().storyK, e = sim.D.story[k]; return `<div class="cp-row"><div class="cp-main"><b>${esc(e.title)}</b><small style="font-size:14px;opacity:.95;line-height:1.5">${esc(e.text)}</small></div><div class="cp-btns">${btn('story_done', 'Continue')}</div></div>`;
+    const k = GKCamp.state().storyK, e = sim.D.story[k], n = e.chapter | 0, can = n && window.GKStory && !GKStory.isDone(n);   // Phase 7: milestone = story chapter (Fight button)
+    return `<div class="cp-row"><div class="cp-main"><b>${n ? 'Chapter ' + n + ': ' : ''}${esc(e.title)}</b><small style="font-size:14px;opacity:.95;line-height:1.5">${esc(e.text)}</small></div><div class="cp-btns">${can ? btn('story_fight', 'Fight: Chapter ' + n) : ''}${btn('story_done', can ? 'Later' : 'Continue')}</div></div>`;
   };
   /* modal ke baad pending kaam: defeat teleport, capture choice. Return true agar naya modal khola. */
   X.afterModal = function (sc) {
@@ -102,6 +103,7 @@ const GKCampX = (function () {
       case 'sg_assault': { const r = sim.assault(st.siegeS, true); if (!r) return { ok: false, msg: 'You must be next to the settlement' }; st.enc = { i: -1, res: r.win ? { title: 'Victory!', text: `You stormed the walls. Lost ${r.lossA} men, defenders lost ${r.lossB}. +${r.renown} renown.` } : { title: 'Repelled', text: `The defenders held. You lost ${r.lossA} men. ${r.penalty || ''}` } }; st.tab = 'enc'; return { ok: true, msg: '' }; }
       case 'cap_dev': case 'cap_sack': { const loot = sim.sackOrDevelop(st.capS, d.act === 'cap_sack'); GKCamp.close(); sc.toast(loot ? 'Sacked! +' + loot + ' gold' : 'You chose to develop the settlement'); return null; }
       case 'story_done': GKCamp.close(); return null;
+      case 'story_fight': { const n = sim.D.story[st.storyK].chapter | 0; GKCamp.close(); GKOW.unbind && GKOW.unbind(); sc.scene.stop(); GKStory.launch(n, { fromCampaign: true }); return null; }   // chapter battle -> jeet/haar ke baad Overworld wapas (ui.js returnToCampaign)
     }
     return null;
   };
@@ -132,10 +134,11 @@ const GKCampX = (function () {
     return act2prev ? act2prev(d, sc) : null;
   };
   X.resText = function (r, nm, pre) {
-    return r.win ? { title: 'Victory!', text: `${pre || ''}You defeated ${nm}. Lost ${r.lossA} men, enemy lost ${r.lossB}. Loot ${r.loot} gold, +${r.renown} renown.` }
+    return r.win ? { title: 'Victory!', text: `${pre || ''}You defeated ${nm}. Lost ${r.lossA} men, enemy lost ${r.lossB}. Loot ${r.loot} gold, +${r.renown} renown.${r.captured ? ' ' + r.captured + ' is your prisoner (Party screen: ransom or release).' : ''}` }
       : { title: 'Defeat', text: `${pre || ''}${nm} overpowered your party. You lost ${r.lossA} men.${r.penalty ? ' ' + r.penalty : ''}` };
   };
   return X;
 })();
 window.GKCampX = GKCampX;
 // end of campaign-screens.js -- Phase 5 screens (Factions, Siege, Story, Defeat) isi object mein jodte hain (X.factions, X.act2).
+// Update Phase 7: story milestone = chapter (Fight: Chapter N button -> GKStory.launch fromCampaign), result text mein captured lord.

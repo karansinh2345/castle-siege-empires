@@ -25,6 +25,9 @@ src/systems/world-map.js    PURE logic: Open World map generator (ground/solid t
 src/systems/world-sim.js + world-sim-ext.js PURE logic: Campaign world sim (settlements economy, 80 parties, factions, hideouts/bandits, quests, capture/siege, favor, story) -- `node tools/bench-world.js`
 src/systems/campaign.js     PURE logic: player actions (trade/recruit/party/quests/battle result); save.js = CampaignSave (compact versioned save); data/campaign.json + quests.json
 src/ui/campaign-ui.js, campaign-screens.js  GKCamp modal (Trade/Recruit/Party/Quests/Journal/Factions/Save + encounter/siege/capture/story)
+src/systems/world-sim-p7.js PURE logic (Phase 7): party composition compOf, lord capture/ransom, prisoners (save v2 fields pRng/pHeld/pHeldT)
+src/systems/audio.js        GKAudio: procedural Web Audio synth (clash/arrow/hooves/horn/bell/ambient), 8 voices, mute = M / HUD button
+src/ui/story.js + src/data/chapters.js  GKStory: 8 story chapters (cutscene -> BattleScene scenario), civ unlocks, Crown Basin milestone sync; src/ui/banner.js = GKBanner (clan banner recolor)
 src/systems/world-nav.js    PURE logic: Campaign overworld nav (road-graph route, party speed) -- `node tools/bench-nav.js`
 src/scenes/OverworldScene.js Campaign overworld (Crown Basin 160x160): chunk streaming, icons, tap-to-move; UI = src/ui/overworld-ui.js (GKOW) + overworld.css; map = tools/build_worldmap.py -> data/worldmap.*, assets/worldmap/ ; design = docs/WORLD.md
 src/systems/npc-sim.js      PURE logic: NPC sim (80 pool, streaming spawn, LOD, behaviours, chat) -- bench-sim.js isse bhi chalata hai
@@ -99,7 +102,7 @@ Keep/tower: `KEEP_RANGE`, `TOWER_RANGE`, damage in `_turrets`. Spawn: `SPAWN_EVE
 Win: sab dushman teams khatam (keep destroyed ya army gone). Defeat: player ka keep gira ya army khatam.
 
 ## Known v1 limits (todo `TASKS.md` mein)
-Battle mein walls/trees non-blocking; units collide sirf keeps ke saath (Open World mein player + NPC solid grid se rukte hain). Open World mein abhi touch joystick, minimap aur quests nahi (agla prompt). Sirf 3 roles/civ (elephant/chariot/camel ka alag art nahi). Abilities (fire arrows, testudo, trample...) JSON mein hain, sim mein abhi nahi. Commanders = palette-swapped Pelayo. Koi audio nahi. Online mode postponed.
+Battle: trees/palisade/river (blk bitmap) obstacles hain, palisade gate routing `_wallGoal`.  Open World mein abhi touch joystick, minimap aur quests nahi (agla prompt). Special role (ROLE_SPC) sirf indian/persian/egyptian/arab. Abilities sim mein (ABILITY_PARAMS = roster.js). Commanders = palette-swapped Pelayo. Audio = synth (samples nahi). UI modules `window.GKx = GKx` export karte hain (top-level const window par nahi hota). Online mode postponed.
 
 ## Kaam karne ka tareeka
 1. Chhota change -> `node tools/bench-sim.js` -> browser mein F3 se check.
