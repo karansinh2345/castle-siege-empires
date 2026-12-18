@@ -50,6 +50,23 @@ window.ROSTER = {
     "cost": 95,
     "charge": true
    }
+  ],
+  "special": {
+   "id": "war_elephant",
+   "kind": "elephant",
+   "name": "War Elephant",
+   "hp": 340,
+   "atk": 32,
+   "armor": 6,
+   "range": 1,
+   "speed": 0.55,
+   "aspd": 0.6,
+   "pop": 5,
+   "cost": 230,
+   "charge": true
+  },
+  "abilities": [
+   "trample"
   ]
  },
  "arab": {
@@ -102,6 +119,24 @@ window.ROSTER = {
     "cost": 95,
     "charge": true
    }
+  ],
+  "special": {
+   "id": "camel_rider",
+   "kind": "camel",
+   "name": "Camel Rider",
+   "hp": 110,
+   "atk": 15,
+   "armor": 2,
+   "range": 1,
+   "speed": 1.8,
+   "aspd": 1.2,
+   "pop": 2,
+   "cost": 95,
+   "charge": true
+  },
+  "abilities": [
+   "fireArrows",
+   "camelSpook"
   ]
  },
  "japanese": {
@@ -154,6 +189,10 @@ window.ROSTER = {
     "cost": 100,
     "charge": false
    }
+  ],
+  "special": null,
+  "abilities": [
+   "bushido"
   ]
  },
  "roman": {
@@ -206,6 +245,10 @@ window.ROSTER = {
     "cost": 100,
     "charge": true
    }
+  ],
+  "special": null,
+  "abilities": [
+   "testudo"
   ]
  },
  "english": {
@@ -258,6 +301,10 @@ window.ROSTER = {
     "cost": 215,
     "charge": true
    }
+  ],
+  "special": null,
+  "abilities": [
+   "longbow"
   ]
  },
  "spanish": {
@@ -310,6 +357,10 @@ window.ROSTER = {
     "cost": 105,
     "charge": false
    }
+  ],
+  "special": null,
+  "abilities": [
+   "shieldwall"
   ]
  },
  "egyptian": {
@@ -362,6 +413,24 @@ window.ROSTER = {
     "cost": 205,
     "charge": true
    }
+  ],
+  "special": {
+   "id": "war_chariot",
+   "kind": "chariot",
+   "name": "War Chariot",
+   "hp": 150,
+   "atk": 26,
+   "armor": 3,
+   "range": 1,
+   "speed": 1.9,
+   "aspd": 1.0,
+   "pop": 3,
+   "cost": 205,
+   "charge": true
+  },
+  "abilities": [
+   "fireArrows",
+   "trample"
   ]
  },
  "persian": {
@@ -414,6 +483,24 @@ window.ROSTER = {
     "cost": 98,
     "charge": true
    }
+  ],
+  "special": {
+   "id": "war_elephant",
+   "kind": "elephant",
+   "name": "Persian War Elephant",
+   "hp": 320,
+   "atk": 30,
+   "armor": 6,
+   "range": 1,
+   "speed": 0.55,
+   "aspd": 0.6,
+   "pop": 5,
+   "cost": 230,
+   "charge": true
+  },
+  "abilities": [
+   "trample"
   ]
  }
 };
+window.ABILITY_PARAMS = {"fireDamage": {"dotDamage": 3, "dotDurationSec": 4}, "trampleSplash": {"splashPct": 0.4}, "shieldwallFormation": {"rangedDamageReductionPct": 0.4, "formationRadius": 9}, "testudoFormation": {"minGroupSize": 3, "bonusArmor": 4}, "chargeBonus": {"bonusDamagePct": 0.75}, "swarmBonus": {"bonusPerAlly": 0.05, "maxStacks": 6}, "hybridAttack": {}, "extremeRange": {}, "instantReplace": {"costReductionPct": 0.25, "trainTimeReductionPct": 0.3}, "bushidoTraining": {"attackBonusPerKill": 1, "maxStacks": 5}, "conquistadorPlunder": {"goldPerKill": 2}};   // JSON abilityCatalog params (sim yahin se padhta hai)

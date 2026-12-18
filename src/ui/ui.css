@@ -60,3 +60,21 @@
 #gk-locban .s { font-size: clamp(14px, 2vw, 20px); color: var(--ink); opacity: .9; margin-top: 4px; }
 #gk-loclab { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(74px + env(safe-area-inset-top, 0px)); z-index: 15; pointer-events: none; font: 12px Georgia, serif; color: var(--ink); background: rgba(20,14,10,.55); border: 1px solid #c9a22788; border-radius: 4px; padding: 3px 8px; }
 /* end of 1C ui.css */
+/* ---- Phase 7: story chapters, cutscenes, civ locks, objective line, clan banner ---- */
+.gk-civ { position: relative; }
+.gk-civ .gk-lock { display: none; position: absolute; right: 4px; top: 4px; font-style: normal; font-size: 10px; background: rgba(0,0,0,.7); padding: 2px 4px; border-radius: 3px; }
+.gk-civ.locked { filter: grayscale(.85) brightness(.6); } .gk-civ.locked .gk-lock { display: block; }
+.gk-story { background: radial-gradient(ellipse at center, #2a2016 0%, #0b0806 80%); z-index: 60; overflow: auto; }
+.gk-chaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+.gk-chap { background: var(--panel); border: 2px solid #4a3a22; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gk-chap img { height: 56px; image-rendering: pixelated; } .gk-chap b { color: var(--gold); } .gk-chap small { opacity: .75; font-size: 12px; min-height: 30px; }
+.gk-chap.done { border-color: #5a8a3a; } .gk-chap.done b::after { content: ' \2713'; color: #7fd07f; }
+.gk-chap.lock { opacity: .5; } .gk-chap .gk-btn { min-height: 44px; } .gk-chap .gk-btn[disabled] { cursor: not-allowed; }
+.gk-cutcard { max-width: 760px; } .gk-cutban { height: 120px; image-rendering: pixelated; animation: gkfade 1s ease both; }
+.gk-cutnum { letter-spacing: 4px; text-transform: uppercase; opacity: .7; font-size: 13px; }
+.gk-cutlines p { font-size: clamp(15px, 2.2vw, 20px); line-height: 1.5; margin: 8px 0; opacity: 0; animation: gkfade .8s ease forwards; }
+@keyframes gkfade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#gk-obj { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--edge); padding: 3px 10px; border-radius: 3px; white-space: nowrap; color: var(--gold); }
+#gk-banner .gk-btn.on { background: #8a6b12; } #gk-banner input[type=color] { width: 48px; height: 36px; border: 1px solid var(--edge); background: none; }
+@media (pointer:coarse){ #gk-topbtns .gk-btn { min-height: 44px; min-width: 44px; } }
+/* end of Phase 7 ui.css */

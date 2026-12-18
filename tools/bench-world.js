@@ -1,11 +1,12 @@
 /* bench-world.js -- WorldSim (src/systems/world-sim.js) benchmark + determinism + leak check (Node, Phaser nahi).
  * KYA KARTA HAI: Crown Basin sim 365 game-din (365000 steps @10 Hz) chalata hai: ms/din + ms/step, party/war stats, invariants (NaN nahi, node valid, counts match),
  *   DETERMINISM (same seed 2 run => same hash; alag seed => alag hash), MEMORY (heap 100/200/365 din par, gc ke baad -- leak nahi) aur step-budget (avg ms/step << 100 ms).
+ * Phase 7: army composition (compOf), lord capture/ransom, role-wise casualties, prisoners, save v1->v2 migrate ("phase7:" line).
  * CHALANA: node tools/bench-world.js   (exit 1 agar koi check fail). bench-sim.js is file ko bhi chalata hai (ek command se sab). */
 'use strict';
 const fs = require('fs'), path = require('path'), v8 = require('v8'), vm = require('vm');
 v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc');
-const { WorldNav } = require('../src/systems/world-nav.js'), { WorldSim } = require('../src/systems/world-sim.js'); require('../src/systems/world-sim-ext.js');
+const { WorldNav } = require('../src/systems/world-nav.js'), { WorldSim } = require('../src/systems/world-sim.js'); require('../src/systems/world-sim-ext.js'); require('../src/systems/world-sim-p7.js');
 let CampaignSave = null; try { CampaignSave = require('../src/systems/save.js').CampaignSave; } catch (e) { /* Phase 6 ke baad */ }
 let Campaign = null; try { Campaign = require('../src/systems/campaign.js').Campaign; } catch (e) { /* Phase 3+ ke baad */ }
 const rd = f => fs.readFileSync(path.join(__dirname, '..', f));
@@ -87,6 +88,26 @@ if (Campaign) {
   const st = cp.stacks(); sim.plXp[st[0].idx] = 1000; let up = cp.upgrade(st[0].idx, 1); campOK = campOK && rs && st.length > 0 && up.ok && cp.disband(st[0].idx, 1).ok;
   console.log(`campaign: arbitrage best margin ${(best.m * 100).toFixed(0)}% -> 10-unit round trip profit ${rt.toFixed(0)}g | recruit ${rs ? 'OK' : 'FAIL'} | upgrade ${up.ok ? 'OK' : 'FAIL (' + up.msg + ')'} | ${campOK ? 'OK' : 'FAIL'}`);
 }
-const ok = campOK && p4OK && p5OK && p6OK && a.bad === 0 && det && msDay < 60 && a.maxStep < 50 && (a.heap[2] - a.heap[0]) < 6 && a.cnt[0] > 0 && a.cnt[1] + a.cnt[2] > 0;
+// ---- Phase 7: army composition (compOf sum = size), lord capture/ransom/release, prisoners, skirmishCfg comp <= 40, role-wise applyBattle, save v1 -> v2 migrate ----
+let p7OK = true;
+if (Campaign && CampaignSave) {
+  const sim = new WorldSim(J, nav, D, 4242), cp = new Campaign(sim, null); for (let k = 0; k < 120 * C.DAY_STEPS; k++) sim.step();
+  let compBad = 0, held = 0; const o4 = [0, 0, 0, 0]; for (let i = 0; i < C.MAXP; i++) if (sim.pAlive[i]) { sim.compOf(i, o4); if (o4[0] + o4[1] + o4[2] + o4[3] !== sim.size(i) || o4[0] < 0 || o4[1] < 0) compBad++; if (sim.pHeld[i] >= 0) held++; }
+  let L = -1; for (let i = 1; i < C.MAXP; i++) if (sim.pAlive[i] && sim.pType[i] === C.P_LORD && sim.pHeld[i] < 0) { L = i; break; }
+  sim.plTroops.fill(0); sim.plTroops[1 * 15 + 2] = 30; sim.plTroops[6 * 15 + 5 + 1] = 20; sim.plTroops[1 * 15 + 10 + 3] = 6; sim.syncPlayer();     // 30 Indian inf + 20 English archers + 6 Indian T4 cav (= elephants; dominant civ Indian)
+  const cfg = cp.skirmishCfg(L), cP = cfg.comp[0], sumP = cP[0] + cP[1] + cP[2] + cP[3], sumE = cfg.comp[1].reduce((a, b) => a + b, 0);
+  const n0 = sim.size(0), rng0 = sim.compOf(0)[1]; let capN = 0, tries = 0; sim.pGold[0] = 0;
+  while (capN === 0 && tries < 30) { tries++; for (let i = 1; i < C.MAXP; i++) if (sim.pAlive[i] && sim.pType[i] === C.P_LORD && sim.pHeld[i] < 0) { L = i; break; } if (sim.tryCapture(L, 9)) capN++; }
+  const rel0 = sim.plRel[sim.pFac[L]], ran = sim.ransomLord(L), relOK = sim.plRel[sim.pFac[L]] === Math.min(100, rel0 + 5) && sim.pHeld[L] === -1 && ran > 0;
+  const r = cp.applyBattle({ i: L, win: false, lost0: 10, kills0: 0, armyP: cfg.skirmish.armyP, armyE: cfg.skirmish.armyE, lostR: [0, cP[1], 0, 0], compP: cfg.skirmish.compP, realP: cfg.skirmish.realP });
+  const roleOK = sim.compOf(0)[1] === 0 && sim.size(0) === n0 - rng0 && r.lossA === rng0;                                                 // sirf archers mare
+  sim.plPris = 0; sim.addPrisoners(40); const pris = sim.plPris === 10;
+  const sv = CampaignSave.make(sim, cp, null); sv.v = 1; delete sv.a.pRng; delete sv.a.pHeld; delete sv.a.pHeldT; delete sv.n.plPris; delete sv.n.lordCaps; sv.n.storyFlags = 5;
+  const mock = (() => { const m = {}; return { setItem: (k, v) => { m[k] = String(v); }, getItem: k => (k in m ? m[k] : null), removeItem: k => { delete m[k]; } }; })(); mock.setItem('gk-camp-1', JSON.stringify(sv));
+  const mv = CampaignSave.read('1', mock); let migOK = !!mv && mv.v === 2 && mv.n.storyFlags === (3 | 64); if (migOK) { const s2 = new WorldSim(J, nav, D, 4242), c2 = new Campaign(s2, null); CampaignSave.apply(mv, s2, c2, null); migOK = s2.pHeld[L] === -1 && s2.pRng[L] > 0; }
+  p7OK = compBad === 0 && sumP <= 40 && sumE <= 40 && cP[3] > 0 && cP[1] > 0 && capN === 1 && relOK && roleOK && pris && migOK;
+  console.log(`phase7: compOf mismatches ${compBad} | skirmish comp P [${cP}] (${sumP}) E [${cfg.comp[1]}] (${sumE}) | lords held @120d ${held}, caps total ${sim.lordCaps} | capture+ransom ${ran}g rel ${relOK ? 'OK' : 'FAIL'} | role-wise loss ${roleOK ? 'OK' : 'FAIL'} (${r.lossA} archers) | prisoners ${pris ? 'OK' : 'FAIL'} | v1->v2 migrate ${migOK ? 'OK' : 'FAIL'} | ${p7OK ? 'OK' : 'FAIL'}`);
+}
+const ok = p7OK && campOK && p4OK && p5OK && p6OK && a.bad === 0 && det && msDay < 60 && a.maxStep < 50 && (a.heap[2] - a.heap[0]) < 6 && a.cnt[0] > 0 && a.cnt[1] + a.cnt[2] > 0;
 if (!ok) console.log('FAIL: world-sim budget/determinism/invariants'); process.exit(ok ? 0 : 1);
 // end of bench-world.js

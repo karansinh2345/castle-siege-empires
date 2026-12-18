@@ -6,11 +6,14 @@
  * OPEN WORLD (naya): WorldMap.build (120x120) + NpcSim ko 10 min game-time chalata hai jab player gaon-gaon ghoom raha ho: step ms, max NPC (<= 80), NaN,
  *   solid tile ke andar NPC (0 hona chahiye), behaviour counters (shop/work/play/ride/chat) aur determinism hash.
  * KAISE CHALAYEIN: `node tools/bench-sim.js`  (budget cross hua / NaN position aaya / hash mismatch to exit code 1). Sim badalne ke baad HAMESHA chalao.
+ * PHASE 7: special civs (hathi/chariot/oont) x 4 weather x river terrain (army 100) + 8 story chapters (scenario/allies/weather) -- ms, NaN, blocked-cell units,
+ *   ability cues (trample/fire/charge) aur determinism. Budget wahi.
  * BUDGET: avg step < 1.0 ms, max step < 8 ms (desktop Node). Mobile ~4-6x slower hota hai, isliye ye limit rakhi hai.
  * FLAKY-FIX: OS/GC noise se kabhi ek step 10-40 ms ka ho jaata hai (bots wale purane scenario mein bhi). Real regression har run mein dikhta hai,
  * isliye budget check ke liye best-of-3 (sabse kam max wala run) -- sim deterministic hai to teeno runs ka result same, sirf timing badalti hai. */
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
-const W = {}; new Function('window', fs.readFileSync(path.join(root, 'src/data/roster.js'), 'utf8'))(W);   // roster load (window.ROSTER)
+const W = {}; new Function('window', fs.readFileSync(path.join(root, 'src/data/roster.js'), 'utf8'))(W);   // roster load (window.ROSTER + window.ABILITY_PARAMS)
+new Function('window', fs.readFileSync(path.join(root, 'src/data/chapters.js'), 'utf8'))(W);                  // Phase 7: window.CHAPTERS (8 story battles)
 const { BattleSim } = require(path.join(root, 'src/systems/battle-sim.js'));
 const C = BattleSim.C;
 const civs = ['spanish', 'roman', 'japanese', 'english'];
@@ -36,6 +39,36 @@ function best(seed, army, human) { let b = run(seed, army, human); for (let k = 
 let bad = false;
 for (const army of [40, 100]) { const r = best(1, army); console.log(`army ${army}: avg ${r.avg.toFixed(3)} ms  max ${r.max.toFixed(2)} ms  peak units ${r.peak}  battle ${r.time.toFixed(0)}s  winner ${r.winner}`); if (r.avg > 1 || r.max > 8 || r.nan) bad = true; }
 const a = run(42, 100), b = run(42, 100); console.log('determinism:', a.hash === b.hash ? 'OK' : 'FAIL (same seed, different result!)'); if (a.hash !== b.hash) bad = true;
+// ---- Phase 7: abilities + weather + obstacles + chapters ----
+function run7(cfg, human) {
+  const sim = new BattleSim(Object.assign({ mapSize: 44, roster: W.ROSTER, abilityParams: W.ABILITY_PARAMS }, cfg, { teams: cfg.civs.map((c, i) => ({ civ: c, human: !!human && i === 0 })) }));
+  let sum = 0, max = 0, n = 0, nan = false, inBlk = 0; const cue = new Int32Array(9);
+  while (!sim.over && sim.time < 600) {
+    if (human) drive(sim);
+    const t = process.hrtime.bigint(); sim.step(); const ms = Number(process.hrtime.bigint() - t) / 1e6; sum += ms; n++; if (ms > max) max = ms;
+    for (let e = 0; e < sim.evN; e++) if (sim.evT[e] === 3) cue[sim.evA[e]]++; sim.evN = 0;                                            // renderer ki jagah events padho
+    if ((sim.tick & 15) === 0) for (let i = 0; i < sim.hi; i++) if (sim.alive[i] && sim.blocked(sim.x[i], sim.y[i])) inBlk++;
+  }
+  let h = 0; for (let i = 0; i < sim.hi; i++) if (sim.alive[i]) { if (!(sim.x[i] === sim.x[i] && sim.y[i] === sim.y[i])) nan = true; h = (Math.imul(h, 31) + ((sim.x[i] * 1000) | 0) + ((sim.y[i] * 1000) | 0)) | 0; }
+  return { avg: sum / n, max, time: sim.time, winner: sim.winner, why: sim.endReason, hash: h, nan, inBlk, cue };
+}
+function best7(cfg, human) { let b = run7(cfg, human); for (let k = 0; k < 2 && (b.max > 8 || b.avg > 1); k++) { const r = run7(cfg, human); if (r.max < b.max) b = r; } return b; }
+const SPC = ['indian', 'persian', 'egyptian', 'arab'], WXN = ['clear', 'rain', 'snow', 'heat'];
+for (let wx = 0; wx < 4; wx++) {
+  const cfg = { seed: 3 + wx, civs: SPC, comp: [[50, 25, 15, 10], [50, 25, 15, 10], [50, 25, 15, 10], [50, 25, 15, 10]], weather: wx, terrain: 'river' }, r = best7(cfg), r2 = run7(cfg);
+  console.log(`p7 specials ${WXN[wx]}+river: avg ${r.avg.toFixed(3)} ms max ${r.max.toFixed(2)} ms | ${r.time.toFixed(0)}s winner ${r.winner} | cues charge ${r.cue[1]} trample ${r.cue[2]} fire ${r.cue[3]} | units in blocked cells ${r.inBlk} | det ${r.hash === r2.hash ? 'OK' : 'FAIL'}`);
+  if (r.avg > 1 || r.max > 8 || r.nan || r.inBlk > 0 || r.hash !== r2.hash || r.cue[2] === 0 || r.cue[3] === 0) bad = true;
+}
+{ const cfg = { seed: 9, civs: ['roman', 'english', 'japanese', 'spanish'], comp: [[50, 25, 15, 0], [40, 40, 10, 0], [50, 25, 15, 0], [50, 25, 15, 0]], weather: 1, terrain: '' }, r = best7(cfg, true), r2 = run7(cfg, true);
+  console.log(`p7 testudo/longbow/bushido rain (human): avg ${r.avg.toFixed(3)} ms max ${r.max.toFixed(2)} ms | winner ${r.winner} | blocked ${r.inBlk} | det ${r.hash === r2.hash ? 'OK' : 'FAIL'}`);
+  if (r.avg > 1 || r.max > 8 || r.nan || r.inBlk > 0 || r.hash !== r2.hash) bad = true; }
+let chWins = 0; for (const ch of W.CHAPTERS) {
+  const b = ch.battle, cfg = { seed: 100 + ch.id, civs: b.civs, comp: b.comp, allies: b.allies, weather: b.weather | 0, terrain: b.terrain || '', scenario: JSON.parse(JSON.stringify(b.scenario || {})) };
+  const r = best7(cfg), r2 = run7(JSON.parse(JSON.stringify(cfg))); if (r.winner === 0) chWins++;
+  console.log(`p7 chapter ${ch.id} ${ch.title}: avg ${r.avg.toFixed(3)} ms max ${r.max.toFixed(2)} ms | ${r.time.toFixed(0)}s winner ${r.winner} (${r.why}) | blocked ${r.inBlk} | det ${r.hash === r2.hash ? 'OK' : 'FAIL'}`);
+  if (r.avg > 1 || r.max > 8 || r.nan || r.inBlk > 0 || r.hash !== r2.hash) bad = true;
+}
+console.log(`p7 chapters: bot-player wins ${chWins}/8 (balance info, fail nahi)`);
 // human scenario: formations + group orders ke saath (army 100 = worst case)
 const ha = best(7, 100, true), hb = run(7, 100, true);
 console.log(`human+formations: avg ${ha.avg.toFixed(3)} ms  max ${ha.max.toFixed(2)} ms  peak units ${ha.peak}  battle ${ha.time.toFixed(0)}s  winner ${ha.winner}`);
