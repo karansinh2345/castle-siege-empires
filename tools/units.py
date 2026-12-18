@@ -1,8 +1,9 @@
 """
 units.py  --  8 civilizations ke soldier sprites (infantry, ranged, cavalry) + commander sheets
 
-KYA KARTA HAI: har civ ke liye (a) units_<civ>.png: 3 roles x 8 directions, 4 walk + 3 attack frames (48x48)
-(b) cmd_<civ>.png: commander (Pelayo model ka palette-swap) 8 directions, 8 walk + 3 attack frames (64x64).
+KYA KARTA HAI: har civ ke liye (a) units_<civ>.png: infantry + ranged 8 directions, cavalry 16 directions (9 rows + mirror), 4 walk + 3 attack frames (48x48)
+(b) cmd_<civ>.png: commander (Pelayo model ka palette-swap) 16 directions (9 rows + mirror), 8 walk + 3 attack frames (64x64).
+(Update Phase 7: 16D for cavalry + commander -- units_special.py mein elephant/chariot/camel.)
 KAISE KAAM KARTA HAI: chhota voxel human (26 voxel lamba) banta hai; civ ka style (headgear, armour, colour,
 shield) STYLE dict se aata hai. Weapon role se: infantry = spear+shield, ranged = bow+quiver, cavalry = horse+lance.
 Sab frames vox.render() se 8 yaw par render hote hain. Memory ke liye frames chhote (48x48) rakhe gaye hain.
@@ -16,6 +17,7 @@ FW, FH, AX, AY = 48, 48, 24, 41            # soldier frame size + feet anchor (P
 WALK_N, ATK_N = 4, 3                       # frames per row: 4 walk + 3 attack  (kam karo = kam memory)
 ROLES = ['infantry', 'ranged', 'cavalry']
 DIRS = knight.DIRS
+DIRS16_HALF = [d * 22.5 for d in range(9)]   # 16D (bade units): S..N via E, W side = mirror (units_special.py dekho)
 
 SKIN = (226, 176, 132); STEEL = (150, 158, 172); STEEL_D = (96, 104, 120); LEATHER = (112, 74, 48)
 WOOD = (120, 84, 52); BLACK = (28, 22, 30)
@@ -159,26 +161,40 @@ def pose(role, kind, t):
 
 
 def soldier_sheet(civ):
-    cols = WALK_N + ATK_N
-    sheet = Image.new('RGBA', (FW * cols, FH * 8 * len(ROLES)), (0, 0, 0, 0))
+    """units_<civ>.png: infantry 8 rows (8D) + ranged 8 rows (8D) + cavalry 9 rows (16D half, W side = mirror).
+    16D UPGRADE: cavalry ab 22.5 deg steps mein ghoomti hai; 9 rows (S..N via E) + flipX = 16 dirs. Sheet 336 x 1200 (pehle 1152) = +0.2 MB.
+    Row layout manifest mein 'rows' = {role: [startRow, nRows]} -- BattleScene wahi padhta hai (hardcode nahi)."""
+    cols = WALK_N + ATK_N; rows = [len(DIRS) if r != 'cavalry' else len(DIRS16_HALF) for r in ROLES]
+    sheet = Image.new('RGBA', (FW * cols, FH * sum(rows)), (0, 0, 0, 0)); r0 = 0
     for ri, role in enumerate(ROLES):
         models = [build_soldier(civ, role, pose(role, 'walk', t)) for t in range(WALK_N)] + \
                  [build_soldier(civ, role, pose(role, 'attack', t)) for t in range(ATK_N)]
-        for d, yaw in enumerate(DIRS):
+        yaws = DIRS16_HALF if role == 'cavalry' else DIRS
+        for d, yaw in enumerate(yaws):
             for c, V in enumerate(models):
                 fr = vox.finish(vox.render(V, yaw, FW, FH, AX, AY), FW, FH, AX, AY, 9 if role != 'cavalry' else 11, 4)
-                sheet.alpha_composite(fr, (c * FW, (ri * 8 + d) * FH))
+                sheet.alpha_composite(fr, (c * FW, (r0 + d) * FH))
+        r0 += rows[ri]
     return sheet
 
 
+def unit_rows():
+    """manifest ke liye: role -> [start row, n rows, dirs(8/16)]"""
+    out = {}; r0 = 0
+    for role in ROLES:
+        n = len(DIRS16_HALF) if role == 'cavalry' else len(DIRS); out[role] = [r0, n, 16 if role == 'cavalry' else 8]; r0 += n
+    return out
+
+
 def commander_sheet(civ):
-    """Pelayo model with the civ palette: 8 walk + 3 attack frames, 8 directions (64x64)."""
+    """Pelayo model with the civ palette: 8 walk + 3 attack frames, 16 directions (9 rows + mirror) (64x64).
+    16D UPGRADE: pehle 8 rows (704x512), ab 9 rows (704x576 = 1.6 MB) -- 16 dirs ke liye sirf +12% memory."""
     st = STYLE[civ]
     pal = {'cloth': hexc(st['cloth']), 'cloth_d': vox.shade(hexc(st['cloth']), .62), 'trim': hexc(st['trim']), 'cross': civ == 'spanish'}
     poses = [knight.pose_walk(t) for t in range(8)] + [knight.pose_attack(t) for t in range(3)]
     models = [knight.build_knight(p, pal) for p in poses]
-    sheet = Image.new('RGBA', (64 * len(models), 64 * 8), (0, 0, 0, 0))
-    for d, yaw in enumerate(DIRS):
+    sheet = Image.new('RGBA', (64 * len(models), 64 * len(DIRS16_HALF)), (0, 0, 0, 0))
+    for d, yaw in enumerate(DIRS16_HALF):
         for c, V in enumerate(models):
             sheet.alpha_composite(knight.finish_frame(knight.render_voxels(V, yaw)), (c * 64, d * 64))
     return sheet

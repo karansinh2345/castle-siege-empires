@@ -627,7 +627,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/indian/spritesheets/cmd_indian.png",
@@ -637,11 +654,31 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_indian",
    "keep": "keep_indian",
-   "banner": "banner_indian"
+   "banner": "banner_indian",
+   "style": {
+    "cloth": "#8B1E3F",
+    "trim": "#C9A227",
+    "emb": "#F2E9D8"
+   },
+   "special": {
+    "path": "assets/characters/indian/spritesheets/special_indian.png",
+    "kind": "elephant",
+    "frameW": 64,
+    "frameH": 64,
+    "anchorX": 32,
+    "anchorY": 56,
+    "cols": 7,
+    "walk": 4,
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
+   }
   },
   "arab": {
    "units": {
@@ -657,7 +694,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/arab/spritesheets/cmd_arab.png",
@@ -667,11 +721,31 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_arab",
    "keep": "keep_arab",
-   "banner": "banner_arab"
+   "banner": "banner_arab",
+   "style": {
+    "cloth": "#1F6F5C",
+    "trim": "#D4AF37",
+    "emb": "#F4ECD8"
+   },
+   "special": {
+    "path": "assets/characters/arab/spritesheets/special_arab.png",
+    "kind": "camel",
+    "frameW": 64,
+    "frameH": 64,
+    "anchorX": 32,
+    "anchorY": 56,
+    "cols": 7,
+    "walk": 4,
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
+   }
   },
   "japanese": {
    "units": {
@@ -687,7 +761,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/japanese/spritesheets/cmd_japanese.png",
@@ -697,11 +788,18 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_japanese",
    "keep": "keep_japanese",
-   "banner": "banner_japanese"
+   "banner": "banner_japanese",
+   "style": {
+    "cloth": "#B3273B",
+    "trim": "#1C1C1E",
+    "emb": "#EDE6D6"
+   }
   },
   "roman": {
    "units": {
@@ -717,7 +815,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/roman/spritesheets/cmd_roman.png",
@@ -727,11 +842,18 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_roman",
    "keep": "keep_roman",
-   "banner": "banner_roman"
+   "banner": "banner_roman",
+   "style": {
+    "cloth": "#7A1F1F",
+    "trim": "#D9C79E",
+    "emb": "#D9C79E"
+   }
   },
   "english": {
    "units": {
@@ -747,7 +869,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/english/spritesheets/cmd_english.png",
@@ -757,11 +896,18 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_english",
    "keep": "keep_english",
-   "banner": "banner_english"
+   "banner": "banner_english",
+   "style": {
+    "cloth": "#2B4C7E",
+    "trim": "#B08D57",
+    "emb": "#EDEDED"
+   }
   },
   "spanish": {
    "units": {
@@ -777,7 +923,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/spanish/spritesheets/cmd_spanish.png",
@@ -787,11 +950,18 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_spanish",
    "keep": "keep_spanish",
-   "banner": "banner_spanish"
+   "banner": "banner_spanish",
+   "style": {
+    "cloth": "#A6192E",
+    "trim": "#F1C40F",
+    "emb": "#F1C40F"
+   }
   },
   "egyptian": {
    "units": {
@@ -807,7 +977,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/egyptian/spritesheets/cmd_egyptian.png",
@@ -817,11 +1004,31 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_egyptian",
    "keep": "keep_egyptian",
-   "banner": "banner_egyptian"
+   "banner": "banner_egyptian",
+   "style": {
+    "cloth": "#1B4D3E",
+    "trim": "#C89B3C",
+    "emb": "#E8DCC0"
+   },
+   "special": {
+    "path": "assets/characters/egyptian/spritesheets/special_egyptian.png",
+    "kind": "chariot",
+    "frameW": 64,
+    "frameH": 64,
+    "anchorX": 32,
+    "anchorY": 56,
+    "cols": 7,
+    "walk": 4,
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
+   }
   },
   "persian": {
    "units": {
@@ -837,7 +1044,24 @@ window.ASSET_MANIFEST = {
      "infantry",
      "ranged",
      "cavalry"
-    ]
+    ],
+    "rows": {
+     "infantry": [
+      0,
+      8,
+      8
+     ],
+     "ranged": [
+      8,
+      8,
+      8
+     ],
+     "cavalry": [
+      16,
+      9,
+      16
+     ]
+    }
    },
    "cmd": {
     "path": "assets/characters/persian/spritesheets/cmd_persian.png",
@@ -847,11 +1071,31 @@ window.ASSET_MANIFEST = {
     "anchorY": 54,
     "cols": 11,
     "walk": 8,
-    "attack": 3
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
    },
    "tower": "tower_persian",
    "keep": "keep_persian",
-   "banner": "banner_persian"
+   "banner": "banner_persian",
+   "style": {
+    "cloth": "#5B2A86",
+    "trim": "#D4AF37",
+    "emb": "#EDE7DA"
+   },
+   "special": {
+    "path": "assets/characters/persian/spritesheets/special_persian.png",
+    "kind": "elephant",
+    "frameW": 64,
+    "frameH": 64,
+    "anchorX": 32,
+    "anchorY": 56,
+    "cols": 7,
+    "walk": 4,
+    "attack": 3,
+    "rows": 9,
+    "dirs": 16
+   }
   }
  }
 };
