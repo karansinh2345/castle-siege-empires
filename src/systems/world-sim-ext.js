@@ -183,7 +183,7 @@
   /* ===================== PHASE 5: capture / siege / favor / factions / defeat / story / AI battles ===================== */
   C.EV_CAPTURE = 4; C.EV_STORY = 8; C.EV_DEFEAT = 11;
   const ext0 = P._ext; P._ext = function () { ext0.call(this); this._ext5(); };
-  P._ext5 = function () { this.favor = new Int16Array(10); this.plFac = 9; this.plRank = 0; this.siege = null; this.storyFlags = 0; this.capPending = -1; this.lastDefeat = null; };
+  P._ext5 = function () { this.favor = new Int16Array(10); this.plFac = 9; this.plRank = 0; this.siege = null; this.storyFlags = 0; this.capPending = -1; this.lastDefeat = null; this.fiefs = 0; };   // fiefs = 0 (FIX Phase 8: pehle din 1 tak undefined => save corrupt)
   const KMUL = [1.0, 1.2, 1.5, 1.8, 1.2, 1.0];                                       // defence multiplier by settlement kind (village, town, castle, capital, free, vale)
   P.rankOf = function (f) { const R = this.D.player.favorRanks, v = this.favor[f]; return v >= R[2] ? 3 : (v >= R[1] ? 2 : (v >= R[0] ? 1 : 0)); };       // favor 100 / 400 / 1000 = Vassal / Warlord / King
   P.rankName = function (f) { const r = this.rankOf(f); return r ? this.D.player.rankNames[r - 1] : 'none'; };
@@ -259,9 +259,10 @@
   };
   P._respawnLords = function (R) { /* defeated lords marte nahi (rout) -- yahan sirf safety: cap se kam ho to kuch nahi */ };
   /* ---- story milestones (data/campaign.json story[]) ---- */
+  /* Phase 7: 8 milestones (= 8 story chapters). Types: day (+renown, ya 2x din), renown (alt = din), fiefs (alt = renown), vale (alt renown), rank. */
   P.storyCheck = function (vale) {
     const S = this.D.story; if (!S) return; for (let k = 0; k < S.length; k++) { if (this.storyFlags & (1 << k)) continue; const w = S[k].when; let ok = false;
-      if (w.type === 'day') ok = this.day >= w.v; else if (w.type === 'renown') ok = this.plRenown >= w.v || (w.alt && this.day >= w.alt); else if (w.type === 'vale') ok = !!vale || this.plRenown >= w.alt; else if (w.type === 'rank') ok = this.plRank >= w.v || this.fiefs >= (w.fiefs || 99);
+      if (w.type === 'day') ok = this.day >= w.v && (!w.renown || this.plRenown >= w.renown || this.day >= w.v * 2); else if (w.type === 'fiefs') ok = this.fiefs >= w.v || this.plRenown >= w.alt; else if (w.type === 'renown') ok = this.plRenown >= w.v || (w.alt && this.day >= w.alt); else if (w.type === 'vale') ok = !!vale || this.plRenown >= w.alt; else if (w.type === 'rank') ok = this.plRank >= w.v || this.fiefs >= (w.fiefs || 99);
       if (ok) { this.storyFlags |= 1 << k; this.emit(C.EV_STORY, k, 0); return; } }                                                   // ek baar mein ek milestone
   };
   P.advanceDays = function (n) { for (let k = 0; k < n * C.DAY_STEPS; k++) this.step(); };

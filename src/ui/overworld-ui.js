@@ -25,6 +25,7 @@ const GKOW = (function () {
     const fs = mk('&#9974;', 'Fullscreen', GKMobile.toggleFullscreen); if (!GKMobile.fsSupported) fs.classList.add('gk-hide');
     mk('\u2694', 'Party (P)', () => S.scene && !GKCamp.isOpen() && GKCamp.open(S.scene, 'party', -1));
     mk('\u2630', 'Save / Settings', () => S.scene && !GKCamp.isOpen() && GKCamp.open(S.scene, 'system', -1));
+    S.bSnd = mk('&#128266;', 'Sound on/off (M)', () => { GKUI.toggleSound(); refreshSound(); }); refreshSound();   // Phase 7: mute toggle (mobile HUD)
     mk('Menu', 'Main menu (Esc)', () => GKUI.toMenu());
     // time control: Pause + 1x/2x/4x/8x (>=44 px). Click = scene.setSpeed(); highlight setSpeed() se
     S.tb = []; [['\u23F8', 0], ['1x', 1], ['2x', 2], ['4x', 4], ['8x', 8]].forEach(([t, v]) => { const b = el('button', 'gk-btn alt', t); b.dataset.ts = v; b.title = v ? v + 'x speed' : 'Pause (Space)'; b.onclick = () => S.scene && S.scene.setSpeed(v); $('ow-time').appendChild(b); S.tb.push(b); });
@@ -39,11 +40,13 @@ const GKOW = (function () {
   }
 
   function bind(scene) {
-    S.scene = scene; S.root.classList.remove('gk-hide'); S.civCol = scene.J.civs.map(c => c.color).concat(['#e8e4d8', '#f1c40f']); S.popId = -1; $('ow-pop').classList.add('gk-hide');
+    S.scene = scene; S.root.classList.remove('gk-hide'); if (window.GKAudio) GKAudio.setAmbient('wind');   // Phase 7: halki hawa (Crown Basin)
+    S.civCol = scene.J.civs.map(c => c.color).concat(['#e8e4d8', '#f1c40f']); S.popId = -1; $('ow-pop').classList.add('gk-hide');
     if (!S.miniImg) { S.miniImg = new Image(); S.miniImg.src = scene.J.files.minimap; }
     S.lastNight = -1; S.cacheDay = ''; update(scene);
   }
-  function unbind() { S.scene = null; if (S.root) S.root.classList.add('gk-hide'); }
+  function refreshSound() { if (S.bSnd) S.bSnd.innerHTML = GKMobile.settings.sound ? '&#128266;' : '&#128263;'; }
+  function unbind() { if (window.GKAudio) GKAudio.setAmbient('none'); S.scene = null; if (S.root) S.root.classList.add('gk-hide'); }
   /* AI party info popup (tap): naam, faction, size, morale, relation, kya kar rahi hai. Buttons chhupte hain (sirf Close). */
   function showParty(info) {
     S.popId = -2; const p = $('ow-pop'), cc = S.civCol[info.fac] || '#e8e4d8'; p.classList.remove('gk-hide'); p.classList.add('ow-info'); p.style.setProperty('--c', cc);
@@ -94,7 +97,7 @@ const GKOW = (function () {
     const g = S.mctx, W = 160, J = scene.J; g.clearRect(0, 0, W, W); if (S.miniImg.complete && S.miniImg.naturalWidth) g.drawImage(S.miniImg, 0, 0, W, W); else { g.fillStyle = '#16304f'; g.fillRect(0, 0, W, W); }
     for (let i = 0; i < J.settlements.length; i++) { const s = J.settlements[i], ci = scene.sim.sOwner[i], big = s.kind !== 'village'; g.fillStyle = S.civCol[ci < 0 ? 8 : ci]; g.strokeStyle = '#000'; g.lineWidth = 1; const r = big ? 2.6 : 1.6; g.beginPath(); g.arc(s.x + .5, s.y + .5, r, 0, 6.3); g.fill(); g.stroke(); }
     // party + hideout + quest markers (minimap): lords = faction dot, hideouts = laal x, quest target = sunehra diamond
-    const sm = scene.sim; for (let i = 1; i < 80; i++) if (sm.pAlive[i] && sm.pType[i] === 0) { g.fillStyle = S.civCol[sm.pFac[i]] || '#fff'; g.fillRect(sm.pX[i] - 1.2, sm.pY[i] - 1.2, 2.4, 2.4); }
+    const sm = scene.sim; for (let i = 1; i < 80; i++) if (sm.pAlive[i] && sm.pType[i] === 0 && !(sm.pHeld && sm.pHeld[i] >= 0)) { g.fillStyle = S.civCol[sm.pFac[i]] || '#fff'; g.fillRect(sm.pX[i] - 1.2, sm.pY[i] - 1.2, 2.4, 2.4); }
     g.strokeStyle = '#ff4030'; g.lineWidth = 1.4; for (let h = 0; h < sm.nH; h++) if (sm.hSeen[h] && sm.hAlive[h]) { g.beginPath(); g.moveTo(sm.hX[h] - 2, sm.hY[h] - 2); g.lineTo(sm.hX[h] + 2, sm.hY[h] + 2); g.moveTo(sm.hX[h] + 2, sm.hY[h] - 2); g.lineTo(sm.hX[h] - 2, sm.hY[h] + 2); g.stroke(); }
     for (let q = 0; q < 6; q++) if (sm.qType[q] >= 0 && sm.questTarget(q, S.qxy || (S.qxy = { x: 0, y: 0 }))) { const x = S.qxy.x, y = S.qxy.y; g.fillStyle = '#ffd34a'; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - 3.5); g.lineTo(x + 3, y); g.lineTo(x, y + 3.5); g.lineTo(x - 3, y); g.closePath(); g.fill(); g.stroke(); }
     g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.strokeRect(scene.vx0 / 16, scene.vy0 / 16, (scene.vx1 - scene.vx0) / 16, (scene.vy1 - scene.vy0) / 16);
@@ -106,6 +109,8 @@ const GKOW = (function () {
     }
   }
 
-  return { init, bind, unbind, update, tipTick, tipReset, showParty, showSettlement, closeMenu, setFollow, setPerf, setSpeed, toast };
+  return { init, bind, unbind, refreshSound, update, tipTick, tipReset, showParty, showSettlement, closeMenu, setFollow, setPerf, setSpeed, toast };
 })();
+window.GKOW = GKOW;   // FIX Phase 7: top-level const window par nahi hota -- 'window.GKOW' checks (Esc router, save.js) ke liye zaroori
 // end of overworld-ui.js -- naya HUD element: init() mein DOM, update() mein value, CSS = overworld.css. Settlement actions = OverworldScene.action(act,id).
+// Update Phase 7: sound button (refreshSound), pakde hue lords minimap se chhupe.

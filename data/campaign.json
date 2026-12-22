@@ -136,25 +136,68 @@
         "type": "day",
         "v": 0
       },
-      "title": "The Stolen Bell",
-      "text": "The Relic of Dawn, the old bell whose toll turned enemy horses, was stolen from your fort in the night. A lie spreads that Spain has broken the peace. Gather a warband, trade, take work, and follow the rumours across the Crown Basin."
+      "chapter": 1,
+      "title": "The Last Stand",
+      "text": "Pelayo's fort on the Cantabrian edge of the Crown Basin is the last free banner of the west. Three empires circle it. Hold the walls, gather men, and survive the first winter."
     },
     {
       "when": {
         "type": "renown",
-        "v": 50,
-        "alt": 25
+        "v": 25,
+        "alt": 6
       },
-      "title": "A Sixth Party",
-      "text": "Scouts and merchants whisper the same story: the thieves wore no empire's colours. A masked lord, the Hollow King, wants the great empires to bleed each other dry. Someone has been paying the bandits."
+      "chapter": 2,
+      "title": "The Stolen Bell",
+      "text": "The Relic of Dawn, the bell whose toll turned enemy horses, was stolen in the night. Riders in no empire's colours were seen heading east. A lie spreads that Spain broke the peace."
+    },
+    {
+      "when": {
+        "type": "day",
+        "v": 15,
+        "renown": 80
+      },
+      "chapter": 3,
+      "title": "Longbow Winter",
+      "text": "Snow closes the passes. The English hold the northern road and want proof you are no thief. Stand with their longbowmen through a winter assault and they will speak for you."
+    },
+    {
+      "when": {
+        "type": "renown",
+        "v": 150,
+        "alt": 30
+      },
+      "chapter": 4,
+      "title": "Iron Roads",
+      "text": "The Roman roads still carry every army of the Basin. Whoever holds the great junction holds the trade. The legions offer an alliance if you help them take it."
+    },
+    {
+      "when": {
+        "type": "renown",
+        "v": 250,
+        "alt": 45
+      },
+      "chapter": 5,
+      "title": "Sands of Ctesiphon",
+      "text": "Persian scouts found the bell thieves' trail in the desert south. At Ctesiphon, war elephants and chariots meet under a burning sun. Ride with Persia and learn who paid the raiders."
+    },
+    {
+      "when": {
+        "type": "fiefs",
+        "v": 1,
+        "alt": 350
+      },
+      "chapter": 6,
+      "title": "River and Flame",
+      "text": "The great river divides the Basin. Egyptian fire archers and Japanese samurai fight over the fords while the Hollow King's agents burn both banks. Hold the crossing."
     },
     {
       "when": {
         "type": "vale",
-        "alt": 350
+        "alt": 450
       },
+      "chapter": 7,
       "title": "The Bell's Song",
-      "text": "In the shadow of Hollow Vale you hear it, faint on the wind: the bell. The Hollow King took it, and the Vale is where he waits. Only a banner that all the empires follow could ever reach him. Win their trust, and their favor."
+      "text": "In the shadow of Hollow Vale you hear it on the wind: the bell. The Hollow King took it, and the Vale is where he waits. Ring it once more and the horses of his army will break."
     },
     {
       "when": {
@@ -162,8 +205,9 @@
         "v": 3,
         "fiefs": 3
       },
+      "chapter": 8,
       "title": "Crossing of Empires",
-      "text": "Your banner now flies over the Crown Basin. Lords who once fought each other look to you. The road to Hollow Vale lies open, and the Hollow King's plan is already failing. (Story chapter 8 awaits in a future update.)"
+      "text": "Your banner flies over the Crown Basin. Lords who fought each other now follow you. Lead the united empires across the Vale and end the Hollow King's war."
     }
   ],
   "player": {

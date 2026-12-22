@@ -3,7 +3,7 @@
  *   naam, road-graph par tap-to-move, camera follow / drag-pan / pinch+wheel zoom, minimap + HUD (DOM, GKOW), settlement tap -> menu (Enter / Go / Attack / Trade / Recruit).
  *   "Enter" = existing Explore scene (GameScene) ka chhota parametrized variant us settlement ke civ-style mein; Esc/Exit se yahin wapas.
  * KAISE KAAM KARTA HAI (performance -- CLAUDE.md rules):
- *   - GROUND = 100 baked chunk PNG (256x256 px, 256 KB GPU each) lazy load (Phaser loader, max 6 in-flight); sirf dikhne wale chunks ek POOL (40 Image slots) mein; texture LRU cap 56 (~14 MB).
+ *   - GROUND = 100 baked chunk PNG (256x256 px, 256 KB GPU each) lazy load (Phaser loader, max 6 in-flight); sirf dikhne wale chunks ek POOL (40 Image slots) mein; texture LRU cap 40 (~10 MB, in-flight bhi gine jaate hain).
  *     Dikhne wale chunk > 40 (bahut zoom-out) => chunk mode band, sirf OVERVIEW texture (640x640, 1.6 MB, 4 px/cell) -- overview hamesha chunks ke neeche bhi rehta hai (load hote waqt khaali nahi dikhta).
  *   - ICONS: ek CanvasTexture (9 civ-colours x 6 kinds + party, 32x32 frames, ~230 KB), 50 settlement Images + 1 party Image (pool, kabhi destroy nahi), zoom badalne par hi scale update.
  *   - LABELS: 22 Text objects ka pool, zoom + kind ke hisaab se (capital/town/castle/village), setText sirf assign badalne par. Off-screen icons/labels hide.
@@ -58,7 +58,7 @@ class OverworldScene extends Phaser.Scene {
     const NC = J.chunks; this.NC = NC; this.chSpr = []; this.chState = new Uint8Array(NC * NC); this.chSlot = new Int16Array(NC * NC).fill(-1); this.chUse = new Uint32Array(NC * NC);
     this.slotChunk = new Int16Array(C.POOL).fill(-1); this.freeSl = new Int16Array(C.POOL); this.nFree = 0; this.needBuf = new Int16Array(NC * NC); this.needD = new Float32Array(NC * NC);
     for (let i = 0; i < C.POOL; i++) { this.chSpr.push(this.add.image(0, 0, 'wm_overview').setOrigin(0, 0).setDepth(-10).setVisible(false)); this.freeSl[this.nFree++] = C.POOL - 1 - i; }
-    this.inflight = 0; this.texReady = 0;
+    this.inflight = 0; this.texReady = 0; this._sweepChunks();                // pichhli visit ke late-loaded chunks (leak fix)
     this.load.on(Phaser.Loader.Events.FILE_COMPLETE, this._onFile, this); this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, this._onFileErr, this);
     // ---- icons: canvas texture + pools ----
     this._makeIcons(J);
@@ -95,16 +95,22 @@ class OverworldScene extends Phaser.Scene {
     this.input.on('wheel', (p, o, dx, dy) => this._setZoom(this.zoom * (dy < 0 ? 1.15 : 1 / 1.15)));
     GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));
     this.input.keyboard.on('keydown-F3', e => { if (e && e.preventDefault) e.preventDefault(); this.perfOn = !this.perfOn; GKOW.setPerf(this.perfOn); });
-    this.input.keyboard.on('keydown-ESC', () => { if (GKCamp.close()) return; if (GKOW.closeMenu()) return; GKUI.toMenu(); });
-    this.input.keyboard.on('keydown-P', () => { if (!GKCamp.isOpen()) GKCamp.open(this, 'party', -1); });                              // P = Party screen
-    this.input.keyboard.on('keydown-SPACE', () => this.togglePause());                  // Space = pause / resume
+    // FIX Phase 7 Esc bug: modal khula ho to Esc document router (ui.js -> GKCamp.escape) leta hai; yahan sirf menu. Auto-repeat ignore. Modal khula ho to Space/1-4 speed nahi badalte
+    // (pehle modal ke peeche speed badal jaati thi aur close par galat speed wapas aati thi).
+    const busy = e => (e && e.repeat) || GKCamp.isOpen();
+    this.input.keyboard.on('keydown-ESC', e => { if (e && e.repeat) return; if (GKCamp.close()) return; if (GKOW.closeMenu()) return; GKUI.toMenu(); });
+    this.input.keyboard.on('keydown-P', e => { if (!busy(e)) GKCamp.open(this, 'party', -1); });                              // P = Party screen
+    this.input.keyboard.on('keydown-M', e => { if (!(e && e.repeat) && window.GKUI && GKUI.toggleSound) { GKUI.toggleSound(); GKOW.refreshSound && GKOW.refreshSound(); } });   // M = mute
+    this.input.keyboard.on('keydown-SPACE', e => { if (!busy(e)) this.togglePause(); });                  // Space = pause / resume
     this.input.keyboard.on('keydown-C', () => this._recenter());                         // C = camera wapas party par
-    ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this.setSpeed(OverworldScene.C.SPEEDS[i + 1])));   // 1-4 = 1x 2x 4x 8x (SPEEDS badlo to keys ka speed badlega)
+    ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, e => busy(e) ? 0 : this.setSpeed(OverworldScene.C.SPEEDS[i + 1])));   // 1-4 = 1x 2x 4x 8x (SPEEDS badlo to keys ka speed badlega)
     GKMobile.onHidden(() => { this.pd = null; });
     GKOW.bind(this); GKOW.setPerf(!!this.perfOn); GKOW.setSpeed(this.st.ts); if (this.st.ts > 0) this.lastTs = this.st.ts; this._drawRoute(); this._updateChunks(); this.frameN = 0;
     GKOW.toast(this.loadedMsg || (OverworldScene.S.day0++ === 0 ? 'Tap the map to travel. Tap a town for options.' : 'Back on the map.'));
     this.events.once('shutdown', () => this._cleanup());
-    if (OverworldScene.battleResult) { const br = OverworldScene.battleResult; OverworldScene.battleResult = null; const res = this.camp.applyBattle(br); if (this.sim.lastDefeat && !this.sim.lastDefeat.done) { this.sim.lastDefeat.done = true; this.teleportTo(this.sim.lastDefeat.node); }
+    if (OverworldScene.battleResult && OverworldScene.battleResult.chapter) { const br = OverworldScene.battleResult; OverworldScene.battleResult = null;   // Phase 7: story chapter (Crown Basin se launch) -- jeet = +30 renown +200 gold (badlo to reward badlega)
+      if (br.win) { this.sim.addRenown(30); this.sim.pGold[0] += 200; } GKCamp.openResult(this, br.win ? { title: 'Chapter ' + br.chapter + ' won!', text: 'Word of the victory spreads across the Crown Basin. +30 renown, +200 gold.' } : { title: 'Chapter ' + br.chapter + ' lost', text: 'You can try again from the Story menu or the next milestone.' }); }
+    else if (OverworldScene.battleResult) { const br = OverworldScene.battleResult; OverworldScene.battleResult = null; const res = this.camp.applyBattle(br); if (this.sim.lastDefeat && !this.sim.lastDefeat.done) { this.sim.lastDefeat.done = true; this.teleportTo(this.sim.lastDefeat.node); }
       GKCamp.openResult(this, GKCampX.resText(res, 'the enemy', 'Battle over. ')); }
     this.camp.poll(); this._drainEvents(); this._markers();   // story 'Stolen Bell' shuru mein
   }
@@ -174,11 +180,16 @@ class OverworldScene extends Phaser.Scene {
   /* ---------- chunk streaming ---------- */
   _onFile(key) {
     if (key.charCodeAt(0) !== 119 || !key.startsWith('wmc_')) return; const p = key.split('_'), c = (+p[2]) * this.NC + (+p[1]);
-    this.chState[c] = 2; this.inflight--; this.texReady++; this.dirtyChunks = true;
+    if (this.chState[c] !== 1) { if (this.textures.exists(key)) this.textures.remove(key); return; }   // anjaan/purana load -- rakho mat
+    this.chState[c] = 2; this.inflight--; this.texReady++; this.dirtyChunks = true; this._trim();
   }
-  _onFileErr(file) { const key = file.key; if (!key || !key.startsWith('wmc_')) return; const p = key.split('_'), c = (+p[2]) * this.NC + (+p[1]); this.chState[c] = 3; this.inflight--; }   // 3 = fail (is session mein dobara nahi)
+  _onFileErr(file) { const key = file.key; if (!key || !key.startsWith('wmc_')) return; const p = key.split("_"), c = (+p[2]) * this.NC + (+p[1]); if (this.chState[c] !== 1) return; this.chState[c] = 3; this.inflight--; }   // 3 = fail (is session mein dobara nahi)
+  /* FIX Phase 7 (chunk leak): texture pehle se ho (pichhli scene ka in-flight load baad mein pura hua) to loader FILE_COMPLETE nahi deta tha => chunk 'loading' mein atak jaata
+   * aur texture kabhi remove nahi hota. Ab: exists => seedha ready. Load se pehle resident (ready + in-flight) <= TEXMAX (_evictOne). */
   _loadChunk(c) {
-    const NC = this.NC, cx = c % NC, cy = (c / NC) | 0; this.chState[c] = 1; this.inflight++;
+    const NC = this.NC, cx = c % NC, cy = (c / NC) | 0, key = 'wmc_' + cx + '_' + cy;
+    if (this.textures.exists(key)) { this.chState[c] = 2; this.texReady++; this.dirtyChunks = true; return; }
+    this.chState[c] = 1; this.inflight++;
     this.load.image('wmc_' + cx + '_' + cy, this.J.files.chunk.replace('{x}', cx).replace('{y}', cy)); if (!this.load.isLoading()) this.load.start();
   }
   _releaseSlot(slot) { const c = this.slotChunk[slot]; if (c < 0) return; this.chSpr[slot].setVisible(false); this.chSlot[c] = -1; this.slotChunk[slot] = -1; this.freeSl[this.nFree++] = slot; }
@@ -187,7 +198,7 @@ class OverworldScene extends Phaser.Scene {
     const C = OverworldScene.C, NC = this.NC, M = 32; this._viewRect(); this.dirtyChunks = false;
     const x0 = Math.max(0, Math.floor((this.vx0 - M) / C.CHP)), x1 = Math.min(NC - 1, Math.floor((this.vx1 + M) / C.CHP)), y0 = Math.max(0, Math.floor((this.vy0 - M) / C.CHP)), y1 = Math.min(NC - 1, Math.floor((this.vy1 + M) / C.CHP));
     const need = Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1); this.needN = need;
-    if (need > C.POOL) { this.mode = 0; for (let s = 0; s < C.POOL; s++) this._releaseSlot(s); return; }
+    if (need > C.POOL) { this.mode = 0; for (let s = 0; s < C.POOL; s++) this._releaseSlot(s); this._trim(); return; }   // overview: slots free, cap phir bhi
     this.mode = 1;
     for (let s = 0; s < C.POOL; s++) { const c = this.slotChunk[s]; if (c < 0) continue; const cx = c % NC, cy = (c / NC) | 0; if (cx < x0 - 1 || cx > x1 + 1 || cy < y0 - 1 || cy > y1 + 1) this._releaseSlot(s); }
     let n = 0;                                                                   // needBuf: nazdeek-pehle (insertion sort, <=40)
@@ -198,13 +209,18 @@ class OverworldScene extends Phaser.Scene {
     for (let i = 0; i < n; i++) {
       const c = this.needBuf[i]; this.chUse[c] = this.frameN; if (this.chSlot[c] >= 0) continue; const st = this.chState[c];
       if (st === 2 && this.nFree > 0) { const s = this.freeSl[--this.nFree], cx = c % NC, cy = (c / NC) | 0; this.chSpr[s].setTexture('wmc_' + cx + '_' + cy).setPosition(cx * C.CHP, cy * C.CHP).setVisible(true); this.chSlot[c] = s; this.slotChunk[s] = c; }
-      else if (st === 0 && this.inflight < C.MAXLOAD) this._loadChunk(c);
+      else if (st === 0 && this.inflight < C.MAXLOAD && (this.texReady + this.inflight < C.TEXMAX || this._evictOne())) this._loadChunk(c);   // FIX Phase 7: cap PEHLE (pehle load ke baad trim => 1-6 extra)
     }
-    while (this.texReady > C.TEXMAX) {                                           // LRU: slot-less sabse purana ready texture hatao
-      let b = -1, bu = 4294967295; for (let c = 0; c < NC * NC; c++) if (this.chState[c] === 2 && this.chSlot[c] < 0 && this.chUse[c] < bu) { bu = this.chUse[c]; b = c; }
-      if (b < 0) break; this.textures.remove('wmc_' + (b % NC) + '_' + ((b / NC) | 0)); this.chState[b] = 0; this.texReady--;
-    }
+    this._trim();
   }
+  /* LRU: slot-less sabse purana ready texture hatao. O(NC*NC = 100) -- sirf event/4-frame par. Return false agar kuch hata nahi sake (sab slot mein). */
+  _evictOne() {
+    const NC = this.NC; let b = -1, bu = 4294967295; for (let c = 0; c < NC * NC; c++) if (this.chState[c] === 2 && this.chSlot[c] < 0 && this.chUse[c] < bu) { bu = this.chUse[c]; b = c; }
+    if (b < 0) return false; this.textures.remove('wmc_' + (b % NC) + '_' + ((b / NC) | 0)); this.chState[b] = 0; this.texReady--; return true;
+  }
+  _trim() { const C = OverworldScene.C; while (this.texReady + this.inflight > C.TEXMAX && this._evictOne()) { /* evict */ } }   // hard cap: ready + in-flight <= TEXMAX (40)
+  /* scene start/shutdown par bache hue chunk textures (pichhla in-flight load jo baad mein aaya) hatao -- 100 exists() checks, ek baar */
+  _sweepChunks() { const NC = this.J.chunks; for (let cy = 0; cy < NC; cy++) for (let cx = 0; cx < NC; cx++) { const k = 'wmc_' + cx + '_' + cy; if (this.textures.exists(k)) this.textures.remove(k); } }
 
   /* ---------- input: tap ---------- */
   _tap(sx, sy) {
@@ -273,6 +289,9 @@ class OverworldScene extends Phaser.Scene {
       return nm(o[1]) + ' was taken by ' + sim.factionName(o[2]);
     }
     if (t === C.EV_DEFEAT) return '';
+    if (t === C.EV_PRISON) { const who = sim.partyName(o[1]);                                    // Phase 7: lord capture / release
+      if (o[2] & 256) return (o[2] & 255) === 3 ? who + ' escaped from your prison!' : who + ' is free again.';
+      return o[2] === 9 ? 'You captured ' + who + '! (Party screen: ransom or release)' : who + ' was taken prisoner by ' + sim.factionName(o[2]); }
     return '';
   }
   /* ---------- time control (1C) ---------- */
@@ -352,7 +371,7 @@ class OverworldScene extends Phaser.Scene {
     const sim = this.sim, z = this.zoom, m = 30 / z, x0 = this.vx0 - m, x1 = this.vx1 + m, y0 = this.vy0 - m, y1 = this.vy1 + m, sc = this.iconSc * 0.62, xy = this.pXY; let vis = 0;
     for (let i = 1; i < WorldSim.C.MAXP; i++) {
       const spr = this.pSpr[i];
-      if (!sim.pAlive[i]) { if (this.pOn[i]) { spr.setVisible(false); this.pOn[i] = 0; } continue; }
+      if (!sim.pAlive[i] || (sim.pHeld && sim.pHeld[i] >= 0)) { if (this.pOn[i]) { spr.setVisible(false); this.pOn[i] = 0; } continue; }
       sim.partyXY(i, xy); const px = xy.x * 16, py = xy.y * 16, on = px > x0 && px < x1 && py > y0 && py < y1 && (z >= 0.35 || sim.pType[i] === 0);
       if (!on) { if (this.pOn[i]) { spr.setVisible(false); this.pOn[i] = 0; } continue; }
       const f = sim.pType[i] * 16 + sim.pFac[i]; if (this.pFrame[i] !== f) { spr.setFrame('pb_' + sim.pType[i] + '_' + sim.pFac[i]); this.pFrame[i] = f; }
@@ -385,12 +404,13 @@ class OverworldScene extends Phaser.Scene {
   _cleanup() {
     if (this.sim && !this._noSave) this.saveTo('auto');                                                    // scene chhodte waqt (Explore/menu/battle) autosave
     GKOW.unbind(); this.load.off(Phaser.Loader.Events.FILE_COMPLETE, this._onFile, this); this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, this._onFileErr, this);
-    const NC = this.NC; for (let c = 0; c < NC * NC; c++) if (this.chState[c] === 2) { const k = 'wmc_' + (c % NC) + '_' + ((c / NC) | 0); if (this.textures.exists(k)) this.textures.remove(k); }
+    this._sweepChunks(); this.texReady = 0; this.inflight = 0;                     // FIX Phase 7: ready + in-flight dono (pehle sirf state 2 => 1-2 chunk leak)
     ['wm_overview', 'wm_icons'].forEach(k => { if (this.textures.exists(k)) this.textures.remove(k); });
   }
 }
-OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 56, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5, SPEEDS: [0, 1, 2, 4, 8],       // POOL/TEXMAX = chunk memory (40 slot, 56 x 256 KB = 14 MB max); DAY_SEC = 1 game-day real seconds
+OverworldScene.C = { WPX: 2560, CHP: 256, POOL: 40, TEXMAX: 40, MAXLOAD: 6, NLBL: 22, MAXWP: 512, DAY_SEC: 100, ZMIN: 0.2, ZMAX: 2.5, SPEEDS: [0, 1, 2, 4, 8],       // POOL/TEXMAX = chunk memory (40 slot, 40 x 256 KB = 10 MB hard max incl. in-flight; TEXMAX badhao to zoom-back par kam reload, zyada VRAM); DAY_SEC = 1 game-day real seconds
   KINDS: ['village', 'town', 'castle', 'capital', 'free_town', 'vale'] };
 OverworldScene.eventHook = null;                                                // future: (scene) => 'Bandits ahead!' | null (auto-travel/chalti party rokne ke liye)
 OverworldScene.CAMP = null; OverworldScene.pendingLoad = null; OverworldScene.newSeed = 0; OverworldScene.battleResult = null; OverworldScene.NAV = null; OverworldScene.J = null; OverworldScene.S = null; OverworldScene.D = null; OverworldScene.SIM = null;      // static: data + player state Explore se wapas aane par bhi bachta hai
-// end of OverworldScene.js -- caps: chunk POOL 40 / TEXMAX 56, labels 22, route 512 wp, party 1. Phase 2: world-sim parties yahin icon pool se (MAXP 80) draw honge. Day length = C.DAY_SEC.
+// end of OverworldScene.js -- caps: chunk POOL 40 / TEXMAX 40, labels 22, route 512 wp, party 1. Phase 2: world-sim parties yahin icon pool se (MAXP 80) draw honge. Day length = C.DAY_SEC.
+// Update Phase 7: chunk LRU hard cap 40 (ready + in-flight, evict before load, sweep on start/shutdown -- 1-2 chunk leak fix), Esc/Space/1-4 guards, M mute, chapter battleResult, lord-prison toasts, held lords hidden.

@@ -8,12 +8,12 @@
  *     (3x phone par bhi GPU load kam hi rehta hai). Isliye koi extra resolution code nahi jodha -- sirf ye comment.
  *   - attachPinch(scene,get,set): do ungli ka distance ratio -> zoom (caller 1..3 clamp karta hai, desktop wheel jaisi limits).
  *   - onHidden(cb): visibilitychange par cb (battle auto-pause, joystick reset).
- *   - unlockAudio(game): pehle touch/click par AudioContext resume (abhi audio nahi hai, jab aayega to ready).
+ *   - unlockAudio(game): pehle touch/click par AudioContext resume (Phaser sound + GKAudio synth dono). FIX Phase 7: placeholder flag ab asli audio chalata hai.
  *   - PWA: beforeinstallprompt pakadta hai (Install button), service worker register (sirf https ya localhost?pwa -- dev mein stale cache nahi). */
 const GKMobile = (function () {
   const KEY = 'gk-settings-v1';
-  const settings = { haptics: true, saver: false, sound: true, speed: 1 };      // sound = abhi audio nahi (flag save hota hai), speed = Campaign default time-speed (1/2/4/8)
-  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (typeof o.haptics === 'boolean') settings.haptics = o.haptics; if (typeof o.saver === 'boolean') settings.saver = o.saver; if (typeof o.sound === 'boolean') settings.sound = o.sound; if ([1, 2, 4, 8].indexOf(o.speed) >= 0) settings.speed = o.speed; } catch (e) { /* storage band -- defaults */ }
+  const settings = { haptics: true, saver: false, sound: true, volume: 0.7, speed: 1 };      // sound/volume = GKAudio (procedural Web Audio, Phase 7), speed = Campaign default time-speed (1/2/4/8)
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (typeof o.haptics === 'boolean') settings.haptics = o.haptics; if (typeof o.saver === 'boolean') settings.saver = o.saver; if (typeof o.sound === 'boolean') settings.sound = o.sound; if (typeof o.volume === 'number' && o.volume >= 0 && o.volume <= 1) settings.volume = o.volume; if ([1, 2, 4, 8].indexOf(o.speed) >= 0) settings.speed = o.speed; } catch (e) { /* storage band -- defaults */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
 
   let lastVib = 0;
@@ -29,6 +29,7 @@ const GKMobile = (function () {
     const on = settings.saver;
     L.hasFpsLimit = on; L.fpsLimit = on ? 30 : 0; L._limitRate = on ? 1000 / 30 : 0;      // Phaser fps.limit ka runtime roop
     if (L.running) { L.sleep(); L.wake(); }                    // wake() sahi (limit/non-limit) step function bind karta hai
+    if (window.GKAudio && GKAudio.refreshAmbient) GKAudio.refreshAmbient();   // Phase 8: saver ON = ambient band, OFF = wapas
   }
   function bootFps() { return settings.saver ? { limit: 30 } : {}; }                     // Phaser config 'fps' ke liye (main.js)
 
@@ -61,7 +62,7 @@ const GKMobile = (function () {
   window.addEventListener('pagehide', () => { for (let i = 0; i < hiddenCbs.length; i++) hiddenCbs[i](); });
 
   function unlockAudio(game) {
-    const f = () => { const s = game.sound; if (s && s.context && s.context.state === 'suspended') s.context.resume(); };
+    const f = () => { const s = game.sound; if (s && s.context && s.context.state === 'suspended') s.context.resume(); if (window.GKAudio) GKAudio.unlock(); };
     document.addEventListener('pointerdown', f, { once: true, passive: true });
   }
 
@@ -82,4 +83,5 @@ const GKMobile = (function () {
   document.addEventListener('contextmenu', e => e.preventDefault());                         // long-press menu band (touch)
   return { settings, save, vibrate, applySaver, bootFps, fsSupported, toggleFullscreen, inFs, attachPinch, onHidden, unlockAudio, onInstallAvail, install, canInstall, registerSW };
 })();
+window.GKMobile = GKMobile;   // FIX Phase 7: top-level const window par nahi hota -- 'window.GKMobile' checks (Esc router, save.js) ke liye zaroori
 // end of mobile.js -- naya mobile feature: yahan helper, UI wiring ui.js mein. SW file = tools/build_pwa.py se auto-generate (sw.js).

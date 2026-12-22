@@ -61,7 +61,8 @@ class GameScene extends Phaser.Scene {
     this.dbg = document.getElementById('dbg');
     const hint = document.querySelector('#hud .gk-kbd'); if (hint) hint.innerHTML = ' &mdash; WASD / Arrow keys: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; E: talk &nbsp;|&nbsp; Wheel: zoom &nbsp;|&nbsp; F2: debug &nbsp;|&nbsp; Esc: ' + (this.ret ? 'back to map' : 'menu');
     if (this.loc) GKUI.showLocation(this.loc.title, this.loc.sub, this.loc.short);                              // Campaign se aaye: banner 3 s, phir chhota label (naam json se)
-    this.input.keyboard.on('keydown-ESC', () => { document.getElementById('hud').style.display = 'none'; this.scene.start(this.ret || 'MenuScene'); });   // Esc = Overworld par wapas (Campaign) ya menu
+    this.input.keyboard.on('keydown-ESC', e => { if (e && e.repeat) return;   // FIX Phase 7: auto-repeat Esc se double scene-switch nahi
+      document.getElementById('hud').style.display = 'none'; this.scene.start(this.ret || 'MenuScene'); });   // Esc = Overworld par wapas (Campaign) ya menu
     this.events.once('shutdown', () => this._cleanup());
   }
 

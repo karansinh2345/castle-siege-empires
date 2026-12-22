@@ -12,11 +12,17 @@ Elephants/chariots/camels (new art + trample/charge abilities), civ-unique abili
 ## v0.4.0 — Open World Campaign (DONE)
 Crown Basin overworld, world-sim (parties/economy/factions), trade+recruit+party UI, quests+bandits, battle/siege/capture/favor, save/load (3 slots + autosave), time control, tips. See `docs/WORLD.md`, `TASKS.md`. Next: balance tuning, sound, new civ units (elephant/chariot/camel), story chapters 2-8 as campaign scenarios.
 
-## v0.5 — Campaign chapters
-Chapters from `docs/STORY.md`, cutscene text screens, civ unlock + save (localStorage, compact), difficulty levels (bot aggression/economy).
+## v0.7.0 — Phase 7 (DONE)
+16D art (cmd/cav/specials), elephants/chariots/camels, civ abilities, morale/rout, weather, obstacles (trees/palisade/river), procedural audio, Clan Banner, 8 story chapters, real army composition in campaign fights, lord capture/ransom, save v2.
+
+## v0.8.0 — Phase 8 close (DONE)
+Audit + gaps: tactical battle camera (V / HUD / `?cam=fight`), `verify_assets.py`, `test-save.js` (v1 fixture), `smoke-test.js` (headless globals/script order/errors, chapters flow, offline PWA), Battle/Campaign civs open (`UNLOCK_GATES_BATTLE=false`), small-screen cutscene fit, day-0 save bug fix, battery-saver ambient off.
+
+## v0.9 — Real device + balance
+Asli 4 GB phone par `docs/TEST_PHONE.md` checklist, fps/heap numbers, chapter balance (human play), difficulty levels (bot aggression/economy), bot commanders formation.
 
 ## v0.6 — Mobile release prep
-PWA (installable, offline cache), performance pass on real 4 GB device, battery/thermal check, UI scale, haptics, store assets.
+PWA (installable, offline cache -- headless offline test v0.8 mein OK), performance pass on real 4 GB device, battery/thermal check, UI scale, haptics, store assets.
 
 ## v1.0 — Online
 Deterministic lockstep (sim already seeded + fixed-step): WebSocket relay, lobby, 4 players, reconnect/desync detection (state hash per second), replays = seed + inputs.
