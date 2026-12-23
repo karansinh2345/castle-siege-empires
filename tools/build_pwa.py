@@ -73,7 +73,7 @@ with open('manifest.webmanifest', 'w', encoding='utf-8') as f:
 files = ['./', 'index.html', 'manifest.webmanifest']
 for top in ('src', 'lib', 'assets', 'icons'):
     for dp, dn, fn in os.walk(top):
-        dn.sort()
+        dn[:] = sorted(d for d in dn if d not in ('raw', '_debug'))   # NEW: assets/raw (28 MB source sheets) offline cache mein nahi jaate
         for n in sorted(fn):
             files.append(os.path.join(dp, n).replace('\\', '/'))
 for n in ('worldmap.json', 'worldmap.bin', 'campaign.json', 'quests.json'):          # Campaign overworld data (chunk PNGs assets/ ke saath already aate hain)

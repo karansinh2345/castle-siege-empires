@@ -29,6 +29,11 @@
 /* group select (Q/E/R/T) + formation rows: orders row ke upar stack. Touch (pointer:coarse) par tap target >= 44 px. */
 #gk-groups, #gk-forms { position:absolute; left:50%; transform:translateX(-50%); display:flex; gap:6px; pointer-events:auto; }
 #gk-groups { bottom:58px; } #gk-forms { bottom:100px; }
+#gk-story { position:fixed; left:50%; bottom:130px; transform:translateX(-50%) translateY(10px); max-width:min(560px,92vw); background:rgba(20,14,10,.92); border:2px solid #c9a227; border-radius:8px; padding:10px 16px; color:#f3ead2; font:15px/1.45 Georgia,serif; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:60; text-align:left; }
+#gk-story.show { opacity:1; transform:translateX(-50%); } #gk-story b { display:block; color:#e8c04a; margin-bottom:2px; } #gk-story small { display:block; opacity:.55; font-size:11px; margin-top:4px; }
+#gk-port { position:absolute; left:50%; top:6px; transform:translateX(-236px); width:52px; height:62px; background:var(--panel); border:1px solid var(--edge); border-radius:4px; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.gk-ic { display:inline-block; flex:none; background-repeat:no-repeat; image-rendering:pixelated; vertical-align:middle; margin-right:4px; }
+#gk-groups .gk-btn { display:inline-flex; align-items:center; gap:2px; } #gk-bell { margin-left:6px; } #gk-bell.on { background:#8a6b12; opacity:1; box-shadow:0 0 8px #e8c04a; }
 #gk-groups .gk-btn, #gk-forms .gk-btn { padding:6px 10px; font-size:13px; opacity:.85; white-space:nowrap; } #gk-groups .gk-btn.on, #gk-forms .gk-btn.on { background:#8a6b12; opacity:1; }
 @media (pointer:coarse){ #gk-groups .gk-btn, #gk-forms .gk-btn, #gk-orders .gk-btn { min-height:44px; min-width:44px; } #gk-groups { bottom:64px; } #gk-forms { bottom:114px; } }
 #gk-cmdhp { width:auto !important; min-width:200px; white-space:nowrap; }
@@ -41,7 +46,7 @@
 #gk-joy i { position:absolute; left:42px; top:42px; width:46px; height:46px; border-radius:50%; background:rgba(232,192,74,.55); }
 #gk-run { position:absolute; right:24px; bottom:24px; width:70px; height:70px; border-radius:50%; pointer-events:auto; touch-action:none; background:rgba(107,29,29,.7); border:2px solid var(--edge); color:var(--ink); font:bold 13px Georgia,serif; display:flex; align-items:center; justify-content:center; }
 /* Open World chat bubbles (GameScene): 4 DOM elements, transform se position (layout nahi chhoota). */
-#gk-bubbles { position:fixed; inset:0; z-index:15; pointer-events:none; overflow:hidden; }
+#gk-storys { position:fixed; inset:0; z-index:15; pointer-events:none; overflow:hidden; }
 .gk-bubble { position:absolute; left:0; top:0; max-width:170px; padding:3px 8px; background:#f6efd8; color:#2a1d12; border:2px solid #4a3622; border-radius:9px; font:12px/1.25 Georgia,'Times New Roman',serif; text-align:center; opacity:0; transition:opacity .25s; will-change:transform; box-shadow:0 2px 0 rgba(0,0,0,.35); }
 .gk-bubble::after { content:''; position:absolute; left:50%; bottom:-7px; margin-left:-5px; border:5px solid transparent; border-top-color:#4a3622; border-bottom:0; }
 .gk-bubble.on { opacity:1; }

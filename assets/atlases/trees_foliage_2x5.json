@@ -1,0 +1,294 @@
+{
+ "frames": {
+  "tree_oak_a": {
+   "frame": {
+    "x": 569,
+    "y": 1,
+    "w": 109,
+    "h": 127
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 109,
+    "h": 127
+   },
+   "sourceSize": {
+    "w": 109,
+    "h": 127
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9449
+   },
+   "anchor": [
+    54.5,
+    120.0
+   ]
+  },
+  "tree_oak_b": {
+   "frame": {
+    "x": 87,
+    "y": 1,
+    "w": 97,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 97,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 97,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.4948,
+    "y": 0.95
+   },
+   "anchor": [
+    48.0,
+    133.0
+   ]
+  },
+  "tree_oak_c": {
+   "frame": {
+    "x": 437,
+    "y": 1,
+    "w": 130,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5038,
+    "y": 0.947
+   },
+   "anchor": [
+    65.5,
+    125.0
+   ]
+  },
+  "tree_oak_d": {
+   "frame": {
+    "x": 341,
+    "y": 1,
+    "w": 94,
+    "h": 133
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 133
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 133
+   },
+   "pivot": {
+    "x": 0.484,
+    "y": 0.9398
+   },
+   "anchor": [
+    45.5,
+    125.0
+   ]
+  },
+  "bush": {
+   "frame": {
+    "x": 904,
+    "y": 1,
+    "w": 108,
+    "h": 83
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 83
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 83
+   },
+   "pivot": {
+    "x": 0.5185,
+    "y": 0.9277
+   },
+   "anchor": [
+    56.0,
+    77.0
+   ]
+  },
+  "tree_pine": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 84,
+    "h": 143
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 143
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 143
+   },
+   "pivot": {
+    "x": 0.494,
+    "y": 0.951
+   },
+   "anchor": [
+    41.5,
+    136.0
+   ]
+  },
+  "tree_cypress": {
+   "frame": {
+    "x": 186,
+    "y": 1,
+    "w": 53,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.4906,
+    "y": 0.95
+   },
+   "anchor": [
+    26.0,
+    133.0
+   ]
+  },
+  "tree_palm": {
+   "frame": {
+    "x": 241,
+    "y": 1,
+    "w": 98,
+    "h": 135
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 135
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 135
+   },
+   "pivot": {
+    "x": 0.3418,
+    "y": 0.9407
+   },
+   "anchor": [
+    33.5,
+    127.0
+   ]
+  },
+  "tree_autumn": {
+   "frame": {
+    "x": 680,
+    "y": 1,
+    "w": 105,
+    "h": 126
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 105,
+    "h": 126
+   },
+   "sourceSize": {
+    "w": 105,
+    "h": 126
+   },
+   "pivot": {
+    "x": 0.4381,
+    "y": 0.9762
+   },
+   "anchor": [
+    46.0,
+    123.0
+   ]
+  },
+  "tree_cherry": {
+   "frame": {
+    "x": 787,
+    "y": 1,
+    "w": 115,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 115,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 115,
+    "h": 122
+   },
+   "pivot": {
+    "x": 0.4957,
+    "y": 0.9426
+   },
+   "anchor": [
+    57.0,
+    115.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "trees_foliage_2x5.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 256
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

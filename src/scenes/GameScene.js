@@ -24,6 +24,7 @@ class GameScene extends Phaser.Scene {
     const tk = man.tiles; ['grass', 'grass_flower', 'dirt', 'cobble', 'farm', 'forest'].forEach(g => tk[g].forEach(img));
     this.world.keys.forEach(img);                                                  // trees, houses_<civ>, stalls, well, haystack, banners (sirf jo map mein hain)
     Object.keys(man.npc.sheets).forEach(k => { if (!this.textures.exists(k)) { this.load.spritesheet(k, man.npc.sheets[k], { frameWidth: man.npc.frameW, frameHeight: man.npc.frameH }); this.loadedKeys.push(k); } });
+    if (!this.textures.exists('villagers_animals_banners') && GKAtlas.has('villagers_animals_banners')) { GKAtlas.load(this, ['villagers_animals_banners']); this.loadedKeys.push('villagers_animals_banners'); }   // ambient animals + villagers (atlas)
     Object.entries(man.sheets).forEach(([k, v]) => { if (!this.textures.exists(k)) { this.load.spritesheet(k, v.path, { frameWidth: v.frameW, frameHeight: v.frameH }); this.loadedKeys.push(k); } });   // Pelayo
   }
 
@@ -38,7 +39,7 @@ class GameScene extends Phaser.Scene {
     this.chLeft = new Float32Array(map.nChunks); this.chTop = new Float32Array(map.nChunks);
     for (let c = 0; c < map.nChunks; c++) { const cx = c % map.nc, cy = (c / map.nc) | 0;
       this.chLeft[c] = this.ox + (cx * CH - cy * CH - CH + 1) * 32 - 32; this.chTop[c] = this.oy + (cx + cy) * CH * 16; }
-    this._buildPools();
+    this._buildPools(); this._buildAmbient();
     // dev shortcut: index.html#explore@x,y = us tile par teleport; "#explore@x,y,debug" = F2 overlay on. (normal khelne mein hash nahi hota -> map.spawn)
     const hm = /#explore@(\d+),(\d+)(,debug)?/.exec(location.hash), sp = hm ? { x: +hm[1] + .5, y: +hm[2] + .5 } : map.spawn; if (hm && hm[3]) this.debug = true;
     // ---- sim + player ----
@@ -231,15 +232,43 @@ class GameScene extends Phaser.Scene {
     this.frameN++;
     if (this.pending || this.frameN % 6 === 0) this._updateChunks(false); else this._viewRect();
     if (this.frameN % 15 === 0) this._updateInteract();
-    this._renderNpcs(this.acc / SD);
+    this._renderNpcs(this.acc / SD); this._ambient(time);
     this.fpsAcc += delta; this.fpsN++;
     if (this.fpsAcc > 1000) { this.fps = this.fpsN * 1000 / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
     if (this.frameN % 15 === 0 && this.dbg) {
       if (this.debug) {
         const g = Iso.toGround(s.x, s.y), nr = this.rtChunk.reduce((q, c) => q + (c >= 0 ? 1 : 0), 0);
         this.dbg.textContent = `tile ${g.gx.toFixed(1)}, ${g.gy.toFixed(1)}  dir ${['S','SE','E','NE','N','NW','W','SW'][p.dir]}  fps ${this.fps.toFixed(0)}\n` +
-          `chunks ${nr}/${this.rts.length} (want ${this.poolWant})  objs ${this.objActive}  npc ${sim.count} (drawn ${this.npcVis})  sim ${this.simMs.toFixed(2)}ms  chats ${sim.stat[5]}`;
+          `chunks ${nr}/${this.rts.length} (want ${this.poolWant})  objs ${this.objActive}  npc ${sim.count} (drawn ${this.npcVis})  amb ${this.amb ? this.amb.length : 0}  sim ${this.simMs.toFixed(2)}ms  chats ${sim.stat[5]}`;
       } else this.dbg.textContent = '';
+    }
+  }
+
+  /* AMBIENT LIFE (NEW): villagers_animals_banners atlas se gaon ke aas-paas jaanwar + idle villagers (pooled images, <=6 per gaon, seeded). Sirf visual (sim/NPC se alag),
+   * har frame sin-wobble + dheere chalte hain; walkable tile par hi (isSolid check). Complexity: O(<=36) per frame, koi allocation/destroy nahi. */
+  _buildAmbient() {
+    this.amb = []; if (!this.textures.exists('villagers_animals_banners')) return;
+    const A = GKAtlas.man().villagers_animals_banners.frames, map = this.world, ANIM = ['cow', 'sheep', 'goat', 'pig', 'donkey', 'horse', 'dog', 'cat', 'hen_chicks', 'rooster'],
+      FOLK = ['kid_boy_red', 'kid_girl_yellow', 'kid_girl_basket', 'woman_jug', 'woman_basket', 'man_elder', 'man_smith', 'man_woodcutter', 'man_monk', 'woman_flowers'];
+    let s = (D_SEED() ^ 0x51ed270b) >>> 0; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    function D_SEED() { return (window.NPC_DATA && NPC_DATA.world && NPC_DATA.world.seed) | 0; }
+    map.villages.forEach(v => {
+      let placed = 0, guard = 0;
+      while (placed < 6 && guard++ < 80) {
+        const a = rnd() * 6.2832, r = 4 + rnd() * (v.radius || 8), gx = v.cx + .5 + Math.cos(a) * r, gy = v.cy + .5 + Math.sin(a) * r;
+        if (map.isSolid(gx | 0, gy | 0) || map.isSolid((gx + 1) | 0, (gy + 1) | 0)) continue;
+        const name = placed < 4 ? ANIM[(rnd() * ANIM.length) | 0] : FOLK[(rnd() * FOLK.length) | 0], f = A[name]; if (!f) continue;
+        const p = Iso.toScreen(gx, gy), img = this.add.image(p.x, p.y, 'villagers_animals_banners', name).setOrigin(f.ax / f.w, f.ay / f.h).setDepth(p.y).setScale(0.85);
+        this.amb.push({ img, gx, gy, ph: rnd() * 6.2832, sp: 0.15 + rnd() * 0.25, rr: 0.6 + rnd() * 1.1, walk: placed < 4 }); placed++;
+      }
+    });
+  }
+  _ambient(time) {
+    const amb = this.amb; if (!amb || !amb.length) return; if (!this._pt) this._pt = { x: 0, y: 0 }; const t = time / 1000, cam = this.cameras.main, wv = cam.worldView;
+    for (let i = 0; i < amb.length; i++) {
+      const a = amb[i], ox = a.walk ? Math.cos(t * a.sp + a.ph) * a.rr : 0, oy = a.walk ? Math.sin(t * a.sp * 0.8 + a.ph) * a.rr : 0, gx = a.gx + ox, gy = a.gy + oy, p = this._pt; p.x = this.ox + (gx - gy) * 32; p.y = this.oy + (gx + gy) * 16;   // scratch point (alloc nahi)
+      if (p.x < wv.x - 80 || p.x > wv.right + 80 || p.y < wv.y - 100 || p.y > wv.bottom + 100) { if (a.img.visible) a.img.setVisible(false); continue; }
+      a.img.setVisible(true).setPosition(p.x, p.y + (a.walk ? 0 : Math.abs(Math.sin(t * 1.3 + a.ph)) * -1.5)).setDepth(p.y).setFlipX(a.walk && Math.sin(t * a.sp + a.ph) > 0);
     }
   }
 

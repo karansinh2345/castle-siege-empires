@@ -119,10 +119,12 @@ CIV_HOUSE = {
     'indian':   ((196, 120, 52), (150, 52, 70), (236, 200, 150), (126, 70, 50)),   # kesariya / maroon
     'egyptian': ((178, 140, 80), (150, 112, 62), (226, 206, 160), (120, 90, 56)),
     'persian':  ((62, 100, 160), (120, 60, 130), (232, 218, 186), (110, 80, 54)),
+    'vikings':  ((122, 90, 56), (96, 74, 52), (176, 152, 112), (66, 48, 34)),      # NEW: thatch + dark timber longhouse
+    'xin':      ((160, 54, 44), (66, 70, 78), (232, 218, 190), (112, 42, 38)),      # NEW: red / grey tile + lacquered beams
 }
 
 
 def civ_house_sprite(civ, variant=0):
     ra, rb, pl, tb = CIV_HOUSE[civ]
-    return house_sprite(roof=ra if variant == 0 else rb, chimney=(variant == 0 and civ not in ('arab', 'japanese')), plaster=pl, timber=tb)
+    return house_sprite(roof=ra if variant == 0 else rb, chimney=(variant == 0 and civ not in ('arab', 'japanese', 'xin')), plaster=pl, timber=tb)
 # end of world_open.py -- naya prop = function + build_assets.py mein save_sprite; naya civ look = CIV_HOUSE mein ek row.

@@ -221,6 +221,20 @@ window.ASSET_MANIFEST = {
    "ox": 24,
    "oy": 86
   },
+  "banner_vikings": {
+   "path": "assets/props/banners/banner_vikings.png",
+   "w": 48,
+   "h": 96,
+   "ox": 24,
+   "oy": 86
+  },
+  "banner_xin": {
+   "path": "assets/props/banners/banner_xin.png",
+   "w": 48,
+   "h": 96,
+   "ox": 24,
+   "oy": 86
+  },
   "tree_0": {
    "path": "assets/props/trees/tree_0.png",
    "w": 69,
@@ -438,6 +452,34 @@ window.ASSET_MANIFEST = {
    "ox": 61,
    "oy": 91
   },
+  "house_vikings_0": {
+   "path": "assets/buildings/vikings/houses/house_vikings_0.png",
+   "w": 122,
+   "h": 131,
+   "ox": 61,
+   "oy": 98
+  },
+  "house_vikings_1": {
+   "path": "assets/buildings/vikings/houses/house_vikings_1.png",
+   "w": 122,
+   "h": 124,
+   "ox": 61,
+   "oy": 91
+  },
+  "house_xin_0": {
+   "path": "assets/buildings/xin/houses/house_xin_0.png",
+   "w": 122,
+   "h": 124,
+   "ox": 61,
+   "oy": 91
+  },
+  "house_xin_1": {
+   "path": "assets/buildings/xin/houses/house_xin_1.png",
+   "w": 122,
+   "h": 124,
+   "ox": 61,
+   "oy": 91
+  },
   "tower_indian": {
    "path": "assets/buildings/indian/core/tower_indian.png",
    "w": 70,
@@ -545,6 +587,34 @@ window.ASSET_MANIFEST = {
   },
   "keep_persian": {
    "path": "assets/buildings/persian/core/keep_persian.png",
+   "w": 138,
+   "h": 174,
+   "ox": 69,
+   "oy": 137
+  },
+  "tower_vikings": {
+   "path": "assets/buildings/vikings/core/tower_vikings.png",
+   "w": 70,
+   "h": 109,
+   "ox": 35,
+   "oy": 89
+  },
+  "keep_vikings": {
+   "path": "assets/buildings/vikings/core/keep_vikings.png",
+   "w": 138,
+   "h": 174,
+   "ox": 69,
+   "oy": 137
+  },
+  "tower_xin": {
+   "path": "assets/buildings/xin/core/tower_xin.png",
+   "w": 70,
+   "h": 109,
+   "ox": 35,
+   "oy": 89
+  },
+  "keep_xin": {
+   "path": "assets/buildings/xin/core/keep_xin.png",
    "w": 138,
    "h": 174,
    "ox": 69,
@@ -852,6 +922,66 @@ window.ASSET_MANIFEST = {
    "tower": "tower_persian",
    "keep": "keep_persian",
    "banner": "banner_persian"
+  },
+  "vikings": {
+   "units": {
+    "path": "assets/characters/vikings/spritesheets/units_vikings.png",
+    "frameW": 48,
+    "frameH": 48,
+    "anchorX": 24,
+    "anchorY": 41,
+    "cols": 7,
+    "walk": 4,
+    "attack": 3,
+    "roles": [
+     "infantry",
+     "ranged",
+     "cavalry"
+    ]
+   },
+   "cmd": {
+    "path": "assets/characters/vikings/spritesheets/cmd_vikings.png",
+    "frameW": 64,
+    "frameH": 64,
+    "anchorX": 32,
+    "anchorY": 54,
+    "cols": 11,
+    "walk": 8,
+    "attack": 3
+   },
+   "tower": "tower_vikings",
+   "keep": "keep_vikings",
+   "banner": "banner_vikings"
+  },
+  "xin": {
+   "units": {
+    "path": "assets/characters/xin/spritesheets/units_xin.png",
+    "frameW": 48,
+    "frameH": 48,
+    "anchorX": 24,
+    "anchorY": 41,
+    "cols": 7,
+    "walk": 4,
+    "attack": 3,
+    "roles": [
+     "infantry",
+     "ranged",
+     "cavalry"
+    ]
+   },
+   "cmd": {
+    "path": "assets/characters/xin/spritesheets/cmd_xin.png",
+    "frameW": 64,
+    "frameH": 64,
+    "anchorX": 32,
+    "anchorY": 54,
+    "cols": 11,
+    "walk": 8,
+    "attack": 3
+   },
+   "tower": "tower_xin",
+   "keep": "keep_xin",
+   "banner": "banner_xin"
   }
  }
 };

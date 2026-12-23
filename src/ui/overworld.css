@@ -7,6 +7,7 @@
 #ow-night { position: absolute; inset: 0; background: #060c2a; opacity: 0; transition: opacity .6s; mix-blend-mode: multiply; }
 #ow-top { position: absolute; left: calc(8px + var(--osl)); top: calc(8px + var(--ost)); background: var(--panel, rgba(20,14,10,.78)); border: 1px solid var(--edge, #c9a227); border-radius: 6px; padding: 6px 12px; min-height: 44px; box-sizing: border-box; }
 #ow-clock { font: bold 18px Georgia, serif; color: var(--gold, #e8c04a); white-space: nowrap; }
+#ow-party-w { display:flex; align-items:center; gap:2px; } #ow-party-w .gk-ic { margin-right:2px; }
 #ow-party { font-size: 12px; opacity: .85; white-space: nowrap; }
 #ow-time { position: absolute; left: calc(8px + var(--osl)); top: calc(60px + var(--ost)); display: flex; gap: 4px; pointer-events: auto; }
 #ow-time .gk-btn { min-width: 44px; min-height: 44px; padding: 6px 10px; font-size: 15px; }

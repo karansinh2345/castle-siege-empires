@@ -89,7 +89,7 @@
   /* settlement par turn-in (deliver/tools/animals) -- Return #completed */
   Campaign.prototype.turnIn = function (s) { return this.sim.questTurnIn(s, this.inv); };
   /* 2 Hz: lord-message proximity + hideout discovery (player <= 14 cell). Return nothing. */
-  Campaign.prototype.poll = function () { const sim = this.sim; sim.questProximity(); const J = sim.J, vi = J.settlements.findIndex(s => s.kind === 'vale'); sim.storyCheck(vi >= 0 && Math.hypot(sim.nav.sx[vi] - sim.pX[0], sim.nav.sy[vi] - sim.pY[0]) < 6);   // story milestones (Hollow Vale ke paas = 3rd)
+  Campaign.prototype.poll = function () { const sim = this.sim; sim.questProximity(); const J = sim.J, vi = J.settlements.findIndex(s => s.kind === 'vale'); const ci = J.settlements.findIndex(s => s.kind === 'free_town'); sim.storyCheck(vi >= 0 && Math.hypot(sim.nav.sx[vi] - sim.pX[0], sim.nav.sy[vi] - sim.pY[0]) < 6, ci >= 0 && Math.hypot(sim.nav.sx[ci] - sim.pX[0], sim.nav.sy[ci] - sim.pY[0]) < 6);   // story milestones (Hollow Vale ke paas = 3rd)
     if (sim.siege && Math.hypot(sim.nav.sx[sim.siege.s] - sim.pX[0], sim.nav.sy[sim.siege.s] - sim.pY[0]) > 3) sim.cancelSiege();                                  // door gaye => siege khatam
      for (let h = 0; h < sim.nH; h++) if (!sim.hSeen[h] && sim.hAlive[h] && Math.hypot(sim.hX[h] - sim.pX[0], sim.hY[h] - sim.pY[0]) < 14) sim.hSeen[h] = 1; };
   /* hostile party jo player ke 2.2 cell ke andar hai (bandits hamesha; lord/patrol tabhi jab relation <= -20). -1 = koi nahi */

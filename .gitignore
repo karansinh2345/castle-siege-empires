@@ -6,3 +6,5 @@ build/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+assets/raw/_debug/
+assets/raw/

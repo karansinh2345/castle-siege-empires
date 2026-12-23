@@ -248,14 +248,14 @@ window.ROSTER = {
    {
     "id": "royal_knight",
     "name": "Royal Knight",
-    "hp": 190,
-    "atk": 28,
-    "armor": 6,
+    "hp": 150,
+    "atk": 23,
+    "armor": 5,
     "range": 1,
     "speed": 1.5,
     "aspd": 1.0,
     "pop": 4,
-    "cost": 215,
+    "cost": 245,
     "charge": true
    }
   ]
@@ -412,6 +412,110 @@ window.ROSTER = {
     "aspd": 1.0,
     "pop": 2,
     "cost": 98,
+    "charge": true
+   }
+  ]
+ },
+ "vikings": {
+  "name": "Viking Host",
+  "tagline": "Raid fast, strike first, die in glory.",
+  "palette": [
+   "#8E3030",
+   "#8A7A5A",
+   "#EDE6D6"
+  ],
+  "keepHp": 1950,
+  "wallArmor": 2,
+  "roles": [
+   {
+    "id": "bondi_spearman",
+    "name": "Bondi Spearman",
+    "hp": 56,
+    "atk": 8,
+    "armor": 1,
+    "range": 1,
+    "speed": 1.0,
+    "aspd": 1.0,
+    "pop": 1,
+    "cost": 46,
+    "charge": false
+   },
+   {
+    "id": "norse_hunter",
+    "name": "Norse Hunter",
+    "hp": 38,
+    "atk": 8,
+    "armor": 0,
+    "range": 4,
+    "speed": 1.0,
+    "aspd": 0.9,
+    "pop": 1,
+    "cost": 62,
+    "charge": false
+   },
+   {
+    "id": "viking_raider",
+    "name": "Viking Raider",
+    "hp": 92,
+    "atk": 17,
+    "armor": 2,
+    "range": 1,
+    "speed": 1.7,
+    "aspd": 1.0,
+    "pop": 2,
+    "cost": 116,
+    "charge": true
+   }
+  ]
+ },
+ "xin": {
+  "name": "Xin Dynasty",
+  "tagline": "Discipline is the wall. The crossbow is the storm.",
+  "palette": [
+   "#C23B22",
+   "#D4A017",
+   "#F0E0B0"
+  ],
+  "keepHp": 2000,
+  "wallArmor": 3,
+  "roles": [
+   {
+    "id": "ji_halberdier",
+    "name": "Ji Halberdier",
+    "hp": 54,
+    "atk": 9,
+    "armor": 2,
+    "range": 1,
+    "speed": 0.95,
+    "aspd": 1.0,
+    "pop": 1,
+    "cost": 48,
+    "charge": false
+   },
+   {
+    "id": "imperial_crossbowman",
+    "name": "Imperial Crossbowman",
+    "hp": 36,
+    "atk": 10,
+    "armor": 0,
+    "range": 4,
+    "speed": 1.0,
+    "aspd": 1.1,
+    "pop": 1,
+    "cost": 68,
+    "charge": false
+   },
+   {
+    "id": "xin_lancer",
+    "name": "Xin Lancer",
+    "hp": 96,
+    "atk": 16,
+    "armor": 3,
+    "range": 1,
+    "speed": 1.6,
+    "aspd": 1.0,
+    "pop": 2,
+    "cost": 115,
     "charge": true
    }
   ]

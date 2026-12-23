@@ -1,0 +1,686 @@
+{
+ "frames": {
+  "knight_walk0": {
+   "frame": {
+    "x": 62,
+    "y": 1,
+    "w": 56,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 79
+   },
+   "pivot": {
+    "x": 0.375,
+    "y": 0.9747
+   },
+   "anchor": [
+    21.0,
+    77.0
+   ]
+  },
+  "knight_walk1": {
+   "frame": {
+    "x": 120,
+    "y": 1,
+    "w": 58,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 79
+   },
+   "pivot": {
+    "x": 0.2759,
+    "y": 0.962
+   },
+   "anchor": [
+    16.0,
+    76.0
+   ]
+  },
+  "knight_attack0": {
+   "frame": {
+    "x": 863,
+    "y": 1,
+    "w": 85,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 65
+   },
+   "pivot": {
+    "x": 0.5294,
+    "y": 0.9077
+   },
+   "anchor": [
+    45.0,
+    59.0
+   ]
+  },
+  "knight_attack1": {
+   "frame": {
+    "x": 560,
+    "y": 1,
+    "w": 90,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 66
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9394
+   },
+   "anchor": [
+    40.0,
+    62.0
+   ]
+  },
+  "knight_hit": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 59,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 82
+   },
+   "pivot": {
+    "x": 0.6271,
+    "y": 0.9634
+   },
+   "anchor": [
+    37.0,
+    79.0
+   ]
+  },
+  "knight_defeat": {
+   "frame": {
+    "x": 710,
+    "y": 87,
+    "w": 80,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5687,
+    "y": 0.9318
+   },
+   "anchor": [
+    45.5,
+    41.0
+   ]
+  },
+  "horse_archer_walk0": {
+   "frame": {
+    "x": 652,
+    "y": 1,
+    "w": 64,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 66
+   },
+   "pivot": {
+    "x": 0.1797,
+    "y": 0.9545
+   },
+   "anchor": [
+    11.5,
+    63.0
+   ]
+  },
+  "horse_archer_walk1": {
+   "frame": {
+    "x": 165,
+    "y": 87,
+    "w": 63,
+    "h": 63
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 63
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 63
+   },
+   "pivot": {
+    "x": 0.373,
+    "y": 0.9206
+   },
+   "anchor": [
+    23.5,
+    58.0
+   ]
+  },
+  "horse_archer_attack0": {
+   "frame": {
+    "x": 718,
+    "y": 1,
+    "w": 64,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 66
+   },
+   "pivot": {
+    "x": 0.3828,
+    "y": 0.9091
+   },
+   "anchor": [
+    24.5,
+    60.0
+   ]
+  },
+  "horse_archer_attack1": {
+   "frame": {
+    "x": 784,
+    "y": 1,
+    "w": 77,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 77,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 77,
+    "h": 66
+   },
+   "pivot": {
+    "x": 0.3182,
+    "y": 0.9697
+   },
+   "anchor": [
+    24.5,
+    64.0
+   ]
+  },
+  "horse_archer_hit": {
+   "frame": {
+    "x": 398,
+    "y": 87,
+    "w": 57,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5526,
+    "y": 0.9483
+   },
+   "anchor": [
+    31.5,
+    55.0
+   ]
+  },
+  "horse_archer_defeat": {
+   "frame": {
+    "x": 792,
+    "y": 87,
+    "w": 83,
+    "h": 43
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 43
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 43
+   },
+   "pivot": {
+    "x": 0.6928,
+    "y": 0.9302
+   },
+   "anchor": [
+    57.5,
+    40.0
+   ]
+  },
+  "elephant_walk0": {
+   "frame": {
+    "x": 415,
+    "y": 1,
+    "w": 70,
+    "h": 75
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 75
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 75
+   },
+   "pivot": {
+    "x": 0.3714,
+    "y": 0.96
+   },
+   "anchor": [
+    26.0,
+    72.0
+   ]
+  },
+  "elephant_walk1": {
+   "frame": {
+    "x": 487,
+    "y": 1,
+    "w": 71,
+    "h": 75
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 71,
+    "h": 75
+   },
+   "sourceSize": {
+    "w": 71,
+    "h": 75
+   },
+   "pivot": {
+    "x": 0.493,
+    "y": 0.9733
+   },
+   "anchor": [
+    35.0,
+    73.0
+   ]
+  },
+  "elephant_attack0": {
+   "frame": {
+    "x": 258,
+    "y": 1,
+    "w": 77,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 77,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 77,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.526,
+    "y": 0.9605
+   },
+   "anchor": [
+    40.5,
+    73.0
+   ]
+  },
+  "elephant_attack1": {
+   "frame": {
+    "x": 180,
+    "y": 1,
+    "w": 76,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.4145,
+    "y": 0.961
+   },
+   "anchor": [
+    31.5,
+    74.0
+   ]
+  },
+  "elephant_hit": {
+   "frame": {
+    "x": 337,
+    "y": 1,
+    "w": 76,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.75,
+    "y": 0.9474
+   },
+   "anchor": [
+    57.0,
+    72.0
+   ]
+  },
+  "elephant_defeat": {
+   "frame": {
+    "x": 457,
+    "y": 87,
+    "w": 84,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9655
+   },
+   "anchor": [
+    42.0,
+    56.0
+   ]
+  },
+  "chariot_walk0": {
+   "frame": {
+    "x": 230,
+    "y": 87,
+    "w": 77,
+    "h": 63
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 77,
+    "h": 63
+   },
+   "sourceSize": {
+    "w": 77,
+    "h": 63
+   },
+   "pivot": {
+    "x": 0.3312,
+    "y": 0.9683
+   },
+   "anchor": [
+    25.5,
+    61.0
+   ]
+  },
+  "chariot_walk1": {
+   "frame": {
+    "x": 309,
+    "y": 87,
+    "w": 87,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 87,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 87,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.3448,
+    "y": 0.9167
+   },
+   "anchor": [
+    30.0,
+    55.0
+   ]
+  },
+  "chariot_attack0": {
+   "frame": {
+    "x": 1,
+    "y": 87,
+    "w": 83,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 65
+   },
+   "pivot": {
+    "x": 0.3855,
+    "y": 0.9231
+   },
+   "anchor": [
+    32.0,
+    60.0
+   ]
+  },
+  "chariot_attack1": {
+   "frame": {
+    "x": 86,
+    "y": 87,
+    "w": 77,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 77,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 77,
+    "h": 65
+   },
+   "pivot": {
+    "x": 0.3052,
+    "y": 0.9692
+   },
+   "anchor": [
+    23.5,
+    63.0
+   ]
+  },
+  "chariot_hit": {
+   "frame": {
+    "x": 543,
+    "y": 87,
+    "w": 83,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 55
+   },
+   "pivot": {
+    "x": 0.3012,
+    "y": 0.9636
+   },
+   "anchor": [
+    25.0,
+    53.0
+   ]
+  },
+  "chariot_defeat": {
+   "frame": {
+    "x": 628,
+    "y": 87,
+    "w": 80,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 51
+   },
+   "pivot": {
+    "x": 0.7688,
+    "y": 0.9608
+   },
+   "anchor": [
+    61.5,
+    49.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "anim_cavalry_heavy_4x6.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 256
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

@@ -1,0 +1,294 @@
+{
+ "frames": {
+  "wall_straight_a": {
+   "frame": {
+    "x": 240,
+    "y": 1,
+    "w": 78,
+    "h": 87
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 87
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 87
+   },
+   "pivot": {
+    "x": 0.25,
+    "y": 0.9425
+   },
+   "anchor": [
+    19.5,
+    82.0
+   ]
+  },
+  "wall_straight_b": {
+   "frame": {
+    "x": 402,
+    "y": 1,
+    "w": 79,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 86
+   },
+   "pivot": {
+    "x": 0.7089,
+    "y": 0.9419
+   },
+   "anchor": [
+    56.0,
+    81.0
+   ]
+  },
+  "wall_corner": {
+   "frame": {
+    "x": 558,
+    "y": 1,
+    "w": 86,
+    "h": 81
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 81
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 81
+   },
+   "pivot": {
+    "x": 0.4651,
+    "y": 0.9383
+   },
+   "anchor": [
+    40.0,
+    76.0
+   ]
+  },
+  "gatehouse": {
+   "frame": {
+    "x": 73,
+    "y": 1,
+    "w": 83,
+    "h": 97
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 83,
+    "h": 97
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 97
+   },
+   "pivot": {
+    "x": 0.7229,
+    "y": 0.9588
+   },
+   "anchor": [
+    60.0,
+    93.0
+   ]
+  },
+  "wall_breach": {
+   "frame": {
+    "x": 320,
+    "y": 1,
+    "w": 80,
+    "h": 87
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 87
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 87
+   },
+   "pivot": {
+    "x": 0.575,
+    "y": 0.9425
+   },
+   "anchor": [
+    46.0,
+    82.0
+   ]
+  },
+  "siege_ram": {
+   "frame": {
+    "x": 646,
+    "y": 1,
+    "w": 75,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 75,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 75,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.4867,
+    "y": 0.961
+   },
+   "anchor": [
+    36.5,
+    74.0
+   ]
+  },
+  "siege_tower": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 70,
+    "h": 103
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 103
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 103
+   },
+   "pivot": {
+    "x": 0.4643,
+    "y": 0.9709
+   },
+   "anchor": [
+    32.5,
+    100.0
+   ]
+  },
+  "siege_trebuchet": {
+   "frame": {
+    "x": 158,
+    "y": 1,
+    "w": 80,
+    "h": 89
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 89
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 89
+   },
+   "pivot": {
+    "x": 0.55,
+    "y": 0.9551
+   },
+   "anchor": [
+    44.0,
+    85.0
+   ]
+  },
+  "siege_ballista": {
+   "frame": {
+    "x": 723,
+    "y": 1,
+    "w": 80,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 74
+   },
+   "pivot": {
+    "x": 0.4875,
+    "y": 0.9189
+   },
+   "anchor": [
+    39.0,
+    68.0
+   ]
+  },
+  "siege_ladders_stakes": {
+   "frame": {
+    "x": 483,
+    "y": 1,
+    "w": 73,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 85
+   },
+   "pivot": {
+    "x": 0.5137,
+    "y": 0.9412
+   },
+   "anchor": [
+    37.5,
+    80.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "forts_siege_2x5.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 128
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

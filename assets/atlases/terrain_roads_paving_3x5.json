@@ -1,0 +1,434 @@
+{
+ "frames": {
+  "cobble_gray": {
+   "frame": {
+    "x": 283,
+    "y": 1,
+    "w": 69,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 69,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 69,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    34.5,
+    19.5
+   ]
+  },
+  "cobble_mossy": {
+   "frame": {
+    "x": 141,
+    "y": 1,
+    "w": 69,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 69,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 69,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    34.5,
+    20.0
+   ]
+  },
+  "flagstone_cream": {
+   "frame": {
+    "x": 354,
+    "y": 1,
+    "w": 69,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 69,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 69,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    34.5,
+    19.5
+   ]
+  },
+  "sandstone_gold": {
+   "frame": {
+    "x": 636,
+    "y": 1,
+    "w": 71,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 71,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 71,
+    "h": 38
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    35.5,
+    19.0
+   ]
+  },
+  "slate_dark": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 70,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 41
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    35.0,
+    20.5
+   ]
+  },
+  "brick_herringbone": {
+   "frame": {
+    "x": 425,
+    "y": 1,
+    "w": 67,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    19.5
+   ]
+  },
+  "gravel": {
+   "frame": {
+    "x": 494,
+    "y": 1,
+    "w": 70,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    35.0,
+    19.5
+   ]
+  },
+  "cobble_grass_edge": {
+   "frame": {
+    "x": 709,
+    "y": 1,
+    "w": 73,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    36.5,
+    18.5
+   ]
+  },
+  "cobble_dirt_edge": {
+   "frame": {
+    "x": 212,
+    "y": 1,
+    "w": 69,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 69,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 69,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    34.5,
+    20.0
+   ]
+  },
+  "stepping_stones": {
+   "frame": {
+    "x": 784,
+    "y": 1,
+    "w": 67,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    18.5
+   ]
+  },
+  "road_straight_a": {
+   "frame": {
+    "x": 853,
+    "y": 1,
+    "w": 67,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    18.5
+   ]
+  },
+  "road_straight_b": {
+   "frame": {
+    "x": 922,
+    "y": 1,
+    "w": 67,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    18.0
+   ]
+  },
+  "road_crossing": {
+   "frame": {
+    "x": 73,
+    "y": 1,
+    "w": 66,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 41
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.0,
+    20.5
+   ]
+  },
+  "road_corner": {
+   "frame": {
+    "x": 566,
+    "y": 1,
+    "w": 68,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    34.0,
+    19.5
+   ]
+  },
+  "dirt_track": {
+   "frame": {
+    "x": 1,
+    "y": 46,
+    "w": 70,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    35.0,
+    18.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "terrain_roads_paving_3x5.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 128
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

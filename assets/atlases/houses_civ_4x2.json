@@ -1,0 +1,238 @@
+{
+ "frames": {
+  "house_spanish": {
+   "frame": {
+    "x": 267,
+    "y": 1,
+    "w": 128,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 134
+   },
+   "pivot": {
+    "x": 0.5156,
+    "y": 0.9478
+   },
+   "anchor": [
+    66.0,
+    127.0
+   ]
+  },
+  "house_english": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 128,
+    "h": 146
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 146
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 146
+   },
+   "pivot": {
+    "x": 0.4414,
+    "y": 0.9589
+   },
+   "anchor": [
+    56.5,
+    140.0
+   ]
+  },
+  "house_roman": {
+   "frame": {
+    "x": 644,
+    "y": 1,
+    "w": 131,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 131,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 131,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5649,
+    "y": 0.9545
+   },
+   "anchor": [
+    74.0,
+    126.0
+   ]
+  },
+  "house_persian": {
+   "frame": {
+    "x": 397,
+    "y": 1,
+    "w": 117,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 117,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 117,
+    "h": 134
+   },
+   "pivot": {
+    "x": 0.4872,
+    "y": 0.9552
+   },
+   "anchor": [
+    57.0,
+    128.0
+   ]
+  },
+  "house_egyptian": {
+   "frame": {
+    "x": 516,
+    "y": 1,
+    "w": 126,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 126,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 126,
+    "h": 134
+   },
+   "pivot": {
+    "x": 0.4881,
+    "y": 0.9701
+   },
+   "anchor": [
+    61.5,
+    130.0
+   ]
+  },
+  "house_arab": {
+   "frame": {
+    "x": 777,
+    "y": 1,
+    "w": 120,
+    "h": 131
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 131
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 131
+   },
+   "pivot": {
+    "x": 0.5875,
+    "y": 0.9695
+   },
+   "anchor": [
+    70.5,
+    127.0
+   ]
+  },
+  "house_indian": {
+   "frame": {
+    "x": 131,
+    "y": 1,
+    "w": 134,
+    "h": 138
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 138
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 138
+   },
+   "pivot": {
+    "x": 0.556,
+    "y": 0.9783
+   },
+   "anchor": [
+    74.5,
+    135.0
+   ]
+  },
+  "house_japanese": {
+   "frame": {
+    "x": 1,
+    "y": 151,
+    "w": 131,
+    "h": 129
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 131,
+    "h": 129
+   },
+   "sourceSize": {
+    "w": 131,
+    "h": 129
+   },
+   "pivot": {
+    "x": 0.5458,
+    "y": 0.9535
+   },
+   "anchor": [
+    71.5,
+    123.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "houses_civ_4x2.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 512
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

@@ -259,9 +259,9 @@
   };
   P._respawnLords = function (R) { /* defeated lords marte nahi (rout) -- yahan sirf safety: cap se kam ho to kuch nahi */ };
   /* ---- story milestones (data/campaign.json story[]) ---- */
-  P.storyCheck = function (vale) {
+  P.storyCheck = function (vale, cross) {
     const S = this.D.story; if (!S) return; for (let k = 0; k < S.length; k++) { if (this.storyFlags & (1 << k)) continue; const w = S[k].when; let ok = false;
-      if (w.type === 'day') ok = this.day >= w.v; else if (w.type === 'renown') ok = this.plRenown >= w.v || (w.alt && this.day >= w.alt); else if (w.type === 'vale') ok = !!vale || this.plRenown >= w.alt; else if (w.type === 'rank') ok = this.plRank >= w.v || this.fiefs >= (w.fiefs || 99);
+      if (w.type === 'day') ok = this.day >= w.v; else if (w.type === 'renown') ok = this.plRenown >= w.v || (w.alt && this.day >= w.alt); else if (w.type === 'vale') ok = !!vale || this.plRenown >= w.alt; else if (w.type === 'crossing') ok = !!cross || this.plRenown >= w.alt;   // ch2: Crossing ke paas ya renown fallback else if (w.type === 'rank') ok = this.plRank >= w.v || this.fiefs >= (w.fiefs || 99);
       if (ok) { this.storyFlags |= 1 << k; this.emit(C.EV_STORY, k, 0); return; } }                                                   // ek baar mein ek milestone
   };
   P.advanceDays = function (n) { for (let k = 0; k < n * C.DAY_STEPS; k++) this.step(); };

@@ -14,6 +14,8 @@ ROSTER_IDS = {  # civ: (infantry, ranged, cavalry)
     'spanish': ('rodelero', 'arquebusier', 'conquistador'),
     'egyptian': ('nile_spearman', 'slinger', 'war_chariot'),
     'persian': ('sparabara_spearman', 'takabara_archer', 'median_cavalry'),
+    'vikings': ('bondi_spearman', 'norse_hunter', 'viking_raider'),
+    'xin': ('ji_halberdier', 'imperial_crossbowman', 'xin_lancer'),
 }
 d = json.load(open(os.path.join(ROOT, 'data', 'civilizations-data.json'), encoding='utf-8'))
 out = {}

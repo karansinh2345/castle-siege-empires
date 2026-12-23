@@ -1,0 +1,434 @@
+{
+ "frames": {
+  "soil_a": {
+   "frame": {
+    "x": 75,
+    "y": 1,
+    "w": 70,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    35.0,
+    21.0
+   ]
+  },
+  "soil_b": {
+   "frame": {
+    "x": 147,
+    "y": 1,
+    "w": 73,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    36.5,
+    21.0
+   ]
+  },
+  "soil_dark": {
+   "frame": {
+    "x": 222,
+    "y": 1,
+    "w": 72,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    36.0,
+    21.0
+   ]
+  },
+  "furrows": {
+   "frame": {
+    "x": 296,
+    "y": 1,
+    "w": 71,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 71,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 71,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    35.5,
+    21.0
+   ]
+  },
+  "sand": {
+   "frame": {
+    "x": 724,
+    "y": 1,
+    "w": 68,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    34.0,
+    20.0
+   ]
+  },
+  "crop_sprouts": {
+   "frame": {
+    "x": 369,
+    "y": 1,
+    "w": 71,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 71,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 71,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    35.5,
+    21.0
+   ]
+  },
+  "crop_wheat": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 72,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 46
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    36.0,
+    23.0
+   ]
+  },
+  "woodland_floor_a": {
+   "frame": {
+    "x": 442,
+    "y": 1,
+    "w": 72,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    36.0,
+    21.0
+   ]
+  },
+  "woodland_floor_b": {
+   "frame": {
+    "x": 516,
+    "y": 1,
+    "w": 69,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 69,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 69,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    34.5,
+    21.0
+   ]
+  },
+  "dirt_grass_mix": {
+   "frame": {
+    "x": 587,
+    "y": 1,
+    "w": 66,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 41
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.0,
+    20.5
+   ]
+  },
+  "grass_a": {
+   "frame": {
+    "x": 863,
+    "y": 1,
+    "w": 67,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    19.5
+   ]
+  },
+  "grass_b": {
+   "frame": {
+    "x": 1,
+    "y": 51,
+    "w": 66,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.0,
+    18.0
+   ]
+  },
+  "grass_c": {
+   "frame": {
+    "x": 932,
+    "y": 1,
+    "w": 66,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 37
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.0,
+    18.5
+   ]
+  },
+  "grass_flowers_yellow": {
+   "frame": {
+    "x": 794,
+    "y": 1,
+    "w": 67,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    20.0
+   ]
+  },
+  "grass_flowers_blue": {
+   "frame": {
+    "x": 655,
+    "y": 1,
+    "w": 67,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 41
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    20.5
+   ]
+  }
+ },
+ "meta": {
+  "image": "terrain_grass_soil_3x5.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 128
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

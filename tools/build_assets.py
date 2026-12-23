@@ -64,6 +64,8 @@ CIV_BANNERS = {   # civ: (cloth, border, emblem, motif)  -> badlo to banner ka r
     'spanish':  ('#A6192E', '#F1C40F', '#F1C40F', 'sunburst'),
     'egyptian': ('#1B4D3E', '#C89B3C', '#E8DCC0', 'ankh'),
     'persian':  ('#5B2A86', '#D4AF37', '#EDE7DA', 'wingedsun'),
+    'vikings':  ('#8E3030', '#8A7A5A', '#EDE6D6', 'raven'),     # NEW
+    'xin':      ('#C23B22', '#D4A017', '#F0E0B0', 'coin'),      # NEW
 }
 for civ, (bg, bd, em, kind) in CIV_BANNERS.items():
     save_sprite('banner_' + civ, f'props/banners/banner_{civ}.png', world.civ_banner(world.hexc(bg), world.hexc(bd), world.hexc(em), kind))

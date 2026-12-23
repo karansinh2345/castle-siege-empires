@@ -17,4 +17,5 @@ GKCamp.init();                                    // Campaign screens (Trade/Rec
 GKOW.init(window.game);                           // Campaign overworld ka DOM HUD (minimap, clock, settlement menu)
 if (/#explore/.test(location.hash)) setTimeout(() => GKUI.startExplore(), 300);   // (Phaser boot sync ho sakta hai, isliye 'ready' event nahi -- thoda ruk ke)   // dev shortcut: index.html#explore = menu chhod ke seedha Open World
 if (/#campaign/.test(location.hash)) setTimeout(() => GKUI.startCampaign(), 300);   // dev shortcut: index.html#campaign@x,y,debug = menu chhod ke seedha Overworld (x,y = cell, debug = F3 overlay on)
+if (/#battle/.test(location.hash)) setTimeout(() => GKUI.startBattle(), 300);   // dev shortcut: index.html#battle = menu chhod ke seedha Battle (default Spanish vs random)
 // end of main.js

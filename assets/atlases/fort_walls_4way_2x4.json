@@ -1,0 +1,238 @@
+{
+ "frames": {
+  "wall_swne_front": {
+   "frame": {
+    "x": 197,
+    "y": 1,
+    "w": 86,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.2616,
+    "y": 0.9375
+   },
+   "anchor": [
+    22.5,
+    90.0
+   ]
+  },
+  "wall_nwse_front": {
+   "frame": {
+    "x": 285,
+    "y": 1,
+    "w": 86,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.7209,
+    "y": 0.9375
+   },
+   "anchor": [
+    62.0,
+    90.0
+   ]
+  },
+  "wall_swne_back": {
+   "frame": {
+    "x": 463,
+    "y": 1,
+    "w": 87,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 87,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 87,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.2701,
+    "y": 0.9579
+   },
+   "anchor": [
+    23.5,
+    91.0
+   ]
+  },
+  "wall_nwse_back": {
+   "frame": {
+    "x": 373,
+    "y": 1,
+    "w": 88,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.7102,
+    "y": 0.9375
+   },
+   "anchor": [
+    62.5,
+    90.0
+   ]
+  },
+  "corner_outer": {
+   "frame": {
+    "x": 93,
+    "y": 1,
+    "w": 102,
+    "h": 99
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 99
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 99
+   },
+   "pivot": {
+    "x": 0.5196,
+    "y": 0.8081
+   },
+   "anchor": [
+    53.0,
+    80.0
+   ]
+  },
+  "corner_inner": {
+   "frame": {
+    "x": 641,
+    "y": 1,
+    "w": 94,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 85
+   },
+   "pivot": {
+    "x": 0.484,
+    "y": 0.9412
+   },
+   "anchor": [
+    45.5,
+    80.0
+   ]
+  },
+  "gatehouse": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 90,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.7222,
+    "y": 0.9808
+   },
+   "anchor": [
+    65.0,
+    102.0
+   ]
+  },
+  "wall_breached": {
+   "frame": {
+    "x": 552,
+    "y": 1,
+    "w": 87,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 87,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 87,
+    "h": 92
+   },
+   "pivot": {
+    "x": 0.5805,
+    "y": 0.9565
+   },
+   "anchor": [
+    50.5,
+    88.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "fort_walls_4way_2x4.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 128
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

@@ -30,6 +30,8 @@ STYLE = {
     'spanish':  dict(cloth='#A6192E', trim='#F1C40F', emb='#F1C40F', head='morion',   torso='cloth', legs='#C9A21A', armor=True,  shield=True,  robe=False, horse='#3A2A22'),
     'egyptian': dict(cloth='#1B4D3E', trim='#C89B3C', emb='#E8DCC0', head='nemes',    torso='skin',  legs='#EDE3C8', armor=False, shield=True,  robe=False, horse='#8A6A44'),
     'persian':  dict(cloth='#5B2A86', trim='#D4AF37', emb='#EDE7DA', head='tiara',    torso='cloth', legs='#2E2238', armor=False, shield=True,  robe=False, horse='#2E2620'),
+    'vikings':  dict(cloth='#8E3030', trim='#8A7A5A', emb='#EDE6D6', head='nasal',    torso='cloth', legs='#5A4A3A', armor=True,  shield=True,  robe=False, horse='#6A4A32'),   # NEW: Viking Host (round shield, nasal helm)
+    'xin':      dict(cloth='#C23B22', trim='#D4A017', emb='#F0E0B0', head='xinhelm',  torso='cloth', legs='#3A3A44', armor=True,  shield=True,  robe=False, horse='#4A3626'),   # NEW: Xin Dynasty (lamellar + plumed helm)
 }
 
 
@@ -59,6 +61,12 @@ def _head(V, st, up):
         box(V, -4, 4, -4, 4, z + 3, z + 6, STEEL); box(V, -5, 5, -5, 5, z + 3, z + 4, STEEL); box(V, -1, 1, -5, 5, z + 6, z + 8, STEEL)
     elif h == 'nemes':
         box(V, -4, 4, -4, 4, z + 3, z + 7, tr); box(V, -4, 4, -4, 4, z + 4, z + 5, cl); box(V, -5, -3, -2, 3, z - 3, z + 3, tr); box(V, 3, 5, -2, 3, z - 3, z + 3, tr)
+    elif h == 'nasal':                                                              # NEW (Vikings): steel cap + nasal bar + brown fur collar
+        box(V, -4, 4, -4, 4, z + 3, z + 6, STEEL); box(V, -4, 4, -4, 4, z + 5, z + 6, tr); box(V, -3, 3, -3, 3, z + 6, z + 7, STEEL)
+        box(V, -1, 1, 3, 4, z + 1, z + 5, STEEL_D); box(V, -5, 5, -4, 4, z - 1, z + 1, LEATHER)
+    elif h == 'xinhelm':                                                            # NEW (Xin): dark helm, flared neck guard, red plume on top
+        box(V, -4, 4, -4, 4, z + 3, z + 6, STEEL_D); box(V, -5, 5, -5, 5, z + 3, z + 4, STEEL_D); box(V, -2, 2, -4, 4, z + 6, z + 7, STEEL)
+        box(V, -1, 1, -1, 1, z + 7, z + 11, cl); box(V, -5, 5, -4, -3, z - 2, z + 3, STEEL_D)
     elif h == 'tiara':
         for i, hw in enumerate((4, 4, 3, 3, 2, 2, 1)): box(V, -hw, hw, -hw, hw, z + 3 + i, z + 4 + i, cl if i else tr)
         box(V, -4, 4, -4, 4, z + 3, z + 4, tr)

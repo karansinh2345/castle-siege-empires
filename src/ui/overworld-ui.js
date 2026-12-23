@@ -13,12 +13,13 @@ const GKOW = (function () {
     S.game = game;
     const r = S.root = el('div', 'gk-hide'); r.id = 'ow-hud';
     r.innerHTML = `<div id="ow-night"></div>
-      <div id="ow-top"><div id="ow-clock"></div><div id="ow-party"></div></div>
+      <div id="ow-top"><div id="ow-clock"></div><div id="ow-party-w"><span id="ow-ico"></span><span id="ow-party"></span></div></div>
       <div id="ow-time"></div><div id="ow-btns"></div>
       <canvas id="ow-mini" width="160" height="160"></canvas>
       <div id="ow-pop" class="gk-hide"><div class="ow-t"></div><div class="ow-s"></div><div class="ow-b"></div></div>
       <div id="ow-toast"></div><div id="ow-perf" class="gk-hide"></div>`;
     document.body.appendChild(r);
+    { const ic = $('ow-ico'); if (ic && window.GKAtlas) ic.innerHTML = GKAtlas.icon('biomes_ui_2row', 'icon_gold', 0.2); }   // gold icon (UI atlas); sheet baad mein load hoti hai to sirf CSS background hai, fail nahi hota
     const bt = $('ow-btns'), mk = (txt, title, fn, cls) => { const b = el('button', 'gk-btn alt ' + (cls || ''), txt); b.title = title; b.onclick = fn; bt.appendChild(b); return b; };
     S.bFollow = mk('&#8982;', 'Recenter (Space)', () => S.scene && S.scene._recenter());
     mk('+', 'Zoom in', () => S.scene && S.scene._setZoom(S.scene.zoom * 1.3)); mk('&minus;', 'Zoom out', () => S.scene && S.scene._setZoom(S.scene.zoom / 1.3));

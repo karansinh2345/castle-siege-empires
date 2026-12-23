@@ -40,6 +40,9 @@ assets/                     Generated PNGs (characters/<civ>/spritesheets, build
 data/civilizations-data.json  Source of truth for stats/economy/abilities
 ```
 
+## NEW (v0.4.6-0.4.7) quick map
+`assets/raw/` (AI sheets, gitignored) -> `python tools/build-atlases.py` -> `assets/atlases/` (13 atlases) + `assets/swap/` + `src/core/atlas-manifest.js` + `manifest-overrides.js`. `src/core/atlas.js` = GKAtlas helper. `tools/register-strips.py` = 8-dir strips. Battle: `cfg.arena` (72x72, river/walls/siege), `cfg.relic` (bell cart, morale/rout). Dev hashes: `#battle,ff=40,focus=relic|eng,zoom=0.5,theme=snow,destroy`. Bench: `node tools/bench-sim.js` (arena + relic included).
+
 ## PERFORMANCE RULES (sabse zaroori — target: 4 GB RAM mobile par smooth 30+ fps, desktop 60 fps)
 Game ko low-end Android (4 GB RAM, weak GPU) par chalna hai. Har change se pehle **time complexity** aur **space complexity** sochो.
 

@@ -11,6 +11,8 @@
     "chargeBonus": { "name": "Charge", "hook": "onAttack", "description": "The first attack after reaching a new target deals bonus damage.", "params": { "bonusDamagePct": 0.75 } },
     "swarmBonus": { "name": "Swarm Tactics", "hook": "onUpdate", "description": "Gains an attack-speed bonus for each other allied unit of the same type in the lane (stacking, capped).", "params": { "bonusPerAlly": 0.05, "maxStacks": 6 } },
     "hybridAttack": { "name": "Hybrid Attack", "hook": "passive", "description": "Can engage at range; switches to melee stats automatically once an enemy closes distance.", "params": {} },
+    "raidPlunder": { "name": "Raid Plunder", "hook": "onKill", "description": "Kills grant bonus gold directly to the treasury.", "params": {} },
+    "imperialLevy": { "name": "Imperial Levy", "hook": "passive", "description": "Mass-levy discipline: cheaper units, stronger massed crossbow volleys.", "params": {} },
     "extremeRange": { "name": "Extreme Range", "hook": "passive", "description": "Engagement range far exceeds standard ranged units, allowing first-strike before enemies enter their own range.", "params": {} },
     "instantReplace": { "name": "Instant Replace", "hook": "passive", "description": "Reduced gold cost and training time to reinforce this unit, representing an always-at-strength elite corps.", "params": { "costReductionPct": 0.25, "trainTimeReductionPct": 0.3 } },
     "bushidoTraining": { "name": "Bushido Training", "hook": "onDeath", "description": "When this unit kills an enemy, it permanently gains a small attack bonus for the remainder of the battle.", "params": { "attackBonusPerKill": 1, "maxStacks": 5 } },
@@ -269,7 +271,7 @@
           { "id": "longbowman", "name": "Longbowman", "role": "ranged", "hp": 55, "attack": 16, "armor": 1, "range": 7, "speed": 1.0, "attackSpeed": 0.8, "cost": { "gold": 85, "wood": 30, "stone": 0 }, "populationCost": 2, "abilities": ["extremeRange"] }
         ],
         "tier3": [
-          { "id": "royal_knight", "name": "Royal Knight", "role": "cavalry", "hp": 190, "attack": 28, "armor": 6, "range": 1, "speed": 1.5, "attackSpeed": 1.0, "cost": { "gold": 185, "wood": 20, "stone": 10 }, "populationCost": 4, "abilities": ["chargeBonus"] }
+          { "id": "royal_knight", "name": "Royal Knight", "role": "cavalry", "hp": 150, "attack": 23, "armor": 5, "range": 1, "speed": 1.5, "attackSpeed": 1.0, "cost": { "gold": 215, "wood": 20, "stone": 10 }, "populationCost": 4, "abilities": ["chargeBonus"] }
         ]
       },
       "buildings": {
@@ -456,6 +458,520 @@
       "specialAbilities": [
         { "id": "eternalReinforcement", "name": "Eternal Reinforcement", "description": "Fallen Immortals are replaced at reduced gold cost and train time." },
         { "id": "hybridAttack", "name": "Hybrid Attack", "description": "Immortals fight at range and switch seamlessly to melee." }
+      ]
+    },
+
+    "vikings": {
+      "id": "vikings",
+      "name": "Viking Host",
+      "tagline": "Raid fast, strike first, die in glory.",
+      "theme": {
+        "palette": [
+          "#8E3030",
+          "#8A7A5A",
+          "#EDE6D6"
+        ],
+        "architectureStyle": "Longhouses, palisades, carved dragon-prow gables",
+        "motif": "raven banners and round shields"
+      },
+      "economy": {
+        "startingResources": {
+          "gold": 190,
+          "wood": 110,
+          "stone": 60
+        },
+        "production": {
+          "goldRate": 1.0,
+          "woodRate": 1.2,
+          "stoneRate": 0.8
+        },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "raidPlunder",
+          "description": "Raiders strike hard on the first charge and loot gold from every kill."
+        }
+      },
+      "wall": {
+        "healthMultiplier": 1.0,
+        "baseArmor": 2
+      },
+      "units": {
+        "tier1": [
+          {
+            "id": "thrall_worker",
+            "name": "Thrall Worker",
+            "role": "worker",
+            "hp": 30,
+            "attack": 2,
+            "armor": 0,
+            "range": 1,
+            "speed": 1.0,
+            "attackSpeed": 0.5,
+            "cost": {
+              "gold": 25,
+              "wood": 0,
+              "stone": 0
+            },
+            "populationCost": 1,
+            "abilities": []
+          },
+          {
+            "id": "bondi_spearman",
+            "name": "Bondi Spearman",
+            "role": "infantry",
+            "hp": 56,
+            "attack": 8,
+            "armor": 1,
+            "range": 1,
+            "speed": 1.0,
+            "attackSpeed": 1.0,
+            "cost": {
+              "gold": 38,
+              "wood": 8,
+              "stone": 0
+            },
+            "populationCost": 1,
+            "abilities": []
+          },
+          {
+            "id": "norse_hunter",
+            "name": "Norse Hunter",
+            "role": "ranged",
+            "hp": 38,
+            "attack": 8,
+            "armor": 0,
+            "range": 4,
+            "speed": 1.0,
+            "attackSpeed": 0.9,
+            "cost": {
+              "gold": 50,
+              "wood": 12,
+              "stone": 0
+            },
+            "populationCost": 1,
+            "abilities": []
+          }
+        ],
+        "tier2": [
+          {
+            "id": "berserker",
+            "name": "Berserker",
+            "role": "infantry",
+            "hp": 120,
+            "attack": 20,
+            "armor": 1,
+            "range": 1,
+            "speed": 1.25,
+            "attackSpeed": 0.9,
+            "cost": {
+              "gold": 90,
+              "wood": 12,
+              "stone": 0
+            },
+            "populationCost": 2,
+            "abilities": [
+              "swarmBonus"
+            ]
+          }
+        ],
+        "tier3": [
+          {
+            "id": "viking_raider",
+            "name": "Viking Raider",
+            "role": "cavalry",
+            "hp": 92,
+            "attack": 17,
+            "armor": 2,
+            "range": 1,
+            "speed": 1.7,
+            "attackSpeed": 1.0,
+            "cost": {
+              "gold": 98,
+              "wood": 18,
+              "stone": 0
+            },
+            "populationCost": 2,
+            "abilities": [
+              "chargeBonus",
+              "raidPlunder"
+            ]
+          }
+        ]
+      },
+      "buildings": {
+        "core": [
+          {
+            "id": "jarls_hall",
+            "name": "Jarl's Hall",
+            "category": "core",
+            "hp": 1950,
+            "cost": {
+              "gold": 0,
+              "wood": 0,
+              "stone": 0
+            }
+          },
+          {
+            "id": "palisade",
+            "name": "Palisade Wall",
+            "category": "core",
+            "hp": 380,
+            "cost": {
+              "gold": 5,
+              "wood": 18,
+              "stone": 0
+            }
+          },
+          {
+            "id": "watch_tower",
+            "name": "Watch Tower",
+            "category": "core",
+            "hp": 220,
+            "cost": {
+              "gold": 40,
+              "wood": 15,
+              "stone": 10
+            }
+          }
+        ],
+        "economy": [
+          {
+            "id": "trade_dock",
+            "name": "Trade Dock",
+            "category": "economy",
+            "hp": 120,
+            "producesResource": "gold",
+            "productionRate": 1.3,
+            "cost": {
+              "gold": 60,
+              "wood": 20,
+              "stone": 0
+            }
+          },
+          {
+            "id": "lumber_camp",
+            "name": "Lumber Camp",
+            "category": "economy",
+            "hp": 110,
+            "producesResource": "wood",
+            "productionRate": 1.2,
+            "cost": {
+              "gold": 40,
+              "wood": 0,
+              "stone": 5
+            }
+          },
+          {
+            "id": "iron_pit",
+            "name": "Iron Pit",
+            "category": "economy",
+            "hp": 120,
+            "producesResource": "stone",
+            "productionRate": 0.8,
+            "cost": {
+              "gold": 55,
+              "wood": 15,
+              "stone": 0
+            }
+          }
+        ],
+        "military": [
+          {
+            "id": "armory",
+            "name": "Armory",
+            "category": "military",
+            "hp": 280,
+            "trainableUnitIds": [
+              "bondi_spearman",
+              "norse_hunter"
+            ],
+            "cost": {
+              "gold": 80,
+              "wood": 35,
+              "stone": 10
+            }
+          },
+          {
+            "id": "mead_hall",
+            "name": "Mead Hall",
+            "category": "military",
+            "hp": 270,
+            "trainableUnitIds": [
+              "berserker",
+              "viking_raider"
+            ],
+            "cost": {
+              "gold": 150,
+              "wood": 40,
+              "stone": 10
+            }
+          }
+        ]
+      },
+      "specialAbilities": [
+        {
+          "id": "raidPlunder",
+          "name": "Raid Plunder",
+          "description": "Raider kills grant bonus gold."
+        },
+        {
+          "id": "swarmBonus",
+          "name": "Berserker Swarm",
+          "description": "Berserkers gain attack speed next to allied berserkers."
+        }
+      ]
+    },
+
+    "xin": {
+      "id": "xin",
+      "name": "Xin Dynasty",
+      "tagline": "Discipline is the wall. The crossbow is the storm.",
+      "theme": {
+        "palette": [
+          "#C23B22",
+          "#D4A017",
+          "#F0E0B0"
+        ],
+        "architectureStyle": "Rammed-earth forts, upswept tile roofs, lacquered red gates",
+        "motif": "imperial coins and bronze dragons"
+      },
+      "economy": {
+        "startingResources": {
+          "gold": 200,
+          "wood": 90,
+          "stone": 90
+        },
+        "production": {
+          "goldRate": 1.1,
+          "woodRate": 0.9,
+          "stoneRate": 1.0
+        },
+        "buildCostModifier": 1.0,
+        "uniqueMechanic": {
+          "id": "imperialLevy",
+          "description": "Imperial discipline: units are cheaper to field, and crossbow volleys hit harder in massed ranks."
+        }
+      },
+      "wall": {
+        "healthMultiplier": 1.0,
+        "baseArmor": 3
+      },
+      "units": {
+        "tier1": [
+          {
+            "id": "corvee_worker",
+            "name": "Corvee Worker",
+            "role": "worker",
+            "hp": 32,
+            "attack": 2,
+            "armor": 0,
+            "range": 1,
+            "speed": 1.0,
+            "attackSpeed": 0.5,
+            "cost": {
+              "gold": 22,
+              "wood": 0,
+              "stone": 0
+            },
+            "populationCost": 1,
+            "abilities": []
+          },
+          {
+            "id": "ji_halberdier",
+            "name": "Ji Halberdier",
+            "role": "infantry",
+            "hp": 54,
+            "attack": 9,
+            "armor": 2,
+            "range": 1,
+            "speed": 0.95,
+            "attackSpeed": 1.0,
+            "cost": {
+              "gold": 40,
+              "wood": 8,
+              "stone": 0
+            },
+            "populationCost": 1,
+            "abilities": []
+          },
+          {
+            "id": "imperial_crossbowman",
+            "name": "Imperial Crossbowman",
+            "role": "ranged",
+            "hp": 36,
+            "attack": 10,
+            "armor": 0,
+            "range": 4,
+            "speed": 1.0,
+            "attackSpeed": 1.1,
+            "cost": {
+              "gold": 54,
+              "wood": 14,
+              "stone": 0
+            },
+            "populationCost": 1,
+            "abilities": []
+          }
+        ],
+        "tier2": [
+          {
+            "id": "xin_champion",
+            "name": "Xin Champion",
+            "role": "infantry",
+            "hp": 125,
+            "attack": 19,
+            "armor": 3,
+            "range": 1,
+            "speed": 1.0,
+            "attackSpeed": 1.0,
+            "cost": {
+              "gold": 88,
+              "wood": 15,
+              "stone": 5
+            },
+            "populationCost": 2,
+            "abilities": []
+          }
+        ],
+        "tier3": [
+          {
+            "id": "xin_lancer",
+            "name": "Xin Lancer",
+            "role": "cavalry",
+            "hp": 96,
+            "attack": 16,
+            "armor": 3,
+            "range": 1,
+            "speed": 1.6,
+            "attackSpeed": 1.0,
+            "cost": {
+              "gold": 100,
+              "wood": 15,
+              "stone": 0
+            },
+            "populationCost": 2,
+            "abilities": [
+              "chargeBonus"
+            ]
+          }
+        ]
+      },
+      "buildings": {
+        "core": [
+          {
+            "id": "imperial_citadel",
+            "name": "Imperial Citadel",
+            "category": "core",
+            "hp": 2000,
+            "cost": {
+              "gold": 0,
+              "wood": 0,
+              "stone": 0
+            }
+          },
+          {
+            "id": "rammed_earth_wall",
+            "name": "Rammed-Earth Wall",
+            "category": "core",
+            "hp": 420,
+            "cost": {
+              "gold": 5,
+              "wood": 5,
+              "stone": 18
+            }
+          },
+          {
+            "id": "beacon_tower",
+            "name": "Beacon Tower",
+            "category": "core",
+            "hp": 230,
+            "cost": {
+              "gold": 40,
+              "wood": 10,
+              "stone": 20
+            }
+          }
+        ],
+        "economy": [
+          {
+            "id": "market_hall",
+            "name": "Market Hall",
+            "category": "economy",
+            "hp": 130,
+            "producesResource": "gold",
+            "productionRate": 1.4,
+            "cost": {
+              "gold": 65,
+              "wood": 20,
+              "stone": 0
+            }
+          },
+          {
+            "id": "bamboo_grove",
+            "name": "Bamboo Grove",
+            "category": "economy",
+            "hp": 110,
+            "producesResource": "wood",
+            "productionRate": 1.0,
+            "cost": {
+              "gold": 40,
+              "wood": 0,
+              "stone": 10
+            }
+          },
+          {
+            "id": "stone_quarry",
+            "name": "Stone Quarry",
+            "category": "economy",
+            "hp": 120,
+            "producesResource": "stone",
+            "productionRate": 1.0,
+            "cost": {
+              "gold": 55,
+              "wood": 15,
+              "stone": 0
+            }
+          }
+        ],
+        "military": [
+          {
+            "id": "arsenal",
+            "name": "Arsenal",
+            "category": "military",
+            "hp": 290,
+            "trainableUnitIds": [
+              "ji_halberdier",
+              "imperial_crossbowman"
+            ],
+            "cost": {
+              "gold": 80,
+              "wood": 35,
+              "stone": 10
+            }
+          },
+          {
+            "id": "cavalry_stable",
+            "name": "Cavalry Stable",
+            "category": "military",
+            "hp": 270,
+            "trainableUnitIds": [
+              "xin_champion",
+              "xin_lancer"
+            ],
+            "cost": {
+              "gold": 150,
+              "wood": 40,
+              "stone": 15
+            }
+          }
+        ]
+      },
+      "specialAbilities": [
+        {
+          "id": "imperialLevy",
+          "name": "Imperial Levy",
+          "description": "Disciplined mass-levy army."
+        }
       ]
     }
 

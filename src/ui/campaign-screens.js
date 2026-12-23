@@ -82,7 +82,7 @@ const GKCampX = (function () {
       <div class="cp-btns">${btn('cap_dev', 'Develop')}${btn('cap_sack', 'Sack', '', 'alt')}</div></div>`;
   };
   X.story = function (sc, sim) {
-    const k = GKCamp.state().storyK, e = sim.D.story[k]; return `<div class="cp-row"><div class="cp-main"><b>${esc(e.title)}</b><small style="font-size:14px;opacity:.95;line-height:1.5">${esc(e.text)}</small></div><div class="cp-btns">${btn('story_done', 'Continue')}</div></div>`;
+    const k = GKCamp.state().storyK, e = sim.D.story[k]; return `<div class="cp-row"><div class="cp-main"><b>${e.ch ? 'Chapter ' + e.ch + ' &mdash; ' : ''}${esc(e.title)}</b><small style="font-size:14px;opacity:.95;line-height:1.5">${esc(e.text)}</small></div><div class="cp-btns">${btn('story_done', 'Continue')}</div></div>`;
   };
   /* modal ke baad pending kaam: defeat teleport, capture choice. Return true agar naya modal khola. */
   X.afterModal = function (sc) {

@@ -1,0 +1,518 @@
+{
+ "frames": {
+  "inf_swordsman": {
+   "frame": {
+    "x": 249,
+    "y": 126,
+    "w": 47,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 71
+   },
+   "pivot": {
+    "x": 0.4787,
+    "y": 0.9577
+   },
+   "anchor": [
+    22.5,
+    68.0
+   ]
+  },
+  "inf_pikeman": {
+   "frame": {
+    "x": 1,
+    "y": 126,
+    "w": 77,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 77,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 77,
+    "h": 78
+   },
+   "pivot": {
+    "x": 0.3831,
+    "y": 0.9359
+   },
+   "anchor": [
+    29.5,
+    73.0
+   ]
+  },
+  "inf_roman_legionary": {
+   "frame": {
+    "x": 139,
+    "y": 126,
+    "w": 49,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 49,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 49,
+    "h": 74
+   },
+   "pivot": {
+    "x": 0.4082,
+    "y": 0.9595
+   },
+   "anchor": [
+    20.0,
+    71.0
+   ]
+  },
+  "rng_hooded_archer": {
+   "frame": {
+    "x": 298,
+    "y": 126,
+    "w": 52,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.375,
+    "y": 0.9571
+   },
+   "anchor": [
+    19.5,
+    67.0
+   ]
+  },
+  "rng_crossbowman": {
+   "frame": {
+    "x": 352,
+    "y": 126,
+    "w": 51,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.3529,
+    "y": 0.9571
+   },
+   "anchor": [
+    18.0,
+    67.0
+   ]
+  },
+  "inf_samurai": {
+   "frame": {
+    "x": 917,
+    "y": 1,
+    "w": 50,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.49,
+    "y": 0.9625
+   },
+   "anchor": [
+    24.5,
+    77.0
+   ]
+  },
+  "inf_arab_swordsman": {
+   "frame": {
+    "x": 190,
+    "y": 126,
+    "w": 57,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 74
+   },
+   "pivot": {
+    "x": 0.5175,
+    "y": 0.9459
+   },
+   "anchor": [
+    29.5,
+    70.0
+   ]
+  },
+  "elite_hollow_king": {
+   "frame": {
+    "x": 80,
+    "y": 126,
+    "w": 57,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.5263,
+    "y": 0.961
+   },
+   "anchor": [
+    30.0,
+    74.0
+   ]
+  },
+  "cav_knight": {
+   "frame": {
+    "x": 285,
+    "y": 1,
+    "w": 69,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 69,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 69,
+    "h": 106
+   },
+   "pivot": {
+    "x": 0.3623,
+    "y": 0.9717
+   },
+   "anchor": [
+    25.0,
+    103.0
+   ]
+  },
+  "cav_lancer": {
+   "frame": {
+    "x": 835,
+    "y": 1,
+    "w": 80,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4125,
+    "y": 0.9643
+   },
+   "anchor": [
+    33.0,
+    81.0
+   ]
+  },
+  "cav_horse_archer": {
+   "frame": {
+    "x": 659,
+    "y": 1,
+    "w": 82,
+    "h": 94
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 94
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 94
+   },
+   "pivot": {
+    "x": 0.3841,
+    "y": 0.9255
+   },
+   "anchor": [
+    31.5,
+    87.0
+   ]
+  },
+  "cav_camel": {
+   "frame": {
+    "x": 575,
+    "y": 1,
+    "w": 82,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 95
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9789
+   },
+   "anchor": [
+    41.0,
+    93.0
+   ]
+  },
+  "cav_cataphract": {
+   "frame": {
+    "x": 743,
+    "y": 1,
+    "w": 90,
+    "h": 91
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 91
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 91
+   },
+   "pivot": {
+    "x": 0.4889,
+    "y": 0.967
+   },
+   "anchor": [
+    44.0,
+    88.0
+   ]
+  },
+  "cav_samurai": {
+   "frame": {
+    "x": 489,
+    "y": 1,
+    "w": 84,
+    "h": 97
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 97
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 97
+   },
+   "pivot": {
+    "x": 0.4702,
+    "y": 0.9691
+   },
+   "anchor": [
+    39.5,
+    94.0
+   ]
+  },
+  "war_elephant": {
+   "frame": {
+    "x": 77,
+    "y": 1,
+    "w": 109,
+    "h": 118
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 109,
+    "h": 118
+   },
+   "sourceSize": {
+    "w": 109,
+    "h": 118
+   },
+   "pivot": {
+    "x": 0.4862,
+    "y": 0.9746
+   },
+   "anchor": [
+    53.0,
+    115.0
+   ]
+  },
+  "war_chariot": {
+   "frame": {
+    "x": 356,
+    "y": 1,
+    "w": 131,
+    "h": 103
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 131,
+    "h": 103
+   },
+   "sourceSize": {
+    "w": 131,
+    "h": 103
+   },
+   "pivot": {
+    "x": 0.626,
+    "y": 0.9806
+   },
+   "anchor": [
+    82.0,
+    101.0
+   ]
+  },
+  "standard_bearer": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 74,
+    "h": 121
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 121
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 121
+   },
+   "pivot": {
+    "x": 0.3446,
+    "y": 0.9752
+   },
+   "anchor": [
+    25.5,
+    118.0
+   ]
+  },
+  "relic_bell_cart": {
+   "frame": {
+    "x": 188,
+    "y": 1,
+    "w": 95,
+    "h": 113
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 113
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 113
+   },
+   "pivot": {
+    "x": 0.5105,
+    "y": 0.9735
+   },
+   "anchor": [
+    48.5,
+    110.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "units_roster.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 256
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

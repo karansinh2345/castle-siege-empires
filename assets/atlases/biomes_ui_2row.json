@@ -1,0 +1,406 @@
+{
+ "frames": {
+  "biome_snow": {
+   "frame": {
+    "x": 929,
+    "y": 1,
+    "w": 67,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    21.0
+   ]
+  },
+  "biome_ice": {
+   "frame": {
+    "x": 135,
+    "y": 116,
+    "w": 67,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 41
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    20.5
+   ]
+  },
+  "biome_water": {
+   "frame": {
+    "x": 1,
+    "y": 116,
+    "w": 66,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.0,
+    21.0
+   ]
+  },
+  "biome_mountain": {
+   "frame": {
+    "x": 792,
+    "y": 1,
+    "w": 66,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.0,
+    24.0
+   ]
+  },
+  "biome_cliff": {
+   "frame": {
+    "x": 860,
+    "y": 1,
+    "w": 67,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    33.5,
+    24.0
+   ]
+  },
+  "biome_scorched": {
+   "frame": {
+    "x": 69,
+    "y": 116,
+    "w": 64,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    32.0,
+    21.0
+   ]
+  },
+  "icon_gold": {
+   "frame": {
+    "x": 479,
+    "y": 1,
+    "w": 95,
+    "h": 93
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 95,
+    "h": 93
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 93
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    47.5,
+    46.5
+   ]
+  },
+  "icon_wood": {
+   "frame": {
+    "x": 576,
+    "y": 1,
+    "w": 106,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 90
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    53.0,
+    45.0
+   ]
+  },
+  "icon_iron": {
+   "frame": {
+    "x": 684,
+    "y": 1,
+    "w": 106,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 86
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    53.0,
+    43.0
+   ]
+  },
+  "icon_food": {
+   "frame": {
+    "x": 97,
+    "y": 1,
+    "w": 89,
+    "h": 105
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 105
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 105
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    44.5,
+    52.5
+   ]
+  },
+  "icon_battle": {
+   "frame": {
+    "x": 277,
+    "y": 1,
+    "w": 96,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    48.0,
+    50.5
+   ]
+  },
+  "icon_castle": {
+   "frame": {
+    "x": 375,
+    "y": 1,
+    "w": 102,
+    "h": 101
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 101
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 101
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    51.0,
+    50.5
+   ]
+  },
+  "icon_bell": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 94,
+    "h": 111
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 111
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 111
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    47.0,
+    55.5
+   ]
+  },
+  "icon_shield": {
+   "frame": {
+    "x": 188,
+    "y": 1,
+    "w": 87,
+    "h": 105
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 87,
+    "h": 105
+   },
+   "sourceSize": {
+    "w": 87,
+    "h": 105
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "anchor": [
+    43.5,
+    52.5
+   ]
+  }
+ },
+ "meta": {
+  "image": "biomes_ui_2row.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 256
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

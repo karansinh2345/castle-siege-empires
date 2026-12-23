@@ -1,0 +1,238 @@
+{
+ "frames": {
+  "tower_spanish": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 76,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.5197,
+    "y": 0.9483
+   },
+   "anchor": [
+    39.5,
+    110.0
+   ]
+  },
+  "tower_english": {
+   "frame": {
+    "x": 79,
+    "y": 1,
+    "w": 72,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.4931,
+    "y": 0.9655
+   },
+   "anchor": [
+    35.5,
+    112.0
+   ]
+  },
+  "tower_roman": {
+   "frame": {
+    "x": 393,
+    "y": 1,
+    "w": 74,
+    "h": 111
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 111
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 111
+   },
+   "pivot": {
+    "x": 0.4932,
+    "y": 0.982
+   },
+   "anchor": [
+    36.5,
+    109.0
+   ]
+  },
+  "tower_persian": {
+   "frame": {
+    "x": 469,
+    "y": 1,
+    "w": 90,
+    "h": 111
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 111
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 111
+   },
+   "pivot": {
+    "x": 0.4944,
+    "y": 0.955
+   },
+   "anchor": [
+    44.5,
+    106.0
+   ]
+  },
+  "tower_egyptian": {
+   "frame": {
+    "x": 561,
+    "y": 1,
+    "w": 81,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.5617,
+    "y": 0.9904
+   },
+   "anchor": [
+    45.5,
+    103.0
+   ]
+  },
+  "tower_arab": {
+   "frame": {
+    "x": 227,
+    "y": 1,
+    "w": 73,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.4863,
+    "y": 0.9732
+   },
+   "anchor": [
+    35.5,
+    109.0
+   ]
+  },
+  "tower_indian": {
+   "frame": {
+    "x": 153,
+    "y": 1,
+    "w": 72,
+    "h": 113
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 113
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 113
+   },
+   "pivot": {
+    "x": 0.4236,
+    "y": 0.9823
+   },
+   "anchor": [
+    30.5,
+    111.0
+   ]
+  },
+  "tower_japanese": {
+   "frame": {
+    "x": 302,
+    "y": 1,
+    "w": 89,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.4719,
+    "y": 0.9821
+   },
+   "anchor": [
+    42.0,
+    110.0
+   ]
+  }
+ },
+ "meta": {
+  "image": "watchtowers_civ_4x2.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 128
+  },
+  "scale": "1",
+  "app": "tools/build-atlases.py"
+ }
+}

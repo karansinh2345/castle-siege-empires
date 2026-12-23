@@ -5,6 +5,7 @@
  *   Data/logic = scene.camp (Campaign, src/systems/campaign.js) + scene.sim (WorldSim). Trade: price hint (green = sasta/achha, red = mehnga), trend arrow (kal se), best sell nearby.
  * Naya screen: TABS mein entry + render_<tab>() + act() mein actions. CSS = campaign.css. */
 const GKCamp = (function () {
+  const GICON = { grain: 'icon_food', livestock: 'icon_food', raw: 'icon_wood', tools: 'icon_iron', arms: 'icon_battle', luxury: 'icon_gold' };   // trade goods -> UI atlas icons
   const S = { sc: null, tab: 'trade', sid: -1, root: null, body: null, prevTs: 1, msg: '', open: false, enc: null, hid: -1, defRes: null, siegeS: -1, capS: -1, storyK: 0 };
   const $ = id => document.getElementById(id);
   const TABS = [['trade', 'Trade'], ['recruit', 'Recruit'], ['quests', 'Quests'], ['party', 'Party'], ['journal', 'Journal'], ['factions', 'Factions'], ['system', 'Save / Settings']];
@@ -32,7 +33,7 @@ const GKCamp = (function () {
   function render() {
     const sc = S.sc, sim = sc.sim, camp = sc.camp, sid = S.sid, st = sid >= 0 ? sc.J.settlements[sid] : null, top = S.body.scrollTop;
     S.root.querySelector('.cp-title').textContent = st ? st.name : 'Party';
-    S.root.querySelector('.cp-gold').textContent = f0(sim.pGold[0]) + ' g';
+    S.root.querySelector('.cp-gold').innerHTML = GKAtlas.icon('biomes_ui_2row', 'icon_gold', 0.3) + f0(sim.pGold[0]) + ' g';   // icon_gold (UI atlas)
     S.root.querySelector('.cp-tabs').innerHTML = TABS.filter(t => (t[0] === 'journal' || t[0] === 'factions' || t[0] === 'system') ? !!(window.GKCampX && GKCampX[t[0]]) : (st ? true : (t[0] !== 'trade' && t[0] !== 'recruit' && t[0] !== 'quests')))   /* Journal/Factions tab tabhi jab Phase 4/5 register karein */.map(t => `<button class="gk-btn alt${t[0] === S.tab ? ' on' : ''}" data-tab="${t[0]}">${t[1]}</button>`).join('');
     S.root.querySelector('.cp-msg').textContent = S.msg;
     if (SPECIAL[S.tab]) S.root.querySelector('.cp-tabs').innerHTML = '';
@@ -45,7 +46,7 @@ const GKCamp = (function () {
     for (let g = 0; g < 6; g++) {
       const bp = camp.buyPrice(sid, g), sp = camp.sellPrice(sid, g), tr = sim.priceTrend(sid, g), baseP = G[g].base, have = Math.floor(camp.inv[g]), best = camp.bestSell(g, sid);
       const cls = bp < baseP * 0.9 ? 'good' : (bp > baseP * 1.1 ? 'bad' : ''), scls = sp > baseP * 1.05 ? 'good' : (sp < baseP * 0.85 ? 'bad' : '');
-      h += `<div class="cp-row"><div class="cp-main"><b>${G[g].name}</b> <span class="cp-p ${cls}">buy ${f1(bp)}${tr > 0 ? ' ▲' : (tr < 0 ? ' ▼' : '')}</span> <span class="cp-p ${scls}">sell ${f1(sp)}</span>
+      h += `<div class="cp-row"><div class="cp-main"><b>${GKAtlas.icon('biomes_ui_2row', GICON[G[g].id] || 'icon_gold', 0.26)}${G[g].name}</b> <span class="cp-p ${cls}">buy ${f1(bp)}${tr > 0 ? ' ▲' : (tr < 0 ? ' ▼' : '')}</span> <span class="cp-p ${scls}">sell ${f1(sp)}</span>
         <small>stock ${f0(sim.stock[sid * 6 + g])} &middot; you ${have}${best.s >= 0 && best.s !== sid ? ` &middot; best sell ${f1(best.price)} @ ${esc(sc.J.settlements[best.s].name)}` : ''}</small></div>
         <div class="cp-btns"><button class="gk-btn" data-act="buy" data-g="${g}" data-n="1">Buy 1</button><button class="gk-btn" data-act="buy" data-g="${g}" data-n="10">Buy 10</button>
         <button class="gk-btn alt" data-act="sell" data-g="${g}" data-n="1">Sell 1</button><button class="gk-btn alt" data-act="sell" data-g="${g}" data-n="999">Sell all</button></div></div>`;

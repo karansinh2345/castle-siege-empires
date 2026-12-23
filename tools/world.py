@@ -446,6 +446,14 @@ def _emblem(d, kind, cx, cy, emb, bg):
     elif kind == 'ankh':                                  # Egyptian: ankh
         d.ellipse([cx - 4, cy - 10, cx + 4, cy - 1], outline=emb, width=2)
         d.line([(cx, cy - 1), (cx, cy + 10)], fill=emb, width=2); d.line([(cx - 5, cy + 2), (cx + 5, cy + 2)], fill=emb, width=2)
+    elif kind == 'raven':                                 # NEW Vikings: raven (body + 2 wings + beak)
+        d.polygon([(cx - 1, cy - 2), (cx - 12, cy - 9), (cx - 9, cy - 1), (cx - 4, cy + 3)], fill=emb)
+        d.polygon([(cx + 1, cy - 2), (cx + 12, cy - 9), (cx + 9, cy - 1), (cx + 4, cy + 3)], fill=emb)
+        d.ellipse([cx - 3, cy - 3, cx + 3, cy + 8], fill=emb); d.ellipse([cx - 2, cy - 8, cx + 2, cy - 3], fill=emb)
+        d.polygon([(cx, cy - 7), (cx, cy - 4), (cx + 6, cy - 5)], fill=emb); d.line([(cx, cy + 8), (cx, cy + 11)], fill=emb, width=2)
+    elif kind == 'coin':                                  # NEW Xin: bronze coin (ring + square hole) = Xin-dynasty money
+        d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], outline=emb, width=2); d.rectangle([cx - 3, cy - 3, cx + 3, cy + 3], fill=bg, outline=emb, width=2)
+        d.line([(cx, cy - 9), (cx, cy - 5)], fill=emb, width=1); d.line([(cx, cy + 5), (cx, cy + 9)], fill=emb, width=1)
     elif kind == 'wingedsun':                             # Persian: winged sun
         for sg in (-1, 1):
             d.polygon([(cx + sg * 4, cy), (cx + sg * 9, cy - 5), (cx + sg * 9, cy - 1), (cx + sg * 7, cy + 1), (cx + sg * 4, cy + 3)], fill=emb)

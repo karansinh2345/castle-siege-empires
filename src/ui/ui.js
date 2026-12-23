@@ -6,8 +6,11 @@ const GKUI = (function () {
   const TEAM_COL = ['#e8c04a', '#e74c3c', '#3498db', '#2ecc71'];        // slot colours: player gold, others red/blue/green (minimap+bars)
   const ORDER_NAMES = ['Follow', 'Hold', 'Charge'], ORDER_SHORT = ['Fol', 'Hold', 'Chg'];
   const FORM_NAMES = ['Blob', 'Line', 'Shieldwall', 'Wedge'];             // index = BattleSim.C.FORM_*
-  const GROUPS = [['Q Infantry', 1], ['E Archers', 2], ['R Cavalry', 4], ['T All', 7]];   // [label, GRP_* mask] -- BattleSim.C.GRP_* se match
-  const CIVS = ['indian', 'arab', 'japanese', 'roman', 'english', 'spanish', 'egyptian', 'persian'];
+  /* atlas frame ko CSS sprite icon banao (HUD): sheet frame rect = ATLAS_MANIFEST[sheet].frames[name] {x,y,w,h}; s = scale */
+  function aIcon(sheet, name, s) { return window.GKAtlas ? GKAtlas.icon(sheet, name, s) : ''; }
+  function aIconOld(sheet, name, s) { const A = window.ATLAS_MANIFEST && window.ATLAS_MANIFEST[sheet], f = A && A.frames[name]; if (!f || f.x === undefined) return ''; return `<i class="gk-ic" style="width:${(f.w * s) | 0}px;height:${(f.h * s) | 0}px;background-image:url(${A.image});background-size:${(A.size[0] * s) | 0}px ${(A.size[1] * s) | 0}px;background-position:-${(f.x * s) | 0}px -${(f.y * s) | 0}px"></i>`; }
+  const GROUPS = [['Q Infantry', 1, 'inf_swordsman'], ['E Archers', 2, 'rng_hooded_archer'], ['R Cavalry', 4, 'cav_knight'], ['T All', 7, 'standard_bearer']];   // [label, GRP_* mask, squad-card icon (units_roster atlas)]   // [label, GRP_* mask] -- BattleSim.C.GRP_* se match
+  const CIVS = ['indian', 'arab', 'japanese', 'roman', 'english', 'spanish', 'egyptian', 'persian', 'vikings', 'xin'];   // NEW: vikings + xin (10 civs)
   const S = { scene: null, game: null, sel: 'spanish', joy: { active: false, x: 0, y: 0, run: false }, cache: {}, mini: null, mctx: null };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -59,7 +62,7 @@ const GKUI = (function () {
     const ll = el('div', 'gk-hide'); ll.id = 'gk-loclab'; document.body.appendChild(ll);
     // ---------- HUD ----------
     const hud = el('div', ''); hud.id = 'gk-hud'; hud.classList.add('gk-hide');
-    hud.innerHTML = `<div id="gk-teams"></div><canvas id="gk-mini" width="176" height="88"></canvas><div id="gk-cmdhp"></div>
+    hud.innerHTML = `<div id="gk-teams"></div><canvas id="gk-mini" width="176" height="88"></canvas><div id="gk-port"></div><div id="gk-cmdhp"></div>
       <div id="gk-orders"></div><div id="gk-groups"></div><div id="gk-forms"></div><div id="gk-topbtns"></div><div id="gk-toast"></div><div id="gk-perf" class="gk-hide"></div>`;
     document.body.appendChild(hud);
     // touch layer (battle + explore dono): joystick (left), RUN (right), TALK (explore, NPC paas ho tab), top: fullscreen + menu (explore)
@@ -71,8 +74,9 @@ const GKUI = (function () {
     const ow = $('gk-orders'); ORDER_NAMES.forEach((n, i) => { const b = el('button', 'gk-btn', `${i + 1} ${n}`); b.onclick = () => S.scene && S.scene._order(i); b.ontouchstart = e => { e.preventDefault(); S.scene && S.scene._order(i); }; ow.appendChild(b); });
     // group select + formation buttons (touch ke liye; keyboard Q/E/R/T, F same kaam karte hain). Tap = onclick + ontouchstart (orders jaisa, double-fire nahi).
     const tap = (parent, label, fn) => { const b = el('button', 'gk-btn', label); b.onclick = () => S.scene && fn(); b.ontouchstart = e => { e.preventDefault(); S.scene && fn(); }; parent.appendChild(b); };
-    GROUPS.forEach(g => tap($('gk-groups'), g[0], () => S.scene._selectGroup(g[1])));
+    GROUPS.forEach(g => tap($('gk-groups'), aIcon('units_roster', g[2], 0.22) + g[0], () => S.scene._selectGroup(g[1])));   // squad card = icon + label
     FORM_NAMES.forEach((n, f) => tap($('gk-forms'), (f === 0 ? 'F ' : '') + n, () => S.scene._setForm(f)));
+    const bell = el('button', 'gk-btn gold', '&#128276; Bell [B]'); bell.id = 'gk-bell'; bell.onclick = () => S.scene && S.scene.ringBell(); bell.ontouchstart = e => { e.preventDefault(); S.scene && S.scene.ringBell(); }; $('gk-forms').appendChild(bell);   // Relic bell button (sirf relic wali battle mein dikhta hai)
     const tb = $('gk-topbtns'); const pb = el('button', 'gk-btn alt', 'Pause'), mb = el('button', 'gk-btn alt', 'Menu'), fb = el('button', 'gk-btn alt', '&#9974; Full');
     pb.onclick = () => S.scene && S.scene.setPaused(!S.scene.paused); mb.onclick = toMenu; fb.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) fb.classList.add('gk-hide'); tb.append(pb, mb, fb);
     S.mini = $('gk-mini'); S.mctx = S.mini.getContext('2d');
@@ -113,8 +117,9 @@ const GKUI = (function () {
   function startBattle() {
     const rng = (() => { let a = (Date.now() ^ 0x5bd1e995) >>> 0; return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; })();
     const others = CIVS.filter(c => c !== S.sel); for (let i = others.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [others[i], others[j]] = [others[j], others[i]]; }
+    { const tm = /teams=([a-z+]+)/.exec(location.hash); if (tm) { const f = tm[1].split('+').filter(c => CIVS.indexOf(c) >= 0); for (let k = 0; k < 3 && k < f.length; k++) others[k] = f[k]; } }   // DEV: #battle,teams=english+roman+japanese = AI civs fix
     // team order: 0 = player (S), 1 = W, 2 = N, 3 = E
-    S.lastCfg = { civs: [S.sel, others[0], others[1], others[2]], army: +$('gk-army').value, quality: $('gk-qual').value, mapSize: 44, seed: (Date.now() & 0x7fffffff) };
+    S.lastCfg = { civs: [S.sel, others[0], others[1], others[2]], army: +$('gk-army').value, quality: $('gk-qual').value, mapSize: 72, seed: (Date.now() & 0x7fffffff), relic: true, arena: true, theme: ['grass', 'grass', 'snow', 'grass', 'scorched', 'grass'][(Date.now() >> 4) % 6] };   // GRAND ARENA 72x72 (pehle 44) + relic + walls/river/siege   // relic:true = Relic of Dawn bell cart (battle mode)
     hideMenu(); S.game.scene.start('BattleScene', S.lastCfg);
   }
   function startExplore() { hideMenu(); S.game.scene.start('GameScene'); }                // Open World (GameScene)
@@ -143,7 +148,9 @@ const GKUI = (function () {
   function toMenu() { if (S.scene) S.game.scene.stop('BattleScene'); if (S.world) S.game.scene.stop('GameScene'); if (S.game.scene.isActive('OverworldScene')) S.game.scene.stop('OverworldScene'); showMenu(); S.game.scene.start('MenuScene'); }
 
   function bindBattle(scene) {
-    S.scene = scene; S.cache = {}; $('gk-hud').classList.remove('gk-hide'); $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide');
+    S.scene = scene; S.cache = {}; $('gk-hud').classList.remove('gk-hide');
+    { const civ = scene.cfg.civs[0], p = $('gk-port'), mi = window.ASSET_MANIFEST.images['banner_' + civ];                      // commander portrait: Spanish = Pelayo (atlas), baaki = civ banner
+      p.innerHTML = civ === 'spanish' ? aIcon('villagers_animals_banners', 'pelayo_idle', 0.9) : (mi ? `<img src="${mi.path}" style="height:56px;image-rendering:pixelated">` : ''); p.title = civ === 'spanish' ? 'Pelayo' : 'Commander'; } $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide');
     showTouch(false); $('gk-act').classList.add('gk-hide');
     refreshControls(scene); update(scene);
   }
@@ -165,13 +172,15 @@ const GKUI = (function () {
   }
   function setPaused(p) { $('gk-pause').classList.toggle('gk-hide', !p); }
   function showPerf(v) { $('gk-perf').classList.toggle('gk-hide', !v); }
+  function bubble(who, text) { let b = $('gk-story'); if (!b) { b = el('div', 'gk-storybox'); b.id = 'gk-story'; document.body.appendChild(b); } b.innerHTML = `<b>${who}</b><span>${text.replace(/\n/g, '<br>')}</span><small>click / Space = skip</small>`; b.classList.add('show'); }   // story speech bubble (DOM, ek element)
+  function hideBubble() { const b = $('gk-story'); if (b) b.classList.remove('show'); }
   function toast(msg) { const t = $('gk-toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
 
   function update(scene) {                                  // ~4 Hz: HUD + minimap + perf
     const sim = scene.sim, R = window.ROSTER; if (!sim) return;
     const chips = $('gk-teams').children;
     for (let t = 0; t < 4; t++) {
-      const c = chips[t], nm = R[scene.cfg.civs[t]].name.replace(' Empire', '').replace(' Kingdom', '');
+      const c = chips[t], nm = scene._tn(t).replace(' Empire', '').replace(' Kingdom', '');
       setTxt(c.firstElementChild, `${t === 0 ? '★ ' : ''}${nm}  ⚔ ${sim.remaining(t)}`);
       const pct = Math.max(0, sim.keepHp[t] / sim.keepMax[t] * 100) | 0; const bar = c.lastElementChild.firstElementChild;
       if (bar._v !== pct) { bar.style.width = pct + '%'; bar._v = pct; } c.classList.toggle('dead', !sim.teamAlive[t]);
@@ -179,11 +188,19 @@ const GKUI = (function () {
     const k = sim.cmdId[0], cm = $('gk-cmdhp');
     setTxt(cm, k >= 0 ? `Commander ${Math.max(0, sim.hp[k] | 0)}/${sim.mhp[k] | 0}  |  ${FORM_NAMES[sim.formation[0]]}  |  Inf ${ORDER_SHORT[sim.ordR[0]]} Arc ${ORDER_SHORT[sim.ordR[1]]} Cav ${ORDER_SHORT[sim.ordR[2]]}` : `Commander down - respawn ${Math.max(0, sim.cmdT[0]) | 0}s`);   // ordR = per-group orders
     refreshControls(scene);                                 // safety net (4 Hz, change-only)
+    const bb = $('gk-bell'); if (bb) { const on = sim.relOn && sim.relAlive; bb.classList.toggle('gk-hide', !sim.relOn);
+      setTxt(bb, !sim.relOn ? '' : (!sim.relAlive ? 'Relic destroyed' : (sim.relOwner === 0 ? (sim.relCd > 0 ? 'Bell ' + Math.ceil(sim.relCd) + 's' : '\u{1F514} Ring Bell [B]') : (sim.relOwner < 0 ? 'Relic: capture it' : 'Relic: enemy held')))); bb.classList.toggle('on', on && sim.relOwner === 0 && sim.relCd <= 0); }
     // minimap (iso diamond)
     const g = S.mctx, W = 176, H = 88, N = scene.N; g.clearRect(0, 0, W, H);
     g.fillStyle = '#243d22'; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W, H / 2); g.lineTo(W / 2, H); g.lineTo(0, H / 2); g.closePath(); g.fill();
     const mx = (gx, gy) => W / 2 + (gx - gy) / N * (W / 2), my = (gx, gy) => (gx + gy) / (2 * N) * H;
+    if (sim.arena) {                                                                   // arena: nadi ring + 4 pul + plateau (minimap)
+      const c0 = N / 2; g.lineWidth = 3; g.strokeStyle = '#3a8fd0'; g.beginPath();
+      for (let a = 0; a <= 64; a++) { const an = a / 64 * 6.2832, gx = c0 + Math.cos(an) * 14, gy = c0 + Math.sin(an) * 14; if (a) g.lineTo(mx(gx, gy), my(gx, gy)); else g.moveTo(mx(gx, gy), my(gx, gy)); } g.stroke();
+      g.fillStyle = '#c8b27a'; for (let k = 0; k < 4; k++) { const an = 0.7854 + k * 1.5708, gx = c0 + Math.cos(an) * 14, gy = c0 + Math.sin(an) * 14; g.fillRect(mx(gx, gy) - 3, my(gx, gy) - 2, 6, 4); }
+    }
     for (let t = 0; t < 4; t++) { g.fillStyle = sim.teamAlive[t] ? TEAM_COL[t] : '#555'; g.fillRect(mx(sim.keepX[t], sim.keepY[t]) - 4, my(sim.keepX[t], sim.keepY[t]) - 3, 8, 6); }
+    if (sim.relOn && sim.relAlive) { g.fillStyle = sim.relOwner >= 0 ? TEAM_COL[sim.relOwner] : '#ffffff'; g.beginPath(); g.arc(mx(sim.relX, sim.relY), my(sim.relX, sim.relY), 4, 0, 6.2832); g.fill(); g.strokeStyle = '#000'; g.stroke(); }   // Relic marker
     for (let t = 0; t < 4; t++) { g.fillStyle = TEAM_COL[t]; for (let i = 0; i < sim.hi; i++) if (sim.alive[i] && sim.team[i] === t) g.fillRect(mx(sim.x[i], sim.y[i]) - 1, my(sim.x[i], sim.y[i]) - 1, sim.role[i] === 3 ? 3 : 2, sim.role[i] === 3 ? 3 : 2); }
     const pf = $('gk-perf');
     if (!pf.classList.contains('gk-hide')) {
@@ -202,7 +219,7 @@ const GKUI = (function () {
     row.append(a, b); r.appendChild(row); r.classList.remove('gk-hide');
   }
 
-  return { init, showLocation, hideLocation, startExplore, startCampaign, newCampaign, continueCampaign, refreshCampBtns, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, showResult, get joy() { return S.joy; } };
+  return { init, startBattle, showLocation, hideLocation, startExplore, startCampaign, newCampaign, continueCampaign, refreshCampBtns, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, bubble, hideBubble, showResult, get joy() { return S.joy; } };
 })();
 // end of ui.js -- naya HUD element: init() mein DOM, update() mein value. CSS = ui.css.
 // Update: group (Q/E/R/T) + formation (F) buttons; orderChanged -> refreshControls (selected-group aware).
