@@ -9,6 +9,7 @@ const GKCamp = (function () {
   const S = { sc: null, tab: 'trade', sid: -1, root: null, body: null, prevTs: 1, msg: '', open: false, enc: null, hid: -1, defRes: null, siegeS: -1, capS: -1, storyK: 0 };
   const $ = id => document.getElementById(id);
   const TABS = [['trade', 'Trade'], ['recruit', 'Recruit'], ['quests', 'Quests'], ['party', 'Party'], ['journal', 'Journal'], ['factions', 'Factions'], ['system', 'Save / Settings']];
+  const SPECIAL_TITLE = { enc: 'Encounter', defend: 'Village Raid', hideout: 'Bandit Hideout', siege: 'Siege', capture: 'Fief Captured', story: 'Story' };   // FIX: pehle in sab screens ka header 'Party' tha
   const SPECIAL = { enc: 1, defend: 1, hideout: 1, siege: 1, capture: 1, story: 1 };                            // modal screens bina tab bar ke
   const f0 = v => Math.round(v), f1 = v => (Math.round(v * 10) / 10).toFixed(1);
   const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -32,7 +33,7 @@ const GKCamp = (function () {
 
   function render() {
     const sc = S.sc, sim = sc.sim, camp = sc.camp, sid = S.sid, st = sid >= 0 ? sc.J.settlements[sid] : null, top = S.body.scrollTop;
-    S.root.querySelector('.cp-title').textContent = st ? st.name : 'Party';
+    S.root.querySelector('.cp-title').textContent = st ? st.name : (S.tab === 'enc' && S.enc && S.enc.i < 0 ? 'Result' : (S.tab === 'story' && sim.D.story[S.storyK] && sim.D.story[S.storyK].ch ? 'Chapter ' + sim.D.story[S.storyK].ch : (SPECIAL_TITLE[S.tab] || 'Party')));
     S.root.querySelector('.cp-gold').innerHTML = GKAtlas.icon('biomes_ui_2row', 'icon_gold', 0.3) + f0(sim.pGold[0]) + ' g';   // icon_gold (UI atlas)
     S.root.querySelector('.cp-tabs').innerHTML = TABS.filter(t => (t[0] === 'journal' || t[0] === 'factions' || t[0] === 'system') ? !!(window.GKCampX && GKCampX[t[0]]) : (st ? true : (t[0] !== 'trade' && t[0] !== 'recruit' && t[0] !== 'quests')))   /* Journal/Factions tab tabhi jab Phase 4/5 register karein */.map(t => `<button class="gk-btn alt${t[0] === S.tab ? ' on' : ''}" data-tab="${t[0]}">${t[1]}</button>`).join('');
     S.root.querySelector('.cp-msg').textContent = S.msg;

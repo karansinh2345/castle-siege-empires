@@ -250,7 +250,7 @@ class BattleScene extends Phaser.Scene {
     const sim = this.sim; this.relic = null;
     if (!this.textures.exists('badge')) { const g = this.make.graphics({ x: 0, y: 0, add: false }); g.fillStyle(0x000000, .6).fillCircle(4, 4, 4); g.fillStyle(0xff6040, 1).fillRect(3, 1, 2, 4).fillRect(3, 6, 2, 1); g.generateTexture('badge', 8, 8); g.destroy(); }
     this.badges = []; for (let i = 0; i < 40; i++) this.badges.push(this.add.image(0, 0, 'badge').setVisible(false).setDepth(1.9e6)); this.badgeShown = 0;
-    this.a16 = GKArt16.on ? GKArt16 : null; this.a16on = new Uint8Array(BattleSim.C.MAXU); this.a16f = new Array(BattleSim.C.MAXU).fill(''); this.a16tn = new Uint8Array(BattleSim.C.MAXU);   // GKArt16 state (slot-wise)
+    this.a16 = GKArt16.on ? GKArt16 : null; this.a16on = new Uint8Array(BattleSim.C.MAXU); this.a16f = new Array(BattleSim.C.MAXU).fill(''); this.a16tn = new Uint8Array(BattleSim.C.MAXU); this.a16cur = new Uint8Array(BattleSim.C.MAXU); this.a16hold = new Float32Array(BattleSim.C.MAXU);   // GKArt16 state (slot-wise)
     this.tintd = new Uint8Array(BattleSim.C.MAXU); this.engFrame = new Uint8Array(BattleSim.C.MAXU);
     this.heroOn = this.textures.exists('anim_infantry_4x6'); this.heroFrame = new Array(BattleSim.C.MAXU).fill(''); this.lastHp = new Float32Array(BattleSim.C.MAXU); this.hitT = new Float32Array(BattleSim.C.MAXU);
     this.heroCorpse = this.heroOn ? this.add.image(0, 0, 'anim_infantry_4x6', 'pelayo_defeat').setVisible(false).setDepth(2) : null;
@@ -356,7 +356,7 @@ class BattleScene extends Phaser.Scene {
         else { const c = this.corpses[this.corpseN++ % cap]; c.setTexture('corpse' + sim.evA[e]).setPosition(p.x, p.y - 2).setVisible(true); }
       } else if (sim.evT[e] === 3) {                       // Relic bell baji
         const tm = sim.evA[e]; this.events.emit('sfx', 'bell'); this.cameras.main.shake(180, 0.003);
-        GKUI.toast(tm === 0 ? 'The Bell of Dawn tolls! Allies rally, foes waver.' : 'A bell tolls - ' + this._tn(tm) + ' rally to the Relic!'); if (tm !== 0) GKMobile.vibrate(30);
+        GKUI.toast(tm === 0 ? 'The Bell of Dawn tolls! Allies rally, foes waver.' : 'A bell tolls - ' + this._tn(tm) + ' rallies to the Relic!'); if (tm !== 0) GKMobile.vibrate(30);
       } else if (sim.evT[e] === 4) {                       // Relic capture
         const tm = sim.evA[e]; this.events.emit('sfx', 'capture'); GKUI.toast(tm === 0 ? 'You hold the Relic of Dawn! (B = ring the bell)' : this._tn(tm) + ' seized the Relic of Dawn!'); if (tm === 0) GKMobile.vibrate([30, 30, 60]);
       } else if (sim.evT[e] === 5) {                       // Relic destroyed
@@ -434,7 +434,7 @@ class BattleScene extends Phaser.Scene {
         if (!this.tintd[i]) { s.setTint(0x8fa0d8); this.tintd[i] = 1; }
         if (bn < 40) { if (bn >= this.badgeShown) this.badges[bn].setVisible(true); this.badges[bn++].setPosition(px, py - (r === C.ROLE_CAV ? 46 : 38)); }
       } else if (this.tintd[i]) { s.clearTint(); this.tintd[i] = 0; }
-      { const ft = this.a16 && !a16 && r !== C.ROLE_SIEGE && !isHero ? this.a16.fallbackTint(t) : 0;                    // Hollow team ke voxel-fallback frames dark-purple (faction ek jaisi)
+      { const ft = this.a16 && !a16 && r !== C.ROLE_SIEGE && !isHero ? this.a16.fallbackTint(t, civs[t], r) : 0;                    // Hollow team ke voxel-fallback frames dark-purple (faction ek jaisi)
         if (ft && !sim.broken[i]) { s.setTint(ft); this.a16tn[i] = 1; } else if (this.a16tn[i] && !ft) { if (!a16) s.clearTint(); this.a16tn[i] = 0; } }
       if (t === 0 && r !== C.ROLE_CMD && (selMask & (1 << r)) && rn < 128) {         // selected group ke unit ke neeche ring (sirf visible units -> culling ke baad)
         if (rn >= this.ringShown) rings[rn].setVisible(true);

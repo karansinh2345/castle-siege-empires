@@ -15,7 +15,9 @@ window.game = new Phaser.Game({   // window.game = console se debug ke liye (gam
 GKUI.init(window.game);                           // DOM menu/HUD banao
 GKCamp.init();                                    // Campaign screens (Trade/Recruit/Party modal)
 GKOW.init(window.game);                           // Campaign overworld ka DOM HUD (minimap, clock, settlement menu)
-if (/#explore/.test(location.hash)) setTimeout(() => GKUI.startExplore(), 300);   // (Phaser boot sync ho sakta hai, isliye 'ready' event nahi -- thoda ruk ke)   // dev shortcut: index.html#explore = menu chhod ke seedha Open World
-if (/#campaign/.test(location.hash)) setTimeout(() => GKUI.startCampaign(), 300);   // dev shortcut: index.html#campaign@x,y,debug = menu chhod ke seedha Overworld (x,y = cell, debug = F3 overlay on)
-if (/#battle/.test(location.hash)) setTimeout(() => GKUI.startBattle(), 300);   // dev shortcut: index.html#battle = menu chhod ke seedha Battle (default Spanish vs random)
+/* DEV SHORTCUTS: scene tabhi start hota hai jab MenuScene.create() (showMenu) ho chuka ho -- warna menu overlay upar aa jaata tha (race: pehle fixed 300 ms timer). */
+function whenMenuReady(fn) { if (window.GKMenuReady) setTimeout(fn, 0); else window.addEventListener('gk-menu-ready', () => setTimeout(fn, 0), { once: true }); }
+if (/#explore/.test(location.hash)) whenMenuReady(() => GKUI.startExplore());   // dev shortcut: index.html#explore = menu chhod ke seedha Open World
+if (/#campaign/.test(location.hash)) whenMenuReady(() => GKUI.startCampaign());   // dev shortcut: index.html#campaign@x,y,debug = menu chhod ke seedha Overworld (x,y = cell, debug = F3 overlay on)
+if (/#battle/.test(location.hash)) whenMenuReady(() => GKUI.startBattle());   // dev shortcut: index.html#battle = menu chhod ke seedha Battle (default Spanish vs random)
 // end of main.js
