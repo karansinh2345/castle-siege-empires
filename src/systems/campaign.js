@@ -13,7 +13,7 @@
   'use strict';
   const SELL_SPREAD = 0.95, SLIP = 0.03, NG = 6;               // SELL_SPREAD/SLIP badlo to trading ka munafa badlega (bench-world "arbitrage" check dekho)
   class Campaign {
-    constructor(sim, roster) { this.sim = sim; this.D = sim.D; this.roster = roster || null; this.inv = new Float32Array(NG); this.stats = { traded: 0, profit: 0 }; this._ext && this._ext(); }
+    constructor(sim, roster) { this.sim = sim; this.D = sim.D; this.roster = roster || null; this.inv = new Float32Array(NG); this.stats = { traded: 0, profit: 0 }; this.regiment = { name: 'Asturia Levy', primary: '#8b1e1e', accent: '#e8c04a', emblem: 'cross' }; this._ext && this._ext(); }
 
     /* ---------- cargo ---------- */
     cargoWeight() { let w = 0; for (let g = 0; g < NG; g++) w += this.inv[g] * this.D.goods[g].w; return w; }

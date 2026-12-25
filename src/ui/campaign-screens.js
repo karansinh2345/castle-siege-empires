@@ -64,8 +64,9 @@ const GKCampX = (function () {
   /* ===== Phase 5 screens: Factions, Siege, Capture choice, Story, Fight button, result helper ===== */
   X.fightBtn = i => btn('enc_fight', 'Fight (battle)');
   X.factions = function (sc, sim, camp) {
-    const L = camp.factionList(), mine = sim.plFac < 8 ? sim.J.civs[sim.plFac].name : 'Independent (Pelayo\'s Banner)'; let fi = 0; for (let s = 0; s < sim.S; s++) if (sim.sOwner[s] === sim.plFac || sim.sOwner[s] === 9) if (sim.sOwner[s] !== sim.sOrig[s] || sim.sOwner[s] === 9) fi++;
-    let h = `<div class="cp-sub">You: <b>${esc(mine)}</b>${sim.plFac < 8 ? ' &middot; rank ' + esc(sim.rankName(sim.plFac)) : ''} &middot; fiefs ${fi} &middot; renown ${sim.plRenown | 0} (tier ${sim.pClan[0]}) &middot; favor ranks: 100 Vassal / 400 Warlord / 1000 King</div>`;
+    const reg = camp.regiment || CampaignSave.defaultReg();
+    const L = camp.factionList(), mine = sim.plFac < 8 ? sim.J.civs[sim.plFac].name : 'Independent (' + reg.name + ')'; let fi = 0; for (let s = 0; s < sim.S; s++) if (sim.sOwner[s] === sim.plFac || sim.sOwner[s] === 9) if (sim.sOwner[s] !== sim.sOrig[s] || sim.sOwner[s] === 9) fi++;
+    let h = `<div class="cp-sub"><span style="display:inline-block;width:12px;height:12px;background:${reg.primary};border:2px solid ${reg.accent};vertical-align:middle;margin-right:6px"></span>You: <b>${esc(mine)}</b>${sim.plFac < 8 ? ' &middot; rank ' + esc(sim.rankName(sim.plFac)) : ''} &middot; fiefs ${fi} &middot; renown ${sim.plRenown | 0} (tier ${sim.pClan[0]}) &middot; favor ranks: 100 Vassal / 400 Warlord / 1000 King</div>`;
     for (const o of L) h += `<div class="cp-row"><div class="cp-main"><b>${esc(o.name)}</b> <span class="cp-p ${o.rel < 0 ? 'bad' : (o.rel > 10 ? 'good' : '')}">relation ${o.rel > 0 ? '+' : ''}${o.rel}</span> <span class="cp-p">favor ${o.favor}${o.rank !== 'none' ? ' (' + esc(o.rank) + ')' : ''}</span>${o.mine ? ' <span class="cp-p good">your faction</span>' : ''}<small>${o.fiefs} settlements &middot; ${o.wars ? 'at war with ' + esc(o.wars) : 'at peace'}</small></div>
       <div class="cp-btns">${btn('f_gift', 'Gift 100g (+8 favor)', `data-f="${o.f}"`)}${o.canJoin ? btn('f_join', 'Join faction', `data-f="${o.f}"`) : ''}${o.mine ? btn('f_leave', 'Leave', `data-f="${o.f}"`, 'alt') : ''}${!o.mine ? btn('f_war', 'Declare war', `data-f="${o.f}"`, 'alt') : ''}</div></div>`;
     return h;
@@ -111,6 +112,9 @@ const GKCampX = (function () {
     const L = {}, nm = { auto: 'Autosave', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' }, S = GKMobile.settings; CampaignSave.list().forEach(m => { L[m.slot] = m; });
     let h = `<div class="cp-sub">Day ${sim.day + 1} &middot; autosave every game-day. Saves are small (~20 KB) and live in this browser.</div>`;
     for (const k of ['auto', '1', '2', '3']) { const m = L[k]; h += `<div class="cp-row"><div class="cp-main"><b>${nm[k]}</b><small>${m ? `Day ${m.day} &middot; ${m.gold} g &middot; ${m.size} men &middot; tier ${m.tier}` : 'empty'}</small></div><div class="cp-btns">${k !== 'auto' ? btn('sv_save', 'Save here', `data-k="${k}"`) : ''}${m ? btn('sv_load', 'Load', `data-k="${k}"`, 'alt') + btn('sv_del', 'Delete', `data-k="${k}"`, 'alt') : ''}</div></div>`; }
+    const reg = camp.regiment || CampaignSave.defaultReg();
+    h += `<div class="cp-row"><div class="cp-main"><b>Regiment Coat-of-Arms</b><small><span style="display:inline-block;width:12px;height:12px;background:${reg.primary};border:2px solid ${reg.accent};vertical-align:middle;margin-right:6px"></span>${esc(reg.name)} &middot; emblem: ${esc(reg.emblem)}</small></div>
+      <div class="cp-btns">${btn('reg_col', 'Cycle color', '', 'alt')}${btn('reg_emb', 'Cycle emblem', '', 'alt')}${btn('reg_name', 'Cycle title', '', 'alt')}</div></div>`;
     h += `<div class="cp-row"><div class="cp-main"><b>Settings</b><small>Sound ${S.sound ? 'on' : 'off'} &middot; haptics ${S.haptics ? 'on' : 'off'} &middot; battery saver ${S.saver ? 'on' : 'off'} &middot; default speed ${S.speed}x</small></div>
       <div class="cp-btns">${btn('set_sound', 'Sound', '', 'alt')}${btn('set_hap', 'Haptics', '', 'alt')}${btn('set_sav', 'Battery saver', '', 'alt')}${btn('set_spd', 'Default speed: ' + S.speed + 'x', '', 'alt')}${btn('tut_reset', 'Replay tips', '', 'alt')}${btn('to_menu', 'Main menu', '', 'alt')}</div></div>`;
     return h;
@@ -122,6 +126,9 @@ const GKCampX = (function () {
       case 'sv_save': { const r = sc.saveTo(d.k); return { ok: r.ok, msg: r.ok ? 'Saved to slot ' + d.k + ' (' + (r.bytes / 1024).toFixed(1) + ' KB)' : r.msg }; }
       case 'sv_load': { const o = CampaignSave.read(d.k); if (!o) return { ok: false, msg: 'That save is missing or corrupted' }; GKCamp.close(); sc._noSave = true; OverworldScene.SIM = null; OverworldScene.CAMP = null; OverworldScene.S = null; OverworldScene.pendingLoad = o; sc.scene.start('OverworldScene'); return null; }
       case 'sv_del': CampaignSave.remove(d.k); return { ok: true, msg: 'Deleted' };
+      case 'reg_col': { const pal = [['#8b1e1e', '#e8c04a'], ['#1f4b8c', '#e5e7eb'], ['#2d5a27', '#f0c850'], ['#4b286d', '#c9a227'], ['#333333', '#d97706']]; const r = sc.camp.regiment = CampaignSave.cleanReg(sc.camp.regiment); const idx = (pal.findIndex(p => p[0] === r.primary) + 1) % pal.length; r.primary = pal[idx][0]; r.accent = pal[idx][1]; return { ok: true, msg: 'Banner colors updated' }; }
+      case 'reg_emb': { const E = ['cross', 'spear', 'star', 'crown', 'shield']; const r = sc.camp.regiment = CampaignSave.cleanReg(sc.camp.regiment); r.emblem = E[(E.indexOf(r.emblem) + 1) % E.length]; return { ok: true, msg: 'Emblem: ' + r.emblem }; }
+      case 'reg_name': { const N = ['Asturia Levy', 'My General Guard', 'Borrowed Spear', 'Crossing Watch', 'Dawn Company']; const r = sc.camp.regiment = CampaignSave.cleanReg(sc.camp.regiment); r.name = N[(N.indexOf(r.name) + 1) % N.length]; return { ok: true, msg: 'Regiment: ' + r.name }; }
       case 'set_sound': S.sound = !S.sound; GKMobile.save(); return { ok: true, msg: 'Sound ' + (S.sound ? 'on' : 'off') };
       case 'set_hap': S.haptics = !S.haptics; GKMobile.save(); return { ok: true, msg: 'Haptics ' + (S.haptics ? 'on' : 'off') };
       case 'set_sav': S.saver = !S.saver; GKMobile.save(); GKMobile.applySaver(window.game); return { ok: true, msg: 'Battery saver ' + (S.saver ? 'on (30 fps)' : 'off') };

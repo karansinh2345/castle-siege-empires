@@ -102,6 +102,26 @@ const ws = wallSyncTest(); console.log(`wall<->pathfinding sync: ${ws.cells} wal
 if (ws.bad > 0 || ws.breached !== 16 || ws.ev !== 16 || aa.wbad > 0) bad = true;
 if (aa.hash !== ab.hash || aa.nan || aa.avg > 1 || aa.max > 8 || aa.time >= 420 || aa.inBlk > aa.chk * 0.0005 || aa.s[5] === 0 || aa.s[7] < 8 || aa.s[0] === 0) bad = true;
 
+// ---- ORDARA / MY GENERAL TACTICAL HOOKS (ammo/resupply, weather/mud, 5 war cries, merge, pike/feint, tacticalAI) ----
+function runTactical(seed) {
+  const s = new BattleSim({ seed, mapSize: 72, army: 60, roster: W.ROSTER, relic: true, arena: true, weather: C.WEATHER_RAIN, mud: true, tacticalAI: true, teams: civs.map((c, i) => ({ civ: c, human: i === 0 })) });
+  s.setFormation(0, C.FORM_PIKE);
+  for (let k = 0; k < 2400 && !s.over; k++) {
+    if (k === 100) s.useWarCry(0, C.CRY_FURY);
+    if (k === 200) s.useWarCry(0, C.CRY_COURAGE);
+    if (k === 300) s.useWarCry(0, C.CRY_STEADFAST);
+    if (k === 400) s.useWarCry(0, C.CRY_SWIFT);
+    if (k === 500) { s.useWarCry(0, C.CRY_TRUE_AIM); s.setFormation(0, C.FORM_FEINT); }
+    if (k === 600) s.mergeSquads(0);
+    s.step(); s.evN = 0; s.shN = 0;
+  }
+  let h = 0; for (let i = 0; i < s.hi; i++) if (s.alive[i]) h = (Math.imul(h, 31) + ((s.x[i] * 1000) | 0) + s.ammo[i]) | 0;
+  return { hash: h, resup: s.stat2[11], cries: s.stat2[12], merges: s.stat2[13], fires: s.stat2[14], ammo0: s.archerAmmoAvg(0), mudSum: s.mud.reduce((a, b) => a + b, 0) };
+}
+const ta = runTactical(11), tb = runTactical(11);
+console.log(`tactical (ordara): cries ${ta.cries} merges ${ta.merges} resupply ${ta.resup} fires ${ta.fires} mudSum ${ta.mudSum} avgAmmo0 ${ta.ammo0} | det=${ta.hash === tb.hash ? 'OK' : 'FAIL'}`);
+if (ta.hash !== tb.hash || ta.cries < 5 || ta.merges < 1 || ta.mudSum <= 0) bad = true;
+
 // ---- OPEN WORLD: map + NPC sim ----
 const ND = {}; new Function('window', fs.readFileSync(path.join(root, 'src/data/npc-data.js'), 'utf8'))(ND);
 const { WorldMap } = require(path.join(root, 'src/systems/world-map.js')), { NpcSim } = require(path.join(root, 'src/systems/npc-sim.js'));

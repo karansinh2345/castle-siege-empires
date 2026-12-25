@@ -138,7 +138,7 @@
         "v": 0
       },
       "title": "Last Stand",
-      "text": "The old Emperor of the Crossing is dead, and the eight empires of the Crown Basin hold only a brittle truce. Then, in one night, the Relic of Dawn - the war-bell whose toll turned enemy horses - is stolen from your fort, and a lie spreads that Spain broke the peace. You are Pelayo, a keeper with a crimson cape and nothing else. Gather a warband, earn a name, and hold what is yours."
+      "text": "The last Emperor of the Crossing has fallen, leaving the Crown Basin and its four regional fronts under a brittle truce. Under cover of dusk, the Relic of Dawn - the war-bell whose toll breaks enemy horse - is stolen from Asturia Regia, and a lie spreads that Spain broke the peace. You are Pelayo, a farmer's son and humble levy carrying a borrowed spear and a crimson cloak. Hold the gate, keep your camp supplied, rally your men with War Cries, and earn the right to be called My General."
     },
     {
       "ch": 2,
@@ -147,7 +147,7 @@
         "alt": 50
       },
       "title": "The Crossing",
-      "text": "At the Crossing the four roads meet, and the thieves' trail goes cold on its bridges. Merchants speak of riders who wore no empire's colours and paid in old coin. Your name now carries weight here: bargain, take work, and win your first friends among the English and the Romans."
+      "text": "Where the four roads meet across the mud-churned ford of the Crossing, the thieves' trail grows cold. Merchants whisper of riders flying no empire's coat-of-arms, paying in scarred imperial coin. Your borrowed spear carries weight now: trade, take contracts, merge weary squads, and win friends among the English and the Romans."
     },
     {
       "ch": 4,
@@ -156,7 +156,7 @@
         "alt": 350
       },
       "title": "The Bell's Song",
-      "text": "In the shadow of Hollow Vale you hear it, faint on the wind: the bell. The Hollow King took it, and the Vale is where he waits. A masked lord who wants the empires to bleed each other dry, he has been paying the bandits all along. Only a banner that all the empires follow could ever reach him."
+      "text": "Beyond the mist of Hollow Vale it rings, faint across the hills: the bell of Dawn. The Hollow King stole it to turn the empires against one another, financing bandits to bleed the Crown Basin dry. Only a general whom rival banners trust can march through the rain and silence him."
     },
     {
       "ch": 5,
@@ -166,7 +166,7 @@
         "fiefs": 3
       },
       "title": "Hollow Vale Siege",
-      "text": "Your banner flies over fiefs across the Crown Basin, and lords who once fought each other look to you. The road to Hollow Vale is open. March with the coalition, ring the Relic's bell over the field, and break the Hollow King's stronghold. (Besiege Hollow Vale to finish the story.)"
+      "text": "Your coat-of-arms flies over fiefs across the Crown Basin. Lords who once cursed your borrowed spear now salute you as My General. The road to Hollow Vale lies open: march with the coalition, protect your supply lines, ring the Relic's bell over the breached walls, and break the Hollow King's stronghold."
     },
     {
       "ch": 3,
@@ -176,7 +176,7 @@
         "alt": 45
       },
       "title": "Sands & Fire",
-      "text": "Word comes from the south and east: Persian elephants, Egyptian chariots, Arab camel-riders, fire arrows on the wind. The empires are arming faster than the truce can hold. Choose who you fight beside - a commander's reputation is the only wall a small banner has."
+      "text": "Dispatches ride hard from the eastern and southern fronts: Persian elephants, Egyptian chariots, Arab camel-riders, and burning arrows sweeping toward the supply camps. The empires arm faster than peace can hold. Stand firm in pike and shieldwall, manage every quiver, and prove a humble levy can out-think kings."
     }
   ],
   "player": {

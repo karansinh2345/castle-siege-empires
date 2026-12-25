@@ -22,6 +22,7 @@ class BattleScene extends Phaser.Scene {
     if (GKArt16.on) GKAtlas.load(this, GKArt16.sheets.concat(GKArt16.stripSheets(this.cfg.civs)));                          // 16-bit soldiers + registered multi-angle strips (art16=0 = off)
     if (this.cfg.civs.indexOf('spanish') >= 0) GKAtlas.load(this, ['anim_infantry_4x6']);          // HERO: Pelayo (Spanish commander) ke naye 16-bit frames (walk/attack/hit/defeat)
     const th = /theme=(\w+)/.exec(location.hash); this.theme = th ? th[1] : (this.cfg.theme || 'grass');                  // grass | snow | scorched (biome tiles)
+    const wm = /weather=(\d)/.exec(location.hash); this.initWeather = wm ? (+wm[1] & 3) : (this.cfg.weather !== undefined ? this.cfg.weather : (this.theme === 'snow' ? 2 : (this.theme === 'scorched' ? 3 : 0)));
     if (this.cfg.arena) { img('tree_2'); img('tree_3'); GKAtlas.load(this, ['forts_siege_2x5', 'fort_walls_4way_2x4', 'biomes_ui_2row', 'terrain_roads_paving_3x5'].concat(this.theme === 'snow' ? ['trees_foliage_2x5'] : [])); }   // Grand Arena: walls/siege engines, water/cliff tiles, bridge tile
     if (this.cfg.relic && !this.textures.exists('atlas_units')) this.load.atlas('atlas_units', 'assets/atlases/units_roster.png', 'assets/atlases/units_roster.json');   // Relic cart frame (units_roster atlas, ~0.3 MB GPU)
     civs.forEach(c => {
@@ -37,9 +38,9 @@ class BattleScene extends Phaser.Scene {
     this.N = N; Iso.setMap(N); this.ox = Iso.ox; this.oy = Iso.oy;
     this.sim = new BattleSim({ seed: cfg.seed, mapSize: N, army: cfg.army, armies: cfg.armies, roster: window.ROSTER,   // armies = Campaign 'Fight' (per-team size; 0 = team nahi) -- FIX: pehle cfg.armies sim tak pahunchta hi nahi tha
      
- relic: !!cfg.relic, arena: !!cfg.arena,                                                       // Relic of Dawn bell cart (sirf Battle mode; Campaign skirmish mein off)
+ relic: !!cfg.relic, arena: !!cfg.arena, weather: this.initWeather || 0, mud: true, tacticalAI: true,                 // Relic + arena + Ordara tactical hooks
       teams: cfg.civs.map((c, i) => ({ civ: c, human: i === 0 })) });
-    this.acc = 0; this.paused = false; this.lowQ = cfg.quality === 'low'; this.autoQ = cfg.quality === 'auto';
+    this.acc = 0; this.paused = false; this.speed = 1; this.panMode = false; this.panPtr = null; this.lowQ = cfg.quality === 'low'; this.autoQ = cfg.quality === 'auto';
     this.frameN = 0; this.fpsAcc = 0; this.fpsN = 0; this.simMs = 0; this.simMax = 0; this.showPerf = false; this.resultShown = false; this.visCount = 0;
     this.cameras.main.setBackgroundColor('#0e1a10');
     if (this.sim.arena) this._bakeGroundArena(); else this._bakeGround();
@@ -238,9 +239,9 @@ class BattleScene extends Phaser.Scene {
     const cfg = this.cfg, sim = this.sim; if (!cfg.arena || cfg.skirmish || window._gkIntroSeen || /ff=|focus=|zoom=/.test(location.hash)) return;
     window._gkIntroSeen = true; const cam = this.cameras.main, k = sim.cmdId[0];
     const pts = [this._scr(sim.relX, sim.relY), this._scr(sim.keepX[1], sim.keepY[1]), this._scr(sim.x[k], sim.y[k])], steps = [
-      ['Pelayo', 'The old Emperor is dead, and the Relic of Dawn is stolen from my fort.\nWhoever rings that bell rules the field.'],
-      ['The Hollow King', 'Let the empires bleed. Not one of them will ever see the Vale.\nTheir lie about Spain will do the rest.'],
-      ['Pelayo', 'Hold the bridges, break their walls, take the bell.\nStand with me - a commander belongs among his army.']];
+      ['Pelayo', 'The last Emperor is gone, and the Relic of Dawn was stolen from Asturia Regia.\nWith a borrowed spear, we hold the gate.'],
+      ['The Hollow King', 'Let the empires bleed in the mud. Not one of them will ever see the Vale.\nTheir lie about Spain will do the rest.'],
+      ['Pelayo', 'Guard our supply camp, watch the weather, hold the line.\nStand with me - they will call you My General.']];
     this.introOn = true; this.paused = true; let i = 0, tm = null; const end = () => { if (!this.introOn) return; this.introOn = false; this.paused = false; if (tm) tm.remove(); GKUI.hideBubble(); this.input.off('pointerdown', end); };
     const next = () => { if (!this.introOn) return; if (i >= steps.length) return end(); const s = steps[i], p = pts[i++]; cam.pan(p.x, p.y - 20, 900, 'Sine.easeInOut'); GKUI.bubble(s[0], s[1]); tm = this.time.addEvent({ delay: 3200, callback: next }); };
     this.input.once('pointerdown', end); this.input.keyboard.once('keydown-SPACE', end); this.input.keyboard.once('keydown-ENTER', end); next();
@@ -299,12 +300,54 @@ class BattleScene extends Phaser.Scene {
     kb.on('keydown-R', () => this._selectGroup(G.GRP_CAV)); kb.on('keydown-T', () => this._selectGroup(G.GRP_ALL));
     kb.on('keydown-F', () => this._setForm((this.sim.formation[0] + 1) % G.N_FORM));
     kb.on('keydown-B', () => this.ringBell());             // Relic bell (sirf jab cart tumhara ho)
+    kb.on('keydown-M', () => this.mergeSquads());          // Ordara: regiment merge
+    kb.on('keydown-C', () => this.recenter());             // snap camera back to commander
+    kb.on('keydown-G', () => this.triggerNextCry());       // quick war cry
     kb.on('keydown-F3', () => { this.showPerf = !this.showPerf; GKUI.showPerf(this.showPerf); });
     kb.on('keydown-P', () => this.setPaused(!this.paused)); kb.on('keydown-ESC', () => this.setPaused(!this.paused));
     kb.on('keydown-PLUS', () => this._zoomBy(.25)); kb.on('keydown-MINUS', () => this._zoomBy(-.25));
     kb.on('keydown-NUMPAD_ADD', () => this._zoomBy(.25)); kb.on('keydown-NUMPAD_SUBTRACT', () => this._zoomBy(-.25));
     this.input.on('wheel', (p, o, dx, dy) => this._zoomBy(dy < 0 ? .25 : -.25));
+    // Single-finger drag / scroll camera pan (outside joystick; two-finger = pinch zoom via GKMobile.attachPinch)
+    this.input.on('pointerdown', p => {
+      if (this.introOn) return;
+      if (this.input.pointer1.isDown && this.input.pointer2.isDown) { this.panPtr = null; return; }
+      this.panPtr = { id: p.id, x: p.x, y: p.y, moved: false };
+    });
+    this.input.on('pointermove', p => {
+      if (!p.isDown || !this.panPtr || p.id !== this.panPtr.id) return;
+      if (this.input.pointer1.isDown && this.input.pointer2.isDown) { this.panPtr = null; return; }
+      if (!this.panPtr.moved && Math.hypot(p.x - this.panPtr.x, p.y - this.panPtr.y) < 6) return;
+      this.panPtr.moved = true; this.panMode = true;
+      const cam = this.cameras.main;
+      cam.scrollX -= (p.x - p.prevPosition.x) / this.zoom;
+      cam.scrollY -= (p.y - p.prevPosition.y) / this.zoom;
+    });
+    this.input.on('pointerup', p => { if (this.panPtr && p.id === this.panPtr.id) this.panPtr = null; });
     GKMobile.attachPinch(this, () => this.zoom, z => this._setZoom(z));                   // MOBILE: do-ungli pinch, wheel jaisi 1..3 limit
+  }
+  recenter() { this.panMode = false; }
+  toggleSpeed() { this.speed = this.speed === 1 ? 2 : 1; GKUI.toast('Speed: ' + this.speed + 'x'); GKUI.refreshControls(this); }
+  mergeSquads() {
+    const s = this.sim; if (!s) return;
+    if (!s.mergeSquads(0)) GKUI.toast('Merge ready in ' + Math.ceil(s.mergeCd[0]) + 's');
+    else { GKMobile.vibrate(20); GKUI.toast('Regiments merged & rallied!'); }
+  }
+  useWarCry(idx) {
+    const s = this.sim; if (!s) return;
+    const names = ['Fury', 'Courage', 'Steadfast', 'Swift', 'True Aim'];
+    if (!s.useWarCry(0, idx)) GKUI.toast(names[idx] + ' ready in ' + Math.ceil(s.cryCd[idx]) + 's');
+    else { GKMobile.vibrate([20, 20, 35]); GKUI.toast('War Cry: ' + names[idx] + '!'); this.cameras.main.shake(120, 0.002); }
+  }
+  triggerNextCry() {
+    const s = this.sim; if (!s) return;
+    for (let k = 0; k < BattleSim.C.N_CRY; k++) if (s.cryCd[k] <= 0) return this.useWarCry(k);
+    GKUI.toast('All War Cries cooling down.');
+  }
+  cycleWeather() {
+    const s = this.sim; if (!s) return;
+    const wn = ['Clear', 'Rain', 'Snow', 'Dusk'], w = (s.weather + 1) & 3;
+    s.setWeather(w); GKUI.setWeather(w); GKUI.toast('Weather: ' + wn[w]);
   }
   _tn(t) { return (this.a16 && this.a16.teamName(t)) || window.ROSTER[this.cfg.civs[t]].name; }   // team ka naam (Hollow King override)
   ringBell() {                                             // HUD button + B key
@@ -327,9 +370,10 @@ class BattleScene extends Phaser.Scene {
     // input -> sim (screen direction -> ground axes)
     const k = this.keys; let sx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0), sy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
     const j = GKUI.joy; if (j.active) { sx = j.x; sy = j.y; }
+    if (sx !== 0 || sy !== 0) this.panMode = false;
     sim.setInput(0, sx + sy, sy - sx, k.SHIFT.isDown || j.run);
     if (!this.paused && !sim.over) {
-      this.acc += dtS; let n = 0; const t0 = performance.now();
+      this.acc += dtS * this.speed; let n = 0; const t0 = performance.now();
       while (this.acc >= SD && n < 3) { sim.step(); this.acc -= SD; n++; }
       if (n === 3) this.acc = 0;                           // bahut peeche = catch-up nahi (spiral of death se bachao)
       if (n) { const ms = performance.now() - t0; this.simMs = this.simMs * .9 + (ms / n) * .1; if (ms / n > this.simMax) this.simMax = ms / n; }
@@ -364,6 +408,11 @@ class BattleScene extends Phaser.Scene {
       } else if (sim.evT[e] === 6) {                       // wall/barricade breach
         this._breach(sim.evX[e] | 0, sim.evY[e] | 0); this.cameras.main.shake(120, 0.002);
         if (!this.breachToast || this.time.now - this.breachToast > 6000) { this.breachToast = this.time.now; GKUI.toast(sim.evA[e] === 0 ? 'Your wall is breached!' : 'A wall has been breached!'); }
+      } else if (sim.evT[e] === 8) {                       // supply camp burning
+        GKUI.toast(sim.evA[e] === 0 ? 'Supply camp burning! Resupply slowed.' : this._tn(sim.evA[e]) + ' supply camp is burning!');
+      } else if (sim.evT[e] === 9 && sim.evA[e] !== 0) {   // enemy war cry
+        const cn = ['Fury', 'Courage', 'Steadfast', 'Swift', 'True Aim'];
+        if (!this.cryToast || this.time.now - this.cryToast > 4000) { this.cryToast = this.time.now; GKUI.toast(this._tn(sim.evA[e]) + ' sounded ' + (cn[sim.evB[e]] || 'a War Cry') + '!'); }
       } else if (sim.evT[e] === 2) {
         const t = sim.evA[e]; if (t === 0) GKMobile.vibrate(200); this.keeps[t].setTint(0x444444); this.cameras.main.shake(250, 0.004);
         GKUI.toast(`${this._tn(t)} castle has fallen!`);
@@ -464,6 +513,7 @@ class BattleScene extends Phaser.Scene {
   }
 
   _camera(dt) {
+    if (this.panMode) return;                              // single-finger touch drag/pan active (snap back on move / C key)
     const sim = this.sim, cam = this.cameras.main; let gx, gy; const k = sim.cmdId[0];
     if (k >= 0) { gx = sim.x[k]; gy = sim.y[k]; } else { gx = sim.keepX[0]; gy = sim.keepY[0]; }
     if (this.focusRelic && sim.relOn) { gx = sim.relX; gy = sim.relY; }

@@ -5,13 +5,15 @@
 const GKUI = (function () {
   const TEAM_COL = ['#e8c04a', '#e74c3c', '#3498db', '#2ecc71'];        // slot colours: player gold, others red/blue/green (minimap+bars)
   const ORDER_NAMES = ['Follow', 'Hold', 'Charge'], ORDER_SHORT = ['Fol', 'Hold', 'Chg'];
-  const FORM_NAMES = ['Blob', 'Line', 'Shieldwall', 'Wedge'];             // index = BattleSim.C.FORM_*
+  const FORM_NAMES = ['Blob', 'Line', 'Shieldwall', 'Wedge', 'Pike', 'Feint'];             // index = BattleSim.C.FORM_*
+  const CRY_NAMES = ['Fury', 'Courage', 'Steadfast', 'Swift', 'True Aim'];
+  const WEATHER_NAMES = ['Clear', 'Rain', 'Snow', 'Dusk'];
   /* atlas frame ko CSS sprite icon banao (HUD): sheet frame rect = ATLAS_MANIFEST[sheet].frames[name] {x,y,w,h}; s = scale */
   function aIcon(sheet, name, s) { return window.GKAtlas ? GKAtlas.icon(sheet, name, s) : ''; }
   function aIconOld(sheet, name, s) { const A = window.ATLAS_MANIFEST && window.ATLAS_MANIFEST[sheet], f = A && A.frames[name]; if (!f || f.x === undefined) return ''; return `<i class="gk-ic" style="width:${(f.w * s) | 0}px;height:${(f.h * s) | 0}px;background-image:url(${A.image});background-size:${(A.size[0] * s) | 0}px ${(A.size[1] * s) | 0}px;background-position:-${(f.x * s) | 0}px -${(f.y * s) | 0}px"></i>`; }
   const GROUPS = [['Q Infantry', 1, 'inf_swordsman'], ['E Archers', 2, 'rng_hooded_archer'], ['R Cavalry', 4, 'cav_knight'], ['T All', 7, 'standard_bearer']];   // [label, GRP_* mask, squad-card icon (units_roster atlas)]   // [label, GRP_* mask] -- BattleSim.C.GRP_* se match
   const CIVS = ['indian', 'arab', 'japanese', 'roman', 'english', 'spanish', 'egyptian', 'persian', 'vikings', 'xin'];   // NEW: vikings + xin (10 civs)
-  const S = { scene: null, game: null, sel: 'spanish', joy: { active: false, x: 0, y: 0, run: false }, cache: {}, mini: null, mctx: null };
+  const S = { scene: null, game: null, sel: 'spanish', joy: { active: false, x: 0, y: 0, run: false }, joyForce: null, cache: {}, mini: null, mctx: null };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const setTxt = (node, v) => { if (node._v !== v) { node.textContent = v; node._v = v; } };   // sirf change par DOM likho
@@ -23,7 +25,7 @@ const GKUI = (function () {
     const menu = el('div', 'gk-overlay', ''); menu.id = 'gk-menu';
     const w = el('div', 'gk-card-wrap'); menu.appendChild(w);
     w.appendChild(el('div', 'gk-title', 'CASTLE SIEGE: EMPIRES'));
-    w.appendChild(el('div', 'gk-sub', 'Pelayo\'s Last Stand &mdash; pick your empire. Three rival empires will march on your castle.'));
+    w.appendChild(el('div', 'gk-sub', 'Pelayo\'s Last Stand &mdash; rise from humble levy with a borrowed spear to My General.'));
     const grid = el('div', 'gk-civs'); w.appendChild(grid);
     CIVS.forEach(c => {
       const card = el('div', 'gk-civ' + (c === S.sel ? ' sel' : ''), `<img src="${man.images['banner_' + c].path}" alt=""><b>${R[c].name.replace(' Empire', '').replace(' Kingdom', '')}</b><small>${R[c].tagline}</small>`);
@@ -52,7 +54,7 @@ const GKUI = (function () {
     const mm = el('div', 'gk-sub'); mm.id = 'gk-menumsg'; w.appendChild(mm); S.cbtn = { bCont, b3, bLoad };
     const dv = el('div', 'gk-row gk-dev'), dtg = el('button', 'gk-btn alt gk-small', 'Dev / Sandbox \u25BE'), dpn = el('div', 'gk-row gk-hide'), b2 = el('button', 'gk-btn alt gk-small', 'Explore Sandbox (old village)');
     b2.onclick = startExplore; dpn.appendChild(b2); dtg.onclick = () => { dpn.classList.toggle('gk-hide'); dtg.textContent = 'Dev / Sandbox ' + (dpn.classList.contains('gk-hide') ? '\u25BE' : '\u25B4'); }; dv.appendChild(dtg); w.appendChild(dv); w.appendChild(dpn);
-    w.appendChild(el('div', 'gk-sub gk-keys', 'WASD / joystick: move &nbsp;|&nbsp; Shift: run &nbsp;|&nbsp; 1 Follow &nbsp; 2 Hold &nbsp; 3 Charge &nbsp;|&nbsp; Q Infantry &nbsp; E Archers &nbsp; R Cavalry &nbsp; T All &nbsp;|&nbsp; F formation &nbsp;|&nbsp; P pause &nbsp;|&nbsp; F3 perf &nbsp;|&nbsp; Wheel: zoom'));
+    w.appendChild(el('div', 'gk-sub gk-keys', 'WASD / joystick: move &nbsp;|&nbsp; Drag: pan &nbsp;|&nbsp; 1-3 Orders &nbsp; Q/E/R/T Groups &nbsp; F Formation &nbsp; G War Cry &nbsp; M Merge &nbsp; C Center &nbsp; P Pause &nbsp; F3 Perf'));
     document.body.appendChild(menu); refreshCampBtns();
     // rotate hint (portrait + coarse par CSS se dikhta hai; "Play anyway" se band)
     const rot = el('div', 'gk-overlay', '<div class="gk-rotico">&#8635;</div><div class="gk-title">Rotate your phone</div><div class="gk-sub">Landscape mein khelna best hai</div>'); rot.id = 'gk-rotate';
@@ -61,14 +63,15 @@ const GKUI = (function () {
     const lb = el('div', 'gk-hide', '<div class="t"></div><div class="s"></div>'); lb.id = 'gk-locban'; document.body.appendChild(lb);
     const ll = el('div', 'gk-hide'); ll.id = 'gk-loclab'; document.body.appendChild(ll);
     // ---------- HUD ----------
+    const wx = el('div', ''); wx.id = 'gk-weather'; document.body.appendChild(wx);         // lightweight CSS weather tint (0 asset bloat)
     const hud = el('div', ''); hud.id = 'gk-hud'; hud.classList.add('gk-hide');
     hud.innerHTML = `<div id="gk-teams"></div><canvas id="gk-mini" width="176" height="88"></canvas><div id="gk-port"></div><div id="gk-cmdhp"></div>
-      <div id="gk-orders"></div><div id="gk-groups"></div><div id="gk-forms"></div><div id="gk-topbtns"></div><div id="gk-toast"></div><div id="gk-perf" class="gk-hide"></div>`;
+      <div id="gk-orders"></div><div id="gk-groups"></div><div id="gk-forms"></div><div id="gk-tac"></div><div id="gk-topbtns"></div><div id="gk-toast"></div><div id="gk-perf" class="gk-hide"></div>`;
     document.body.appendChild(hud);
     // touch layer (battle + explore dono): joystick (left), RUN (right), TALK (explore, NPC paas ho tab), top: fullscreen + menu (explore)
     const tc = el('div', 'gk-hide', `<div id="gk-pad" class="gk-hide"><div id="gk-joy"><i></i></div><div id="gk-act" class="gk-hide">TALK</div><div id="gk-run">RUN</div></div><div id="gk-xtop" class="gk-hide"></div>`); tc.id = 'gk-touch'; document.body.appendChild(tc);
-    const xt = $('gk-xtop'), xfs = el('button', 'gk-btn alt', '&#9974;'), xmn = el('button', 'gk-btn alt', 'Menu');
-    xfs.title = 'Fullscreen'; xfs.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) xfs.classList.add('gk-hide'); xmn.onclick = exitExplore; xt.append(xfs, xmn);
+    const xt = $('gk-xtop'), xj = el('button', 'gk-btn alt', 'Joy'), xfs = el('button', 'gk-btn alt', '&#9974;'), xmn = el('button', 'gk-btn alt', 'Menu');
+    xj.onclick = toggleJoy; xfs.title = 'Fullscreen'; xfs.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) xfs.classList.add('gk-hide'); xmn.onclick = exitExplore; xt.append(xj, xfs, xmn);
     const act = $('gk-act'); act.addEventListener('pointerdown', e => { e.preventDefault(); S.world && S.world._interact(); });
     const tw = $('gk-teams'); for (let t = 0; t < 4; t++) { const d = el('div', 'gk-team', '<span></span><div class="gk-bar"><i></i></div>'); d.style.setProperty('--c', TEAM_COL[t]); tw.appendChild(d); }
     const ow = $('gk-orders'); ORDER_NAMES.forEach((n, i) => { const b = el('button', 'gk-btn', `${i + 1} ${n}`); b.onclick = () => S.scene && S.scene._order(i); b.ontouchstart = e => { e.preventDefault(); S.scene && S.scene._order(i); }; ow.appendChild(b); });
@@ -77,18 +80,25 @@ const GKUI = (function () {
     GROUPS.forEach(g => tap($('gk-groups'), aIcon('units_roster', g[2], 0.22) + g[0], () => S.scene._selectGroup(g[1])));   // squad card = icon + label
     FORM_NAMES.forEach((n, f) => tap($('gk-forms'), (f === 0 ? 'F ' : '') + n, () => S.scene._setForm(f)));
     const bell = el('button', 'gk-btn gold', '&#128276; Bell [B]'); bell.id = 'gk-bell'; bell.onclick = () => S.scene && S.scene.ringBell(); bell.ontouchstart = e => { e.preventDefault(); S.scene && S.scene.ringBell(); }; $('gk-forms').appendChild(bell);   // Relic bell button (sirf relic wali battle mein dikhta hai)
-    const tb = $('gk-topbtns'); const pb = el('button', 'gk-btn alt', 'Pause'), mb = el('button', 'gk-btn alt', 'Menu'), fb = el('button', 'gk-btn alt', '&#9974; Full');
-    pb.onclick = () => S.scene && S.scene.setPaused(!S.scene.paused); mb.onclick = toMenu; fb.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) fb.classList.add('gk-hide'); tb.append(pb, mb, fb);
+    // Ordara / My General compact action bar: 5 War Cries + Merge
+    CRY_NAMES.forEach((n, idx) => tap($('gk-tac'), n, () => S.scene.useWarCry(idx)));
+    tap($('gk-tac'), 'Merge [M]', () => S.scene.mergeSquads());
+    const tb = $('gk-topbtns');
+    const pb = el('button', 'gk-btn alt', 'Pause'), spb = el('button', 'gk-btn alt', '1x'), jb = el('button', 'gk-btn alt', 'Joy'), wb = el('button', 'gk-btn alt', 'Wx'), mb = el('button', 'gk-btn alt', 'Menu'), fb = el('button', 'gk-btn alt', '&#9974; Full');
+    pb.onclick = () => S.scene && S.scene.setPaused(!S.scene.paused);
+    spb.id = 'gk-spdbtn'; spb.onclick = () => S.scene && S.scene.toggleSpeed();
+    jb.onclick = toggleJoy; wb.title = 'Cycle Weather'; wb.onclick = () => S.scene && S.scene.cycleWeather();
+    mb.onclick = toMenu; fb.onclick = GKMobile.toggleFullscreen; if (!GKMobile.fsSupported) fb.classList.add('gk-hide'); tb.append(pb, spb, jb, wb, mb, fb);
     S.mini = $('gk-mini'); S.mctx = S.mini.getContext('2d');
-    // joystick (pointer events -> touch + mouse)
+    // joystick (pointer events -> touch + mouse; stopPropagation prevents canvas drag-pan conflict)
     const joy = $('gk-joy'), knob = joy.firstElementChild; let pid = -1;
     const mv = e => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = e.clientX - cx, dy = e.clientY - cy; const L = Math.hypot(dx, dy), M = r.width / 2;
       if (L > M) { dx *= M / L; dy *= M / L; } S.joy.x = dx / M; S.joy.y = dy / M; S.joy.active = L > 8; knob.style.transform = `translate(${dx}px,${dy}px)`; };
-    joy.addEventListener('pointerdown', e => { pid = e.pointerId; joy.setPointerCapture(pid); mv(e); });
-    joy.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); });
+    joy.addEventListener('pointerdown', e => { e.stopPropagation(); pid = e.pointerId; joy.setPointerCapture(pid); mv(e); });
+    joy.addEventListener('pointermove', e => { if (e.pointerId === pid) { e.stopPropagation(); mv(e); } });
     const up = e => { if (e.pointerId === pid) { pid = -1; S.joy.active = false; S.joy.x = S.joy.y = 0; knob.style.transform = ''; } };
     joy.addEventListener('pointerup', up); joy.addEventListener('pointercancel', up);
-    const run = $('gk-run'); run.addEventListener('pointerdown', e => { run.setPointerCapture(e.pointerId); S.joy.run = true; }); run.addEventListener('pointerup', () => { S.joy.run = false; }); run.addEventListener('pointercancel', () => { S.joy.run = false; });   // capture: ungli bahar phisle to RUN atke nahi
+    const run = $('gk-run'); run.addEventListener('pointerdown', e => { e.stopPropagation(); run.setPointerCapture(e.pointerId); S.joy.run = true; }); run.addEventListener('pointerup', () => { S.joy.run = false; }); run.addEventListener('pointercancel', () => { S.joy.run = false; });   // capture: ungli bahar phisle to RUN atke nahi
     // MOBILE: tab/app background -> battle auto-pause + joystick/RUN reset (ungli "atki" na rahe); audio unlock pehle touch par; fps saver; service worker
     GKMobile.onHidden(() => { resetJoy(); if (S.scene && !S.scene.paused && !S.scene.sim.over) S.scene.setPaused(true); });
     GKMobile.unlockAudio(S.game); GKMobile.applySaver(S.game); GKMobile.registerSW();
@@ -147,16 +157,20 @@ const GKUI = (function () {
   function showMenu() { refreshCampBtns(); $('gk-menu').classList.remove('gk-hide'); $('gk-hud').classList.add('gk-hide'); $('gk-touch').classList.add('gk-hide'); resetJoy(); $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide'); document.getElementById('hud').style.display = 'none'; }
   function toMenu() { if (S.scene) S.game.scene.stop('BattleScene'); if (S.world) S.game.scene.stop('GameScene'); if (S.game.scene.isActive('OverworldScene')) S.game.scene.stop('OverworldScene'); showMenu(); S.game.scene.start('MenuScene'); }
 
+  function setWeather(w) { const el = $('gk-weather'); if (el) el.className = w ? ('wx-' + w) : ''; }
+  function joyVisible() { return S.joyForce !== null ? S.joyForce : isTouch(); }
+  function toggleJoy() { S.joyForce = !joyVisible(); $('gk-pad').classList.toggle('gk-hide', !S.joyForce); }
   function bindBattle(scene) {
     S.scene = scene; S.cache = {}; $('gk-hud').classList.remove('gk-hide');
     { const civ = scene.cfg.civs[0], p = $('gk-port'), mi = window.ASSET_MANIFEST.images['banner_' + civ];                      // commander portrait: Spanish = Pelayo (atlas), baaki = civ banner
       p.innerHTML = civ === 'spanish' ? aIcon('villagers_animals_banners', 'pelayo_idle', 0.9) : (mi ? `<img src="${mi.path}" style="height:56px;image-rendering:pixelated">` : ''); p.title = civ === 'spanish' ? 'Pelayo' : 'Commander'; } $('gk-result').classList.add('gk-hide'); $('gk-pause').classList.add('gk-hide');
+    setWeather(scene.sim ? scene.sim.weather : 0);
     showTouch(false); $('gk-act').classList.add('gk-hide');
     refreshControls(scene); update(scene);
   }
-  function unbindBattle() { S.scene = null; resetJoy(); $('gk-hud').classList.add('gk-hide'); $('gk-touch').classList.add('gk-hide'); }
-  /* touch layer: pad (joystick/RUN/TALK) sirf pointer:coarse par; xtop (fullscreen+menu) sirf explore mein (battle ke apne top buttons hain) */
-  function showTouch(explore) { $('gk-touch').classList.remove('gk-hide'); $('gk-pad').classList.toggle('gk-hide', !isTouch()); $('gk-xtop').classList.toggle('gk-hide', !explore); }
+  function unbindBattle() { S.scene = null; resetJoy(); setWeather(0); $('gk-hud').classList.add('gk-hide'); $('gk-touch').classList.add('gk-hide'); }
+  /* touch layer: pad (joystick/RUN/TALK) auto-shown on pointer:coarse OR toggled on via Joy button */
+  function showTouch(explore) { $('gk-touch').classList.remove('gk-hide'); $('gk-pad').classList.toggle('gk-hide', !joyVisible()); $('gk-xtop').classList.toggle('gk-hide', !explore); }
   function bindExplore(scene) { S.world = scene; S.cache.act = -1; showTouch(true); $('gk-xtop').lastElementChild.textContent = scene.ret ? 'Exit' : 'Menu'; }
   function unbindExplore() { S.world = null; resetJoy(); $('gk-touch').classList.add('gk-hide'); $('gk-act').classList.add('gk-hide'); S.cache.act = -1; }
   function setInteract(v) { if (S.cache.act === v) return; S.cache.act = v; $('gk-act').classList.toggle('gk-hide', !v); if (v) GKMobile.vibrate(8); }    // change-only DOM write
@@ -166,9 +180,10 @@ const GKUI = (function () {
     const sim = scene.sim; if (!sim) return;
     const m = sim.selMask[0], f = sim.formation[0], o = sim.selOrder(0), key = m | (f << 3) | ((o + 1) << 5);
     if (S.cache.ctl === key) return; S.cache.ctl = key;
+    const spb = $('gk-spdbtn'); if (spb) setTxt(spb, (scene.speed || 1) + 'x');
     [...$('gk-orders').children].forEach((b, i) => b.classList.toggle('on', i === o));
     [...$('gk-groups').children].forEach((b, i) => b.classList.toggle('on', m === GROUPS[i][1]));
-    [...$('gk-forms').children].forEach((b, i) => b.classList.toggle('on', i === f));
+    [...$('gk-forms').children].forEach((b, i) => { if (i < FORM_NAMES.length) b.classList.toggle('on', i === f); });
   }
   function setPaused(p) { $('gk-pause').classList.toggle('gk-hide', !p); }
   function showPerf(v) { $('gk-perf').classList.toggle('gk-hide', !v); }
@@ -186,7 +201,18 @@ const GKUI = (function () {
       if (bar._v !== pct) { bar.style.width = pct + '%'; bar._v = pct; } c.classList.toggle('dead', !sim.teamAlive[t]);
     }
     const k = sim.cmdId[0], cm = $('gk-cmdhp');
-    setTxt(cm, k >= 0 ? `Commander ${Math.max(0, sim.hp[k] | 0)}/${sim.mhp[k] | 0}  |  ${FORM_NAMES[sim.formation[0]]}  |  Inf ${ORDER_SHORT[sim.ordR[0]]} Arc ${ORDER_SHORT[sim.ordR[1]]} Cav ${ORDER_SHORT[sim.ordR[2]]}` : `Commander down - respawn ${Math.max(0, sim.cmdT[0]) | 0}s`);   // ordR = per-group orders
+    const campTxt = sim.campFire[0] ? ' | Camp FIRE' : '';
+    setTxt(cm, k >= 0 ? `Cmd ${Math.max(0, sim.hp[k] | 0)}/${sim.mhp[k] | 0} | ${FORM_NAMES[sim.formation[0]]} | ${WEATHER_NAMES[sim.weather]} | Am ${sim.archerAmmoAvg(0)}${campTxt}` : `Commander down - ${Math.max(0, sim.cmdT[0]) | 0}s`);
+    const tac = $('gk-tac'); if (tac) {
+      const btns = tac.children;
+      for (let i = 0; i < CRY_NAMES.length; i++) {
+        const cd = sim.cryCd[i], on = sim.cryT[i] > 0;
+        setTxt(btns[i], cd > 0 ? `${CRY_NAMES[i]} ${Math.ceil(cd)}s` : CRY_NAMES[i]);
+        btns[i].classList.toggle('on', on);
+      }
+      const mc = sim.mergeCd[0];
+      setTxt(btns[CRY_NAMES.length], mc > 0 ? `Merge ${Math.ceil(mc)}s` : 'Merge [M]');
+    }
     refreshControls(scene);                                 // safety net (4 Hz, change-only)
     const bb = $('gk-bell'); if (bb) { const on = sim.relOn && sim.relAlive; bb.classList.toggle('gk-hide', !sim.relOn);
       setTxt(bb, !sim.relOn ? '' : (!sim.relAlive ? 'Relic destroyed' : (sim.relOwner === 0 ? (sim.relCd > 0 ? 'Bell ' + Math.ceil(sim.relCd) + 's' : '\u{1F514} Ring Bell [B]') : (sim.relOwner < 0 ? 'Relic: capture it' : 'Relic: enemy held')))); bb.classList.toggle('on', on && sim.relOwner === 0 && sim.relCd <= 0); }
@@ -219,7 +245,7 @@ const GKUI = (function () {
     row.append(a, b); r.appendChild(row); r.classList.remove('gk-hide');
   }
 
-  return { init, startBattle, showLocation, hideLocation, startExplore, startCampaign, newCampaign, continueCampaign, refreshCampBtns, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, bubble, hideBubble, showResult, get joy() { return S.joy; } };
+  return { init, startBattle, showLocation, hideLocation, startExplore, startCampaign, newCampaign, continueCampaign, refreshCampBtns, exitExplore, toMenu, showMenu, bindBattle, unbindBattle, bindExplore, unbindExplore, setInteract, setWeather, toggleJoy, update, refreshControls, FORM_NAMES, setPaused, showPerf, toast, bubble, hideBubble, showResult, get joy() { return S.joy; } };
 })();
 // end of ui.js -- naya HUD element: init() mein DOM, update() mein value. CSS = ui.css.
 // Update: group (Q/E/R/T) + formation (F) buttons; orderChanged -> refreshControls (selected-group aware).

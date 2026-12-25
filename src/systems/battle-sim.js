@@ -22,8 +22,15 @@
   const SPAWN_EVERY = 6.0, SQUAD = 8, INITIAL_FRAC = 0.6, CMD_RESPAWN = 10;
   const TAU4 = Math.PI / 4;
   // ---- formations + group select (human team only; bots ab bhi blob/objective) ----
-  const FORM_BLOB = 0, FORM_LINE = 1, FORM_WALL = 2, FORM_WEDGE = 3, N_FORM = 4;
+  const FORM_BLOB = 0, FORM_LINE = 1, FORM_WALL = 2, FORM_WEDGE = 3, FORM_PIKE = 4, FORM_FEINT = 5, N_FORM = 6;
   const GRP_INF = 1, GRP_RNG = 2, GRP_CAV = 4, GRP_ALL = 7;     // bitmask: bit r = role r (INF=0, RNG=1, CAV=2) -> (1 << role)
+  // ---- Ordara / My General tactical hooks (lite, pure deterministic, zero alloc) ----
+  const ARCHER_AMMO = 24, CAMP_HP = 260, CAMP_R2 = 6.76, SUP_EVERY = 4.0, SUP_AMT = 8, MERGE_CD = 14;
+  const WEATHER_CLEAR = 0, WEATHER_RAIN = 1, WEATHER_SNOW = 2, WEATHER_DUSK = 3;
+  const WEATHER_MISS = [0.15, 0.24, 0.22, 0.20], WEATHER_SPD = [1.0, 0.94, 0.90, 0.97];
+  const CRY_FURY = 0, CRY_COURAGE = 1, CRY_STEADFAST = 2, CRY_SWIFT = 3, CRY_TRUE_AIM = 4, N_CRY = 5;
+  const CRY_CD = [22, 20, 24, 22, 26], CRY_DUR = [8, 0, 8, 8, 8];
+  const EV_MERGE = 7, EV_CAMP_FIRE = 8, EV_CRY = 9;
   // Shieldwall ability = data/civilizations-data.json -> abilityCatalog.shieldwallFormation ke params (roster.js mein catalog nahi aata,
   // isliye yahan mirror hai -- JSON badlo to yeh do numbers bhi badlo). 0.4 = ranged damage 40% kam; 81 = commander se 9 tiles^2 ke andar.
   const SHIELDWALL_RANGED_DR = 0.4, SHIELDWALL_BIND_R2 = 81;
@@ -94,8 +101,12 @@
       // ---- morale (per unit) + relic (NEW; cfg.relic = true par hi cart aata hai -- Campaign skirmish mein off) ----
       this.morale = new Float32Array(n).fill(MORALE0); this.broken = new Uint8Array(n); this.buffT = new Float32Array(n);
       this.relOn = !!cfg.relic; this.relAlive = this.relOn ? 1 : 0; this.relX = N / 2; this.relY = N / 2; this.relHp = this.relMax = RELIC_HP;
-      this.stat2 = new Int32Array(12); this.lsT = new Float32Array(4);                                      // bench/debug counters: [captures, rings, destroyed, breaks, recoveries]
+      this.stat2 = new Int32Array(16); this.lsT = new Float32Array(4);                                      // bench/debug counters: [0..10 existing, 11=resupply, 12=cries, 13=merges, 14=campFires]
       this.relOwner = -1; this.relCand = -1; this.relProg = 0; this.relCd = 0; this.relPulse = 0; this.relCnt = new Int16Array(4);
+      // ---- Ordara / My General hooks: ammo/supply camp, weather/mud, war cries, merge ----
+      this.ammo = new Int16Array(n); this.campX = z4(); this.campY = z4(); this.campHp = z4(); this.campMax = z4(); this.campFire = new Uint8Array(4); this.supT = z4();
+      this.weather = (cfg.weather !== undefined) ? (cfg.weather & 3) : WEATHER_CLEAR; this.mudOn = cfg.mud !== false; this.mud = new Uint8Array(this.mudOn ? N * N : 1);
+      this.cryCd = new Float32Array(4 * N_CRY); this.cryT = new Float32Array(4 * N_CRY); this.mergeCd = z4(); this.aiTacT = z4(); this.tacticalAI = !!cfg.tacticalAI;
       // ---- arena terrain (cfg.arena): blk = rok (1 = band), ter = kind, wallHp/wallOwner, 5 flow fields (4 team objective + 1 human-commander), engines ----
       this.arena = !!cfg.arena; this.nTree = 0; this.treeX = new Int16Array(160); this.treeY = new Int16Array(160); this.nBarr = 0; this.barrX = new Int16Array(24); this.barrY = new Int16Array(24);
       this.blk = new Uint8Array(N * N); this.ter = new Uint8Array(N * N); this.wallHp = new Float32Array(this.arena ? N * N : 1); this.wallOwner = new Uint8Array(this.arena ? N * N : 1);
@@ -122,6 +133,7 @@
         this.rallyX[t] = kx + ux * 6.5; this.rallyY[t] = ky + uy * 6.5;
         this.towX[t * 2] = kx + ux * 3.2 - uy * 3.4; this.towY[t * 2] = ky + uy * 3.2 + ux * 3.4;     // 2 gate towers
         this.towX[t * 2 + 1] = kx + ux * 3.2 + uy * 3.4; this.towY[t * 2 + 1] = ky + uy * 3.2 - ux * 3.4;
+        this.campX[t] = kx + ux * 4.2; this.campY[t] = ky + uy * 4.2; this.campHp[t] = this.campMax[t] = CAMP_HP; this.campFire[t] = 0; this.supT[t] = SUP_EVERY * (0.5 + 0.1 * t); this.aiTacT[t] = 6 + t * 2;
         // stats
         const roles = R.roles;
         for (let r = 0; r < 3; r++) {
@@ -156,7 +168,7 @@
       this.alive[i] = 1; this.team[i] = t; this.role[i] = r; this.x[i] = this.px[i] = x; this.y[i] = this.py[i] = y;
       this.hp[i] = this.mhp[i] = this.stat[o]; this.cd[i] = this.rng() * 0.5; this.atkAnim[i] = 0; this.animT[i] = this.rng();
       this.chg[i] = 0; this.state[i] = ST_IDLE; this.target[i] = -1; this.slot[i] = this.slotCtr[t]++ & 127;
-      this.morale[i] = MORALE0; this.broken[i] = 0; this.buffT[i] = 0;
+      this.morale[i] = MORALE0; this.broken[i] = 0; this.buffT[i] = 0; this.ammo[i] = r === ROLE_RNG ? ARCHER_AMMO : 0;
       this._setDir(i, this.fx[t], this.fy[t]);
       if (i >= this.hi) this.hi = i + 1;
       this.field[t]++;
@@ -199,6 +211,7 @@
       this.alive[i] = 0; this.field[t]--; this.lost[t]++; if (this.role[i] === ROLE_SIEGE) { this.engN[t]--; this.stat2[9]++; this._unladder(i); }
       if (by >= 0) { this.kills[this.team[by]]++; const mb = this.morale[by] + 4; this.morale[by] = mb > 100 ? 100 : mb; }
       this._ev(1, this.x[i], this.y[i], t, this.role[i]);
+      this._churnMud(this.x[i], this.y[i], 45);
       this._shock(i, t);                                                   // paas ke saathiyon ka morale -5
       if (this.cmdId[t] === i) { this.cmdId[t] = -1; this.cmdT[t] = CMD_RESPAWN; }
       this.target[i] = -1; this.free[this.nFree++] = i;
@@ -216,7 +229,10 @@
     }
     /* damage apply (ek jagah): buff = -20% damage, hit = morale loss (max HP ka %: poori HP ka 50% = -60 morale), phir maut check. j alive hona chahiye. */
     _hurt(j, dmg, by) {
+      const jt = this.team[j], cb = jt * N_CRY;
       if (this.buffT[j] > 0) dmg *= 1 - BUFF_DR;
+      if (this.cryT[cb + CRY_STEADFAST] > 0) dmg *= 0.85;
+      if (this.cryT[cb + CRY_FURY] > 0) dmg *= 1.05;
       const f = dmg / this.mhp[j]; this.hp[j] -= dmg; this.morale[j] -= (f > 0.5 ? 0.5 : f) * MORALE_HIT_K;
       if (this.hp[j] <= 0) this._kill(j, by);
     }
@@ -308,6 +324,7 @@
       for (let i = 0; i < hi; i++) if (al[i]) this._act(i, dt);
       this._moveAndSeparate(dt);
       this._turrets(dt);
+      this._tacticalStep(dt);
       if (this.relOn) this._relicStep(dt);
       this._spawning(dt);
       this._checkEnd();
@@ -321,7 +338,12 @@
       if (r === ROLE_SIEGE) { this._actEngine(i, t, dt); return; }       // siege engine: alag AI (morale/orders nahi)
       this._moraleTick(i, t, r, dt);                                  // morale regen/break/recover
       if (this.broken[i]) { this.mx[i] = 0; this.my[i] = 0; this._flee(i, t, r, so, dt); return; }   // FIX: mx/my zero karna zaroori (warna purani movement chipak jaati)      // broken = ladta nahi, rally point ki taraf bhaagta hai
-      const speed = st[so + 4], reach = st[so + 3], rad = st[so + 6];
+      const speedBase = st[so + 4], reachBase = st[so + 3], rad = st[so + 6];
+      const cryBase = t * N_CRY;
+      const mudVal = this.mudOn ? this.mud[(this.y[i] | 0) * this.N + (this.x[i] | 0)] : 0;
+      const mudMul = mudVal ? (1 - 0.18 * (mudVal / 255)) : 1;
+      const speed = speedBase * WEATHER_SPD[this.weather] * mudMul * (this.cryT[cryBase + CRY_SWIFT] > 0 ? 1.2 : 1);
+      const reach = (r === ROLE_RNG && this.ammo[i] <= 0) ? 1.45 : reachBase;          // arrows khatam -> melee sidearm until resupply
       const isHumanCmd = r === ROLE_CMD && this.human[t];
       const humanTeam = this.human[t], cid = this.cmdId[t];
       let order = ORDER_CHARGE;                                      // bots + (commander dead) = aggressive
@@ -400,7 +422,7 @@
         if (d2 > 0.09) {
           const d = Math.sqrt(d2), s = Math.min(spd * dt, d);
           this.mx[i] = dx / d * s; this.my[i] = dy / d * s; this._setDir(i, dx, dy); moved = true;
-          if (r === ROLE_CAV) this.chg[i] += s;
+          if (r === ROLE_CAV) this.chg[i] += mudVal > 100 ? s * 0.55 : s;
         } else return this._idle(i);
       }
       if (moved) { this.state[i] = ST_MOVE; this.animT[i] += dt * 1.6; if (isHumanCmd) { this.fx[t] = this.fx[t]; } } else this._idle(i);
@@ -506,6 +528,14 @@
           const half = (Math.min(20, nI) - 1) * 0.35;        // wall ki aadhi chaudai -> cav uske bahar
           this._s[4] = side * ((half > 0 ? half : 0) + 1.4 + ((j / 6) | 0) * 0.9); this._s[3] = 2.6 - (j % 6) * 0.9;   // flank par columns (6 lambe)
         }
+      } else if (f === FORM_PIKE) {                         // Pike/Hold: tight anti-cavalry block, archers close behind, cav flanks
+        if (r === ROLE_INF) this._rowSlot(k, nI, 18, 0.72, 2.2, 0.72);
+        else if (r === ROLE_RNG) this._rowSlot(k, nA, 16, 0.8, 2.2 - rowsOf(nI, 18) * 0.72 - 0.5, 0.8);
+        else { this._s[4] = side * (6.2 + ((j / 5) | 0) * 0.9); this._s[3] = 1.4 - (j % 5) * 0.9; }
+      } else if (f === FORM_FEINT) {                        // False-retreat cue: compact rearward drift to bait enemies
+        if (r === ROLE_INF) this._rowSlot(k, nI, 16, 0.82, -1.8, 0.8);
+        else if (r === ROLE_RNG) this._rowSlot(k, nA, 16, 0.85, -3.2, 0.8);
+        else { this._s[4] = side * (5.5 + ((j / 4) | 0) * 0.9); this._s[3] = -0.6 - (j % 4) * 0.9; }
       } else {                                              // FORM_WEDGE: infantry triangle (tip aage), archers andar/peeche, cav base ke dono kinare
         const dep = ISQRT[nI > 1 ? (nI > 128 ? 127 : nI - 1) : 0];   // last infantry row ka index
         if (r === ROLE_INF) { const q = ISQRT[k > 127 ? 127 : k]; this._s[3] = 3.2 - q * 0.75; this._s[4] = ((k - q * q) - q) * 0.75; }   // row q mein 2q+1 slots
@@ -525,21 +555,37 @@
     }
 
     _attack(i, tgt, so) {
-      const st = this.stat, r = this.role[i], t = this.team[i];
-      this.cd[i] = st[so + 5]; this.atkAnim[i] = 0.3; const atk = st[so + 1];
+      const st = this.stat, r = this.role[i], t = this.team[i], cb = t * N_CRY;
+      this.cd[i] = st[so + 5]; this.atkAnim[i] = 0.3; let atk = st[so + 1];
+      if (this.cryT[cb + CRY_FURY] > 0) atk *= 1.15;
       if (tgt >= 0) {
         const to = (this.team[tgt] * NR + this.role[tgt]) * 8;
         let dmg = Math.max(1, atk - st[to + 2]);
         if (r === ROLE_RNG) {
-          this._shot(this.x[i], this.y[i], this.x[tgt], this.y[tgt], 0);
-          if (this.rng() < 0.15) return;                                          // 15% miss
-          dmg *= this._shieldMit(tgt);                                            // Shieldwall: infantry par ranged damage kam (rng call order same -> determinism safe)
-        } else if (r === ROLE_CAV && this.chg[i] >= 4) { dmg *= 1.75; this.chg[i] = 0; this.morale[tgt] -= 8; }   // charge bonus (+ dushman ka morale -8: cavalry ka dar)
-        if (this.arena) { const ta = this.ter[(this.y[tgt] | 0) * this.N + (this.x[tgt] | 0)] === T_PLATEAU, aa = r === ROLE_RNG && this.ter[(this.y[i] | 0) * this.N + (this.x[i] | 0)] === T_PLATEAU; if (aa) dmg *= PLATEAU_DMG; if (ta) dmg *= PLATEAU_DEF; }   // high ground: archers +20%, plateau par khade -10% damage
+          if (this.ammo[i] > 0) {
+            this.ammo[i]--;
+            this._shot(this.x[i], this.y[i], this.x[tgt], this.y[tgt], 0);
+            const trueAim = this.cryT[cb + CRY_TRUE_AIM] > 0;
+            const missP = trueAim ? 0 : WEATHER_MISS[this.weather];
+            if (missP > 0 && this.rng() < missP) return;                          // weather-adjusted miss (True Aim = 0%)
+            if (trueAim) dmg *= 1.15;
+            dmg *= this._shieldMit(tgt);                                          // Shieldwall: infantry par ranged damage kam (rng call order same -> determinism safe)
+          } else {
+            dmg = Math.max(1, dmg * 0.6);                                         // dry quiver: weak close-quarters sidearm
+          }
+        } else if (r === ROLE_CAV && this.chg[i] >= 4) {
+          const tt = this.team[tgt];
+          if (this.formation[tt] === FORM_PIKE && this.role[tgt] === ROLE_INF) {
+            dmg *= 0.65; this.chg[i] = 0; this._hurt(i, 6, tgt);                  // Pike/Hold counters cavalry charge + counter-poke
+          } else {
+            dmg *= this.cryT[cb + CRY_SWIFT] > 0 ? 1.95 : 1.75; this.chg[i] = 0; this.morale[tgt] -= 8;   // charge bonus (+ dushman ka morale -8)
+          }
+        }
+        if (this.arena) { const ta = this.ter[(this.y[tgt] | 0) * this.N + (this.x[tgt] | 0)] === T_PLATEAU, aa = r === ROLE_RNG && this.ammo[i] > 0 && this.ter[(this.y[i] | 0) * this.N + (this.x[i] | 0)] === T_PLATEAU; if (aa) dmg *= PLATEAU_DMG; if (ta) dmg *= PLATEAU_DEF; }   // high ground: archers +20%, plateau par khade -10% damage
         this._hurt(tgt, dmg, i);
       } else {
         const k = -2 - tgt; let dmg = Math.max(2, atk - this.keepArmor[k]); if (r === ROLE_CAV) dmg *= 0.6;
-        if (r === ROLE_RNG) this._shot(this.x[i], this.y[i], this.keepX[k], this.keepY[k], 0);
+        if (r === ROLE_RNG) { if (this.ammo[i] > 0) { this.ammo[i]--; this._shot(this.x[i], this.y[i], this.keepX[k], this.keepY[k], 0); } else dmg *= 0.6; }
         this._damageKeep(k, dmg);
       }
     }
@@ -726,8 +772,10 @@
     }
     _hitWall(c, dmg, t) {                                                                              // diwar/barricade par damage; 0 HP = breach (rubble), fields dirty
       this.wallHp[c] -= dmg; if (this.wallHp[c] > 0) return;
+      const wx = (c % this.N) + .5, wy = ((c / this.N) | 0) + .5;
       this.wallHp[c] = 0; this.ter[c] = T_RUBBLE; this.blk[c] = 0; this.fldDirty = 1; this.stat2[5]++;
-      this._ev(6, (c % this.N) + .5, ((c / this.N) | 0) + .5, this.wallOwner[c], 0);
+      this._churnMud(wx, wy, 90);
+      this._ev(6, wx, wy, this.wallOwner[c], 0);
     }
     _engPick(i, t, k) {                                                                                // target chuno: ekind 1=wall/barricade cell, 2=keep, 3=unit, 0=kuch nahi (aage badho)
       const x = this.x[i], y = this.y[i], N = this.N; this.ekind[i] = 0; this.ecell[i] = -1; const reach = ENG[k][3];
@@ -791,6 +839,109 @@
         if (this.ter[q] === T_WALL && this.blk[q] && this.wallOwner[q] !== this.team[i]) { this.blk[q] = 0; this.ladder[i * 6 + n++] = q; this.fldDirty = 1; this.stat2[6]++; } }
     }
 
+    /* ------------ Ordara / My General tactical step: cooldowns, supply runners, camp fire, smart AI cries ------------ */
+    _churnMud(gx, gy, amt) {
+      if (!this.mudOn) return;
+      const x = gx | 0, y = gy | 0, N = this.N; if (x < 0 || y < 0 || x >= N || y >= N) return;
+      const q = y * N + x, v = this.mud[q] + amt; this.mud[q] = v > 255 ? 255 : v;
+    }
+    _tacticalStep(dt) {
+      const cd = this.cryCd, ct = this.cryT;
+      for (let i = 0; i < 4 * N_CRY; i++) { if (cd[i] > 0) cd[i] -= dt; if (ct[i] > 0) ct[i] -= dt; }
+      for (let t = 0; t < 4; t++) {
+        if (this.mergeCd[t] > 0) this.mergeCd[t] -= dt;
+        if (!this.teamAlive[t]) continue;
+        // camp damage check (every 4th tick for low cost)
+        if ((this.tick & 3) === t && this.campHp[t] > 0) {
+          const e = this._nearestEnemy(this.campX[t], this.campY[t], t, 2.8);
+          if (e >= 0) {
+            this.campHp[t] -= 14 * dt * 4;
+            if (this.campHp[t] <= 0) this.campHp[t] = 0;
+            if (!this.campFire[t] && this.campHp[t] <= this.campMax[t] * 0.5) {
+              this.campFire[t] = 1; this.stat2[14]++; this._ev(EV_CAMP_FIRE, this.campX[t], this.campY[t], t, 0);
+            }
+          }
+        }
+        // supply runner pulse: tops up archers near camp or commander
+        if ((this.supT[t] -= dt) <= 0) {
+          this.supT[t] = this.campFire[t] ? SUP_EVERY * 2 : SUP_EVERY;
+          const cx = this.campX[t], cy = this.campY[t], cid = this.cmdId[t], ox = cid >= 0 ? this.x[cid] : cx, oy = cid >= 0 ? this.y[cid] : cy;
+          let got = 0;
+          for (let i = 0, hi = this.hi; i < hi; i++) {
+            if (!this.alive[i] || this.team[i] !== t || this.role[i] !== ROLE_RNG || this.ammo[i] >= ARCHER_AMMO) continue;
+            const d1x = this.x[i] - cx, d1y = this.y[i] - cy, d2x = this.x[i] - ox, d2y = this.y[i] - oy;
+            if (d1x * d1x + d1y * d1y <= 144 || d2x * d2x + d2y * d2y <= 100) {
+              const na = this.ammo[i] + SUP_AMT; this.ammo[i] = na > ARCHER_AMMO ? ARCHER_AMMO : na; got++;
+            }
+          }
+          if (got > 0) this.stat2[11] += got;
+        }
+        // non-cheating bot tactical cries + merge (same API as human; enabled via cfg.tacticalAI)
+        if (this.tacticalAI && !this.human[t] && (this.aiTacT[t] -= dt) <= 0) {
+          this.aiTacT[t] = 16 + (t << 1);
+          let brk = 0, lowAm = 0, fighting = 0;
+          for (let i = 0, hi = this.hi; i < hi; i++) {
+            if (!this.alive[i] || this.team[i] !== t) continue;
+            if (this.broken[i]) brk++;
+            if (this.role[i] === ROLE_RNG && this.ammo[i] <= 4) lowAm++;
+            if (this.state[i] === ST_ATK) fighting++;
+          }
+          if (brk >= 7) this.useWarCry(t, CRY_COURAGE);
+          else if (lowAm >= 5) this.useWarCry(t, CRY_TRUE_AIM);
+          else if (this.keepHp[t] < this.keepMax[t] * 0.7) this.useWarCry(t, CRY_STEADFAST);
+          else if (fighting >= 14) this.useWarCry(t, CRY_FURY);
+          else if (this.field[t] > 8 && this.field[t] < 30) this.mergeSquads(t);
+        }
+      }
+    }
+    setWeather(w) { this.weather = w & 3; }
+    mudAt(gx, gy) { if (!this.mudOn) return 0; const x = gx | 0, y = gy | 0; return (x >= 0 && y >= 0 && x < this.N && y < this.N) ? this.mud[y * this.N + x] : 0; }
+    useWarCry(t, cry) {
+      if (!this.teamAlive[t] || cry < 0 || cry >= N_CRY) return false;
+      const idx = t * N_CRY + cry; if (this.cryCd[idx] > 0) return false;
+      this.cryCd[idx] = CRY_CD[cry]; if (CRY_DUR[cry] > 0) this.cryT[idx] = CRY_DUR[cry];
+      const cid = this.cmdId[t], cx = cid >= 0 ? this.x[cid] : this.keepX[t], cy = cid >= 0 ? this.y[cid] : this.keepY[t];
+      if (cry === CRY_COURAGE) {
+        for (let i = 0, hi = this.hi; i < hi; i++) {
+          if (!this.alive[i] || this.team[i] !== t) continue;
+          const dx = this.x[i] - cx, dy = this.y[i] - cy;
+          if (dx * dx + dy * dy <= 144) {
+            const nm = this.morale[i] + 24; this.morale[i] = nm > 100 ? 100 : nm;
+            if (this.broken[i]) { this.broken[i] = 0; this.stat2[4]++; }
+          }
+        }
+      } else if (cry === CRY_TRUE_AIM) {
+        for (let i = 0, hi = this.hi; i < hi; i++) {
+          if (!this.alive[i] || this.team[i] !== t || this.role[i] !== ROLE_RNG) continue;
+          const na = this.ammo[i] + 6; this.ammo[i] = na > ARCHER_AMMO ? ARCHER_AMMO : na;
+        }
+      }
+      this.stat2[12]++; this._ev(EV_CRY, cx, cy, t, cry); return true;
+    }
+    mergeSquads(t) {
+      if (!this.teamAlive[t] || this.mergeCd[t] > 0) return false;
+      this.mergeCd[t] = MERGE_CD;
+      const cid = this.cmdId[t], cx = cid >= 0 ? this.x[cid] : this.keepX[t], cy = cid >= 0 ? this.y[cid] : this.keepY[t];
+      let slot = 0, merged = 0;
+      for (let i = 0, hi = this.hi; i < hi; i++) {
+        if (!this.alive[i] || this.team[i] !== t || this.role[i] === ROLE_CMD || this.role[i] === ROLE_SIEGE) continue;
+        this.slot[i] = slot++ & 127;
+        const dx = this.x[i] - cx, dy = this.y[i] - cy;
+        if (dx * dx + dy * dy <= 196) {
+          const nm = this.morale[i] + 12; this.morale[i] = nm > 100 ? 100 : nm;
+          const nh = this.hp[i] + this.mhp[i] * 0.04; this.hp[i] = nh > this.mhp[i] ? this.mhp[i] : nh;
+          if (this.broken[i] && this.morale[i] >= MORALE_RECOVER - 12) { this.broken[i] = 0; this.stat2[4]++; }
+          merged++;
+        }
+      }
+      this.stat2[13]++; this._ev(EV_MERGE, cx, cy, t, merged > 255 ? 255 : merged); return true;
+    }
+    archerAmmoAvg(t) {
+      let s = 0, c = 0;
+      for (let i = 0, hi = this.hi; i < hi; i++) if (this.alive[i] && this.team[i] === t && this.role[i] === ROLE_RNG) { s += this.ammo[i]; c++; }
+      return c ? Math.round(s / c) : 0;
+    }
+
     /* ------------ API for UI / input ------------ */
     setInput(t, dx, dy, run) {                       // ground-axis vector (normalized) + shift
       const l = Math.sqrt(dx * dx + dy * dy); if (l > 0) { dx /= l; dy /= l; }
@@ -811,7 +962,8 @@
   }
 
   BattleSim.C = { ROLE_INF, ROLE_RNG, ROLE_CAV, ROLE_CMD, ROLE_SIEGE, NR, T_GRASS, T_WATER, T_BRIDGE, T_PLATEAU, T_WALL, T_TREE, T_BARR, T_RUBBLE, ENG_RAM, ENG_TOWER, ENG_TREB, ENG_BALL, MAXE, RING_HALF, RIVER_R, RIVER_W, PLATEAU_R, ST_IDLE, ST_MOVE, ST_ATK, ORDER_FOLLOW, ORDER_HOLD, ORDER_CHARGE, SIM_DT, MAXU, FIELD_CAP, KEEP_R,
-    FORM_BLOB, FORM_LINE, FORM_WALL, FORM_WEDGE, N_FORM, GRP_INF, GRP_RNG, GRP_CAV, GRP_ALL };
+    FORM_BLOB, FORM_LINE, FORM_WALL, FORM_WEDGE, FORM_PIKE, FORM_FEINT, N_FORM, GRP_INF, GRP_RNG, GRP_CAV, GRP_ALL,
+    ARCHER_AMMO, CAMP_HP, WEATHER_CLEAR, WEATHER_RAIN, WEATHER_SNOW, WEATHER_DUSK, CRY_FURY, CRY_COURAGE, CRY_STEADFAST, CRY_SWIFT, CRY_TRUE_AIM, N_CRY, EV_MERGE, EV_CAMP_FIRE, EV_CRY };
   root.BattleSim = BattleSim;
   if (typeof module !== 'undefined') module.exports = { BattleSim };
 })(typeof window !== 'undefined' ? window : globalThis);

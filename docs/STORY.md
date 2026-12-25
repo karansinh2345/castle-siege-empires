@@ -1,38 +1,40 @@
-# STORY — Pelayo's Last Stand (v2: Relic arc + commander reputation sandbox)
+# STORY — Pelayo's Last Stand (v3: Ordara-Inspired "My General" Arc)
 
-**Tone:** grounded medieval, light fantasy (omens, relics). *My General*-jaisa sandbox: tum ek chhote commander ho jo **naam (renown) kamaata hai** -- ladai, siege, vyapar aur gathbandhan se -- sirf cutscene dekhne wale nahi.
-Story ka sach (data) `data/campaign.json -> story[]`, trigger code `world-sim-ext.js -> storyCheck`, screens `campaign-screens.js -> X.story`.
+**Tone:** grounded medieval, light fantasy (omens, relics, weathered warbands). *My General / Ordara*-inspired sandbox framing: you begin as a humble levy with a borrowed spear and earn the title **"My General"** through battle, supply discipline, sieges, trade, and coalition diplomacy — not cutscenes alone.
+**Original identity preserved:** All civilizations (Spanish Crown, English, Roman, Persian, Egyptian, Arab, Indian, Japanese, Vikings, Xin Dynasty, and the Hollow King) and maps (Crown Basin, Asturia Regia, the Crossing, Hollow Vale) remain *Castle Siege: Empires*' own.
+Story data lives in `data/campaign.json -> story[]`, triggers in `world-sim-ext.js -> storyCheck`, screens in `campaign-screens.js -> X.story`.
 
-## Setting
-Purane **Emperor of the Crossing** ki maut ke baad aath saamrajya (Spanish Crown, English, Roman, Persian, Egyptian, Arab, Indian, Japanese) **Crown Basin** mein kamzor sandhi par jee rahe hain. Beech ka maidan **the Crossing** (chaar raste, purana pathar ka chowk) jo rakhta hai wahi agla "Emperor of Empires". Do aur dhaagi: **Vikings** (Norse Host) aur **Xin Dynasty** -- expansion factions, battle mode mein khel sakte ho.
+## Setting — After the Last Emperor
+The last **Emperor of the Crossing** has fallen, leaving the **Crown Basin** — four roads, shifting borderlands, and distant coastal fronts — fractured under a brittle truce. Eight great empires (Spanish Crown, English, Roman, Persian, Egyptian, Arab, Indian, Japanese) eye the ruined stone plaza of **the Crossing**; whoever holds it claims the mantle of Emperor of Empires. Expansion hosts **Vikings** (Norse Host) and **Xin Dynasty** remain playable in battle mode.
 
-## Hero — Pelayo
-Chhote Asturian qile ka rakhwala. Laal cape, plume wala steel helm, broadsword, laal dhaal par sunehra cross. Jahan wo khada hota hai wahan sena tikti hai (Follow / Hold / Charge = uski "voice"). Battle mein uska hero art `pelayo_*` atlas frames hain; HUD portrait bhi wahi.
+## Protagonist — Pelayo ("My General")
+Once a farmer's son from the hills below **Asturia Regia**, Pelayo marched as an ordinary levy carrying a borrowed ash spear and a patched crimson cloak. When the garrison broke during the night raid, he rallied the survivors, held the gate, and earned the soldiers' quiet salute: *"My General."* Where he stands, the regiment holds — Follow, Hold, Charge, formations, and War Cries carry his voice. Hero art uses `pelayo_*` atlas frames and HUD portrait.
 
-## Inciting event
-Ek raat **Relic of Dawn** (prachin war-bell cart; bajne par dushman ke ghode bhaagte hain) qile se chori. Jhooth: *"Spain ne sandhi tod di."* Teen saamrajya chadh aate hain. Asli chor: **the Hollow King** -- naqaabposh "chhatha paksh", jo chahta hai ki saare saamrajya aapas mein ladkar khatam ho jaayein; wohi bandits ko paisa deta hai.
+## Inciting Event
+Under a rain-soaked dusk, the **Relic of Dawn** (an ancient war-bell cart whose toll panics enemy cavalry) is stolen from the Asturian keep. A rumor spreads fast: *"Spain broke the truce."* Three rival empires descend upon the borderlands. The true thief waits in shadow: **the Hollow King**, a masked lord financing bandits and proxy wars so the empires bleed each other dry.
 
-## 5 chapters (campaign milestones + battle mode ka dhaancha)
-| # | Chapter | Trigger (campaign) | Battle-mode hook | Kya sikhata hai |
+## 5 Chapters (campaign milestones + battle-mode arc)
+| # | Chapter | Trigger (campaign) | Battle-mode hook | Core lesson |
 |---|---|---|---|---|
-| 1 | **Last Stand** (Spanish) | Day 0 | Grand Arena: apna fortress, teen hamlawar | Follow / Hold / Charge, formation, morale + retreat |
-| 2 | **The Crossing** (Spanish + English/Roman) | The Crossing ke paas ya renown 50 | Nadi + pul (bridge choke-points), chowk par Relic cart | Pul par ladna, Relic capture |
-| 3 | **Sands & Fire** (Persian / Arab / Egyptian) | Renown 150 ya Day 45 | Siege engines (ram, trebuchet, ballista, tower), diwar breach | Elephants/chariots/camels ka darr, fire & siege |
-| 4 | **The Bell's Song** (Indian / Japanese) | Hollow Vale ke paas ya renown 350 | Relic bell cart: capture + escort + **bell ring** (dost morale +25, dushman -18, cavalry -35) | Sachchai: ghanta Hollow King ne churaya |
-| 5 | **Hollow Vale Siege** (coalition, final) | Clan rank 3 ya 3 fiefs | Multi-faction assault, walled stronghold | Coalition ke saath aakhri ghera |
-(JSON mein `ch` field = chapter number; array order purane saves ke bits ke liye same rakha gaya hai -- 4th bit = rank/final, 5th = Sands & Fire.)
+| 1 | **Last Stand** (Spanish Crown) | Day 0 | Grand Arena: defend Asturia Regia with a borrowed spear | Follow / Hold / Charge, formations, morale, camp resupply & War Cries |
+| 2 | **The Crossing** (Spanish + English/Roman) | Near the Crossing or renown 50 | River + bridge choke-points, weather & churned mud | Crossing warfare, ammo economy, Relic capture |
+| 3 | **Sands & Fire** (Persian / Arab / Egyptian) | Renown 150 or Day 45 | Siege engines (ram, trebuchet, ballista, tower), breaches & camp fire | Protecting supply camps, anti-cavalry Pike/Hold, breaching walls |
+| 4 | **The Bell's Song** (Indian / Japanese) | Near Hollow Vale or renown 350 | Relic bell cart: escort + **bell ring** (ally morale +25, foe -18, cav -35) | Truth revealed: the Hollow King stole the bell |
+| 5 | **Hollow Vale Siege** (Coalition, final) | Clan rank 3 or 3 fiefs | Multi-faction assault, walled stronghold | Coalitions, merged regiments, breaking the Hollow King |
+(JSON `ch` keeps chapter number; array order is preserved for save `storyFlags` bit compatibility — bit 3 = ch5, bit 4 = ch3.)
 
-## Commander reputation loop (sandbox)
-Renown tiers 50 / 150 / 350 / 900 -> clan tier -> party cap + favor. Har jeet, quest, hideout clear, aur fief renown deta hai; haar mein "captured / escaped" (game over nahi). Reputation hi story ko aage badhaata hai (chapter triggers upar).
+## Commander Reputation Loop (Sandbox)
+Renown tiers `50 / 150 / 350 / 900` grow your clan tier, party cap, and faction favor. Battles, quests, hideouts, trade, and fiefs build reputation; defeat leads to capture or escape (never game over). Custom regiment banner name, coat-of-arms tint, and emblem persist safely in compact saves (`< 60 KB`).
 
-## Battle-mode ke in-scene story beats (lightweight)
-Arena start par 3 speech-bubble + camera pan (Relic -> dushman keep -> Pelayo): *Skip = click/tap/Esc*. Relic capture/ring/destroy par toast + camera shake. Hero gire to `pelayo_defeat` frame.
+## Battle-Mode In-Scene Story Beats (Lightweight)
+Arena start triggers 3 speech bubbles + camera pan (Relic -> rival keep -> Pelayo); *skip via click/tap/Space*. Relic capture/ring/destroy, wall breaches, supply-camp fire, regiment merge, and War Cries surface crisp toasts + subtle camera shake. Hero defeat displays `pelayo_defeat`.
 
-## Themes
-Chhota sipahi vs bada saamrajya; ekta vs jhooth; "commander ki jagah sena ke beech hai"; reputation = asli taaqat.
+## Lore & Mechanics Status
+- **Ordara-style framing & "My General" arc:** DONE (text-only, zero asset bloat).
+- **Relic of Dawn, Morale/Rout, Grand Arena, Siege Engines:** DONE.
+- **Lite Tactical Hooks (Ammo/Resupply, Camp Fire, Weather/Mud, Merge, Pike/Feint, 5 War Cries):** DONE (`battle-sim.js`, pure & deterministic).
+- **Regiment / Coat-of-Arms metadata:** DONE (`save.js` backward-compatible).
+- **Hollow King boss AI / JSON civ abilities:** Roadmap (`TASKS.md`).
 
-## Gameplay hooks (story -> mechanics) -- STATUS
-- **Relic of Dawn:** DONE (cart, capture, escort, bell aura, destroy + wreck).
-- **Morale/Rout:** DONE. **Walls/trees/river obstacles + siege engines:** DONE (Grand Arena).
-- **Hollow King (boss):** 5th AI team / special units -- baaki (TASKS.md).
-- Har civ ki unique ability (JSON `abilityCatalog`) -- sim mein abhi nahi (TASKS.md).
+## Credits & Transparency Note
+*Castle Siege: Empires* uses its own original civilizations, maps, pixel art, and deterministic simulation. Narrative pacing (fallen Emperor, regional fronts, humble levy rising to "My General") and tactical concepts (supply runners, weather/mud attrition, war cries, squad merging) draw loose inspiration from classic indie medieval command sandboxes (*My General / Ordara*). No external factions, trademarks, or asset packs are imported.

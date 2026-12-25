@@ -45,11 +45,26 @@ canvas { touch-action: none; display: block; }                         /* browse
   .gk-title { font-size: 24px; margin: 0; } .gk-sub { margin-bottom: 4px; font-size: 12px; }
   .gk-civs { grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0; } .gk-civ img { height: 40px; } .gk-civ small { display: none; } .gk-civ { min-height: 0; padding: 4px 2px; font-size: 11px; }
   .gk-row { margin: 4px 0; }
-  #gk-mini { width: 132px; height: 66px; } #gk-topbtns { top: calc(80px + var(--st)); } #gk-teams { transform: scale(.85); transform-origin: top left; }
-  #gk-joy { width: 112px; height: 112px; } #gk-joy i { left: 33px; top: 33px; }
-  #gk-run { width: 68px; height: 68px; } #gk-act { width: 68px; height: 68px; bottom: calc(100px + var(--sb)); }
-  #gk-cmdhp { font-size: 11px; }
+  #gk-mini { width: 132px; height: 66px; } #gk-topbtns { top: calc(80px + var(--st)); gap: 3px; } #gk-topbtns .gk-btn { padding: 3px 7px; font-size: 11px; min-height: 32px; min-width: 38px; }
+  #gk-teams { transform: scale(.85); transform-origin: top left; }
+  #gk-joy { width: 108px; height: 108px; left: calc(14px + var(--sl)); bottom: calc(12px + var(--sb)); } #gk-joy i { left: 31px; top: 31px; }
+  #gk-run { width: 64px; height: 64px; right: calc(14px + var(--sr)); bottom: calc(12px + var(--sb)); } #gk-act { width: 64px; height: 64px; right: calc(14px + var(--sr)); bottom: calc(86px + var(--sb)); }
+  #gk-orders { bottom: calc(6px + var(--sb)); gap: 4px; } #gk-groups { bottom: calc(50px + var(--sb)); gap: 4px; } #gk-forms { bottom: calc(92px + var(--sb)); gap: 4px; } #gk-tac { bottom: calc(134px + var(--sb)); gap: 4px; }
+  #gk-orders .gk-btn, #gk-groups .gk-btn, #gk-forms .gk-btn, #gk-tac .gk-btn { padding: 4px 7px; font-size: 11px; min-height: 36px; min-width: 36px; }
+  #gk-cmdhp { font-size: 11px; } #gk-port { display: none; }
 }
-/* portrait (hint ke baad "Play anyway" wale ke liye): commander bar team list ke neeche, overlap nahi */
-@media (max-width: 700px) { #gk-cmdhp { left: calc(8px + var(--sl)); transform: none; top: calc(150px + var(--st)); } }
+/* portrait (390x844 etc.): clean non-overlapping HUD above joystick/run */
+@media (max-width: 700px) and (orientation: portrait) {
+  #gk-cmdhp { left: calc(8px + var(--sl)); transform: none; top: calc(128px + var(--st)); max-width: calc(100vw - 16px - var(--sl) - var(--sr)); overflow: hidden; text-overflow: ellipsis; }
+  #gk-port { display: none; }
+  #gk-topbtns { top: calc(80px + var(--st)); flex-direction: row; flex-wrap: wrap; max-width: 150px; justify-content: flex-end; gap: 4px; }
+  #gk-topbtns .gk-btn { padding: 4px 8px; font-size: 11px; min-height: 36px; min-width: 40px; }
+  #gk-orders { bottom: calc(168px + var(--sb)); gap: 4px; }
+  #gk-groups { bottom: calc(216px + var(--sb)); gap: 4px; }
+  #gk-forms { bottom: calc(264px + var(--sb)); gap: 4px; }
+  #gk-tac { bottom: calc(312px + var(--sb)); gap: 4px; }
+  #gk-orders .gk-btn, #gk-groups .gk-btn, #gk-forms .gk-btn, #gk-tac .gk-btn { padding: 4px 7px; font-size: 11px; min-height: 40px; }
+  #gk-joy { width: 116px; height: 116px; left: calc(16px + var(--sl)); bottom: calc(16px + var(--sb)); } #gk-joy i { left: 35px; top: 35px; }
+  #gk-run { width: 68px; height: 68px; right: calc(16px + var(--sr)); bottom: calc(16px + var(--sb)); }
+}
 /* end of mobile.css */

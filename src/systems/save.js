@@ -22,9 +22,18 @@
   function b64enc(f32) { const u = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); if (typeof Buffer !== 'undefined') return Buffer.from(u).toString('base64'); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
   function b64dec(str, len) { let u; if (typeof Buffer !== 'undefined') u = new Uint8Array(Buffer.from(str, 'base64')); else { const bin = atob(str); u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); } if (u.length !== len * 4) return null; return new Float32Array(u.buffer, u.byteOffset, len); }
 
+  function defaultReg() { return { name: 'Asturia Levy', primary: '#8b1e1e', accent: '#e8c04a', emblem: 'cross' }; }
+  function cleanReg(r) {
+    const d = defaultReg(); if (!r || typeof r !== 'object') return d;
+    const hex = (v, fb) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : fb;
+    const emb = ['cross', 'spear', 'star', 'crown', 'shield'].indexOf(r.emblem) >= 0 ? r.emblem : d.emblem;
+    const nm = typeof r.name === 'string' ? r.name.replace(/[<>&]/g, '').trim().slice(0, 24) : '';
+    return { name: nm || d.name, primary: hex(r.primary, d.primary), accent: hex(r.accent, d.accent), emblem: emb };
+  }
   function make(sim, camp, st) {
     const o = { v: VER, seed: sim.seed, a: {}, n: {}, names: sim.names.slice(), siege: sim.siege ? { s: sim.siege.s, day0: sim.siege.day0, days: sim.siege.days } : null, rng: sim.rng.state(),
-      inv: Array.from(camp.inv, v => Math.round(v * 10) / 10), cs: camp.stats, st: st ? { x: +st.x.toFixed(2), y: +st.y.toFixed(2), ts: st.ts, region: st.region, day0: st.day0 } : null };
+      inv: Array.from(camp.inv, v => Math.round(v * 10) / 10), cs: camp.stats, st: st ? { x: +st.x.toFixed(2), y: +st.y.toFixed(2), ts: st.ts, region: st.region, day0: st.day0 } : null,
+      reg: cleanReg(camp.regiment) };                                                                    // optional backward-compat coat-of-arms metadata (~80 B)
     for (const f of FIELDS) { const [k, d] = f.split(':'), arr = sim[k]; o.a[k] = d ? b64enc(arr) : Array.from(arr); }
     for (const k of SCALARS) o.n[k] = sim[k];
     return o;
@@ -44,7 +53,7 @@
   function apply(o, sim, camp, st) {
     const D = decode(o, sim); if (!D) throw new Error('bad save'); const NG = 6;
     for (const f of FIELDS) { const k = f.split(':')[0]; sim[k].set(D[k]); }
-    for (const k of SCALARS) sim[k] = o.n[k]; sim.names = o.names.slice(); sim.siege = o.siege; sim.pend = null; sim.acc = 0; sim.rng.setState(o.rng); camp.inv.set(o.inv); camp.stats = o.cs || { traded: 0, profit: 0 };
+    for (const k of SCALARS) sim[k] = o.n[k]; sim.names = o.names.slice(); sim.siege = o.siege; sim.pend = null; sim.acc = 0; sim.rng.setState(o.rng); camp.inv.set(o.inv); camp.stats = o.cs || { traded: 0, profit: 0 }; camp.regiment = cleanReg(o.reg);
     for (let s = 0; s < sim.S; s++) sim._recalc(s);                                                                        // demand/production derived (price/lastPrice saved exact)
     sim.nType.fill(0); for (let i = 1; i < C().MAXP; i++) if (sim.pAlive[i]) sim.nType[sim.pType[i]]++;                  // free-list + nFree saved (exact)
     let w = 0; const NF = C().NF; for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) w += sim.war[a * NF + b]; sim.nWars = w; sim.syncPlayer(); sim.plRank = sim.plFac < 8 ? sim.rankOf(sim.plFac) : 0;
@@ -72,7 +81,7 @@
   function remove(slot, storage) { const S = store(storage); if (!S) return; try { S.removeItem(PFX + slot); const m = readMeta(S); delete m[slot]; S.setItem(PFX + 'meta', JSON.stringify(m)); } catch (e) { /* ignore */ } }
   /* menu list: [{slot, day, gold, size, t}] -- latest pehle (t bada = naya) */
   function list(storage) { const S = store(storage); if (!S) return []; const m = readMeta(S), out = []; for (const k of SLOTS) if (m[k]) out.push(m[k]); return out.sort((a, b) => b.t - a.t); }
-  root.CampaignSave = { VER, SLOTS, make, apply, decode, write, read, remove, list };
+  root.CampaignSave = { VER, SLOTS, make, apply, decode, write, read, remove, list, defaultReg, cleanReg };
   if (typeof module !== 'undefined') module.exports = { CampaignSave: root.CampaignSave };
 })(typeof window !== 'undefined' ? window : globalThis);
 // end of save.js -- naya mutable field: FIELDS/SCALARS mein jodo + VER bump + migrate(). Size check write() mein (60 KB).
